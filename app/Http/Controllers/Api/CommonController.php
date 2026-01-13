@@ -6,10 +6,14 @@ use App\Helpers\PaginationHelper;
 use App\Http\Controllers\ApiController;
 use App\Http\Resources\VerseResource;
 use Illuminate\Http\Request;
-use App\Models\{AthkarCategory, AthkarSubcategory, Bookmark, Cms, MusicAlbum, Reciter, ReciterFollower, ReciterVerse, ReciterChapter, Chapter, Video, Contact, DuaCategory, Faq, ReciterVerseFavourite, Verse};
+use App\Models\{Bookmark, MusicAlbum, Reciter, ReciterFollower, ReciterVerse, ReciterChapter, Chapter, Video, Contact, ReciterVerseFavourite, Verse};
+use Modules\Faq\Entities\Faq;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Support\Facades\{App, Validator, Auth, Cache, DB, Mail, Config};
+use Modules\Athkar\Entities\AthkarCategory as EntitiesAthkarCategory;
+use Modules\Cms\Entities\Cms;
+use Modules\Dua\Entities\DuaCategory as EntitiesDuaCategory;
 
 class CommonController extends ApiController
 {
@@ -559,7 +563,7 @@ class CommonController extends ApiController
 
                     case 'DUA':
                         $select_fields = "id," . $locale . "_title as title,image";
-                        $data = DuaCategory::selectRaw($select_fields)->where('status', 1);
+                        $data = EntitiesDuaCategory::selectRaw($select_fields)->where('status', 1);
                         if ($request->keyword) {
                             $search = normalizedArabic($request->keyword);
                             $data->where(function ($query) use ($search) {
@@ -575,7 +579,7 @@ class CommonController extends ApiController
                         break;
                     case 'ATHKAR':
                         $select_fields = "id," . $locale . "_title as title,image";
-                        $data = AthkarCategory::selectRaw($select_fields)->where('status', 1);
+                        $data = EntitiesAthkarCategory::selectRaw($select_fields)->where('status', 1);
                         if ($request->keyword) {
                             $search = $request->keyword;
                             $data->where(function ($query) use ($search) {

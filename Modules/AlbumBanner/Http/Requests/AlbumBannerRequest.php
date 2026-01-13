@@ -45,7 +45,7 @@ class AlbumBannerRequest extends FormRequest
     public function failedValidation(Validator $validator)
     {
         // dd($validator);
-        foreach ($validator->messages()->getMessages() as $field_name => $messages) {
+        foreach ($validator->errors()->getMessages() as $field_name => $messages) {
             if (!isset($firstError))
                 $firstError = $messages[0];
             $error[$field_name] = $messages[0];

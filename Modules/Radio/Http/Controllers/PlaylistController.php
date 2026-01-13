@@ -2,7 +2,7 @@
 
 namespace Modules\Radio\Http\Controllers;
 
-use App\Models\{Song, Reciter, ReciterVerse, DuaSubcategory, ReciterChapter};
+use App\Models\{Song, Reciter, ReciterVerse, ReciterChapter};
 use Modules\Athkar\Entities\AthkarSubcategory;
 use Modules\Radio\Entities\{Playlist, TimeSlot};
 use App\Lib\AzuraRadio;
@@ -12,8 +12,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\PlayList\PlayListRequest;
 use App\Jobs\UploadPlaylistAudio;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\{Auth, Blade, Validator};
+use Illuminate\Support\Facades\{Auth, Blade};
 use Illuminate\View\View;
+use Modules\Dua\Entities\DuaSubcategory as EntitiesDuaSubcategory;
 
 class PlaylistController extends Controller
 {
@@ -140,7 +141,7 @@ class PlaylistController extends Controller
             match (Arr::get($object, 'module')) {
                 PlaylistModule::QuranStreaming->value => $data->reciterChapters()->attach(ReciterChapter::find(Arr::get($object, 'item_id'))),
                 PlaylistModule::Quran->value => $data->reciterVerses()->attach(ReciterVerse::find(Arr::get($object, 'item_id'))),
-                PlaylistModule::Dua->value => $data->duaSubcategories()->attach(DuaSubcategory::find(Arr::get($object, 'item_id'))),
+                PlaylistModule::Dua->value => $data->duaSubcategories()->attach(EntitiesDuaSubcategory::find(Arr::get($object, 'item_id'))),
                 PlaylistModule::Athkar->value => $data->athkarSubcategories()->attach(AthkarSubcategory::find(Arr::get($object, 'item_id'))),
                 PlaylistModule::Anasheed->value => $data->songs()->attach(Song::find(Arr::get($object, 'item_id'))),
             };
@@ -212,7 +213,7 @@ class PlaylistController extends Controller
             match (Arr::get($item, 'module')) {
                 PlaylistModule::QuranStreaming->value => $data->reciterChapters()->attach(ReciterChapter::find(Arr::get($item, 'item_id'))),
                 PlaylistModule::Quran->value => $data->reciterVerses()->attach(ReciterVerse::find(Arr::get($item, 'item_id'))),
-                PlaylistModule::Dua->value => $data->duaSubcategories()->attach(DuaSubcategory::find(Arr::get($item, 'item_id'))),
+                PlaylistModule::Dua->value => $data->duaSubcategories()->attach(EntitiesDuaSubcategory::find(Arr::get($item, 'item_id'))),
                 PlaylistModule::Athkar->value => $data->athkarSubcategories()->attach(AthkarSubcategory::find(Arr::get($item, 'item_id'))),
                 PlaylistModule::Anasheed->value => $data->songs()->attach(Song::find(Arr::get($item, 'item_id'))),
             };
@@ -282,7 +283,7 @@ class PlaylistController extends Controller
                 }
 
                 if ($case == PlaylistModule::Dua) {
-                    $data[$case->value] = DuaSubcategory::query()
+                    $data[$case->value] = EntitiesDuaSubcategory::query()
                         ->select('id', 'reciter_id', 'en_title')
                         ->with('singer:en_title,id')
                         ->whereType('audio')
