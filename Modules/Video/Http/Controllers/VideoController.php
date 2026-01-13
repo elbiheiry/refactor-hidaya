@@ -1,31 +1,34 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace Modules\Video\Http\Controllers;
 
-use App\Models\{Reciter, Video, MusicAlbum};
-use Illuminate\View\View;
-use Illuminate\Support\Str;
-use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Video\VideoRequest;
-use Illuminate\Support\Facades\{Auth, Storage, Validator};
+use App\Models\{Reciter, MusicAlbum};
+use Modules\Video\Entities\Video;
+use Modules\Video\Http\Requests\VideoRequest;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\{Auth, Storage};
+use Illuminate\Support\Str;
+use Illuminate\View\View;
 
 class VideoController extends Controller
 {
     public $pageUrl = "video";
     public $langPath = "video";
     public $pageTitle = 'Admin | Manage';
-    public $Models;
-    public $sortable_columns = [
-        0 => 'id',
-        1 => 'en_title',
-        3 => 'created_at'
-    ];
+    public Video $Models;
+    public array $sortable_columns = [];
 
     public function __construct()
     {
         $this->Models = new Video();
+
+        $this->sortable_columns = [
+            0 => 'id',
+            1 => 'en_title',
+            3 => 'created_at'
+        ];
     }
 
     public function index(Request $request)
@@ -88,12 +91,12 @@ class VideoController extends Controller
             'pagePath' => $this->pageUrl,
             'page_title' => 'Admin | Manage ' . ucwords($this->pageUrl),
         ];
-        return view('admin.' . $this->pageUrl . '.index', $data);
+        return view('video::index', $data);
     }
 
     public function create(): View
     {
-        return view("admin.{$this->pageUrl}.create", [
+        return view("video::create", [
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
@@ -133,7 +136,7 @@ class VideoController extends Controller
 
     public function edit($id): View
     {
-        return view("admin.{$this->pageUrl}.edit", [
+        return view("video::edit", [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
             'sdata' => $this->Models::findOrFail(decrypt($id)),
             "langPath" => $this->langPath,
@@ -175,7 +178,7 @@ class VideoController extends Controller
 
     public function show($id): View
     {
-        return view("admin.{$this->pageUrl}.view", [
+        return view("video::view", [
             'page_title' => 'Admin | Manage  ' . ucwords($this->pageUrl),
             'langPath' => $this->langPath,
             'pagePath' => $this->pageUrl,

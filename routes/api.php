@@ -134,7 +134,7 @@ Route::group(['namespace' => 'Api', 'middleware' => ['Apis', 'auth:api']], funct
 
     Route::post('reciters', 'CommonController@reciters');
     Route::post('chapter-reciters', 'CommonController@chapterReciters');
-    Route::post('videos', 'CommonController@videos');
+    Route::post('videos', 'CommonController@videos'); // Moved to Video Module, but kept here for backward compatibility
     Route::post('reciter-follower', 'CommonController@reciter_follower');
     Route::get('reciter-follower-list', 'CommonController@reciter_follower_list');
     Route::post('bookmark', 'CommonController@bookmark');

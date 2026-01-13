@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests\Video;
+namespace Modules\Video\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
