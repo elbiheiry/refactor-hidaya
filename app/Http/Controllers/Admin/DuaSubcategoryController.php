@@ -1,0 +1,219 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Models\{Reciter, DuaCategory, DuaSubcategory};
+use App\Lib\VIDEOSTREAM;
+use Illuminate\Http\Request;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Dua\DuaSubCategoryRequest;
+use Illuminate\Support\Facades\{Auth, Validator, Storage};
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+
+class DuaSubcategoryController extends Controller
+{
+    public $Models;
+    public $pageUrl = "dua_subcategory";
+    public $langPath = "dua_subcategory";
+    public $pageTitle = 'Admin | Manage';
+    public $sortable_columns = [
+        0 => 'id',
+        1 => 'en_title',
+        3 => 'created_at'
+    ];
+
+    public function __construct()
+    {
+        $this->Models = new DuaSubcategory();
+    }
+
+    public function index(Request $request)
+    {
+        if ($request->ajax()) {
+            $limit = $request->input('length');
+            $start = $request->input('start');
+            $search = $request['search']['value'];
+            $orderby = $request['order']['0']['column'];
+            $order = $orderby != "" ? $request['order']['0']['dir'] : "";
+            $draw = $request['draw'];
+            $sortable_columns = $this->sortable_columns;
+            $totaldata = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)->count();
+            $response = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)
+                ->offset($start)
+                ->limit($limit)
+                ->get();
+            if (!$response) {
+                $data = [];
+                $paging = [];
+            } else {
+                $data = $response;
+                $paging = $response;
+            }
+
+            $datas = array();
+            $i = 1;
+            foreach ($data as $value) {
+                $u['DT_RowId'] = $start + $i;
+                $u['title'] = $value->en_title;
+                $u['category'] = isset($value->category) ? $value->category['en_title'] : 'N/A';
+                $u['created_at'] = $value->created_at->format('M d, Y');
+                $u['status'] = createStatus($value->status, $value->id, ['1' => 'Active', '0' => 'Inactive'], 'changeStatus', $this->pageUrl . '.status')->toHtml();
+                $u['actions'] = '<div class="btn-group" role="group" aria-label="User Actions">';
+                if (Auth::user()->role_id != 2) {
+                    $u['actions'] .= createEditAction($this->pageUrl . '.edit', [encrypt($value->id)]);
+                    $u['actions'] .= createViewAction($this->pageUrl . '.show', [encrypt($value->id)]);
+                    $u['actions'] .= '<a href="javascript:void(0)" class="btn btn-xs btn-danger delete-cat" title="' . __('admin_lang.delete') . '" data-msg="' . __('admin_lang.delete_msg') . '" data-route="' . routeUser($this->pageUrl . '.destroy', [encrypt($value->id)]) . '" data-base_url="' . routeUser($this->pageUrl . '.index', null) . '"><i class="fas fa-trash"></i></a>';
+                }
+                $u['actions'] .= '</div>';
+                $datas[] = $u;
+                $i++;
+                unset($u);
+            }
+            $return = [
+                "draw" => intval($draw),
+                "recordsFiltered" => intval($totaldata),
+                "recordsTotal" => intval($totaldata),
+                "data" => $datas
+            ];
+            return $return;
+        }
+        $data = [
+            "langPath" => $this->langPath,
+            'pagePath' => $this->pageUrl,
+            'page_title' => 'Admin | Manage ' . ucwords($this->pageUrl),
+        ];
+        return view('admin.' . $this->pageUrl . '.index', $data);
+    }
+
+    public function create(Request $request)
+    {
+        $categories = DuaCategory::where('status', 1)->orderBy('en_title', 'asc')->pluck('en_title', 'id')->toArray();
+        $reciters = Reciter::where('status', 1)->orderBy('en_title', 'asc')->pluck('en_title', 'id')->toArray();
+        $data = [
+            "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
+            "langPath" => $this->langPath,
+            'pagePath' => $this->pageUrl,
+            'reciters' => $reciters,
+            'categories' => $categories,
+        ];
+        return view('admin.' . $this->pageUrl . '.create', $data);
+    }
+
+    public function store(DuaSubCategoryRequest $request)
+    {
+        $input = $request->all();
+
+        $data = new $this->Models;
+
+        $input['reciter_id'] = $request->reciter_id ?? 0;
+        $input['status'] = true;
+
+        if ($request->hasFile('audio')) {
+            $extension = $request->file('audio')->getClientOriginalExtension();
+            if (in_array($extension, ['mp3', 'wav'])) {
+                $input['audio'] = Storage::put('dua_subcategory', $request->file('audio'));
+                $input['type'] = 'audio';
+            } else if (in_array($extension, ['mp4', 'MP4', 'mov', 'MOV', 'wmv', 'WMV', 'avi', 'AVI', 'mkv', 'MKV', 'flv', 'FLV', 'MPEG-2', 'mpeg-2'])) {
+                $input['audio'] = Storage::put('songs', $request->file('audio'));
+                $input['type'] = 'video';
+            }
+            $audio = new VIDEOSTREAM;
+            $audio->load($request->file('audio'));
+            $input['duration'] = $audio->getDuration();
+        } else {
+            $input['type'] = 'text';
+            $input['duration'] = 0;
+        }
+
+        $data->create($input);
+        session()->flash('alert-success', trans("admin_lang.record_add_success"));
+        return redirectRoute($this->pageUrl . '.index');
+    }
+
+    public function edit($id)
+    {
+        $id = decrypt($id);
+        $categories = DuaCategory::where('status', 1)->orderBy('en_title', 'asc')->pluck('en_title', 'id')->toArray();
+        $datas = $this->Models::where('id', $id)->first();
+        $reciters = Reciter::where('status', 1)->orderBy('en_title', 'asc')->pluck('en_title', 'id')->toArray();
+        $data = [
+            'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
+            'sdata' => $datas,
+            "langPath" => $this->langPath,
+            'pagePath' => $this->pageUrl,
+            'categories' => $categories,
+            'reciters' => $reciters,
+        ];
+        return view('admin.' . $this->pageUrl . '.edit', $data);
+    }
+
+    public function update(DuaSubCategoryRequest $request, $id)
+    {
+        try {
+            $data = $this->Models::find(decrypt($id));
+        } catch (ModelNotFoundException $e) {
+            session()->flash('alert-danger', []);
+            return redirect()->back();
+        }
+
+        $input = $request->all();
+
+        $input['reciter_id'] = $request->reciter_id ?? 0;
+
+        if ($request->hasFile('audio')) {
+            $extension = $request->file('audio')->getClientOriginalExtension();
+            if (in_array($extension, ['mp3', 'wav'])) {
+                $input['audio'] = Storage::put('dua_subcategory', $request->file('audio'));
+                $input['type'] = 'audio';
+            } else if (in_array($extension, ['mp4', 'MP4', 'mov', 'MOV', 'wmv', 'WMV', 'avi', 'AVI', 'mkv', 'MKV', 'flv', 'FLV', 'MPEG-2', 'mpeg-2'])) {
+                $input['audio'] = Storage::put('songs', $request->file('audio'));
+                $input['type'] = 'video';
+            }
+
+            $audio = new VIDEOSTREAM;
+            $audio->load($request->file('audio'));
+            $input['duration'] = $audio->getDuration();
+        }
+
+        $data->update($input);
+        session()->flash('alert-success', trans("admin_lang.record_update_success"));
+        return redirectRoute($this->pageUrl . '.index');
+    }
+
+    public function show($id)
+    {
+        return view("admin.{$this->pageUrl}.view", [
+            'page_title' => 'Admin | Manage  ' . ucwords($this->pageUrl),
+            'langPath' => $this->langPath,
+            'pagePath' => $this->pageUrl,
+            'category' => DuaSubcategory::with('category')->findOrFail(decrypt($id)),
+            'id' => encrypt($id),
+        ]);
+    }
+
+    public function updateStatus(Request $request)
+    {
+        $id = $request->id;
+        try {
+            $data = $this->Models::findOrFail($id);
+            $data->status = $request->status;
+            $data->save();
+            return response(['label' => trans('admin_lang.status_change'), 'msg' => trans('admin_lang.status_change_successfully'), 'status' => 'success']);
+        } catch (ModelNotFoundException $e) {
+            return response(['label' => trans('admin_lang.error'), 'msg' => trans('admin_lang.something_went_wrong'), 'status' => 'failed']);
+        }
+    }
+
+    public function destroy($id)
+    {
+        $id = decrypt($id);
+
+        try {
+            $data = $this->Models::findOrFail($id);
+            $data->delete();
+            return response(['label' => trans('admin_lang.record_delete'), 'msg' => trans("admin_lang.record_delete_success"), 'status' => 'success']);
+        } catch (ModelNotFoundException $e) {
+            return response(['label' => trans('admin_lang.error'), 'msg' => trans('admin_lang.something_went_wrong'), 'status' => 'failed']);
+        }
+    }
+}

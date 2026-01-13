@@ -1,0 +1,245 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Music\SongRequest;
+use App\Lib\VIDEOSTREAM;
+use App\Models\{MusicAlbum, Reciter, Song};
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\{Auth, Storage, Validator};
+use Illuminate\View\View;
+
+class SongController extends Controller
+{
+    public $pageUrl   = "song";
+    public $langPath  = "song";
+    public $pageTitle = 'Admin | Manage';
+    public $Models;
+    public $sortable_columns = [
+        0 => 'id',
+        1 => 'en_title',
+        3 => 'created_at',
+    ];
+
+    public function __construct()
+    {
+        $this->Models = new Song();
+    }
+
+    /**
+     * Display a listing of the resource.
+     *
+     * @return \Illuminate\Http\Response
+     */
+    public function index(Request $request)
+    {
+        if ($request->ajax()) {
+            $limit            = $request->input('length');
+            $start            = $request->input('start');
+            $search           = $request['search']['value'];
+            $orderby          = $request['order']['0']['column'];
+            $order            = $orderby != "" ? $request['order']['0']['dir'] : "";
+            $draw             = $request['draw'];
+            $sortable_columns = $this->sortable_columns;
+            $totaldata        = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)->count();
+            $response         = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)
+                ->offset($start)
+                ->limit($limit)
+                ->get();
+            if (!$response) {
+                $data   = [];
+                $paging = [];
+            } else {
+                $data   = $response;
+                $paging = $response;
+            }
+
+            $datas = array();
+            $i     = 1;
+            foreach ($data as $value) {
+                $u['DT_RowId']   = $start + $i;
+                $u['title']      = $value->en_title;
+                $u['image']      = '<img src="' . $value->image . '" width="80">';
+                $u['created_at'] = $value->created_at->format('M d, Y');
+                $u['status']     = createStatus($value->status, $value->id, ['1' => 'Active', '0' => 'Inactive'], 'changeStatus', $this->pageUrl . '.status')->toHtml();
+                $u['actions']    = '<div class="btn-group" role="group" aria-label="User Actions">';
+                if (Auth::user()->role_id != 2) {
+                    $u['actions'] .= createEditAction($this->pageUrl . '.edit', [encrypt($value->id)]);
+                    $u['actions'] .= createViewAction($this->pageUrl . '.show', [encrypt($value->id)]);
+                    $u['actions'] .= '<a href="javascript:void(0)"
+                    class="btn btn-xs btn-danger delete-cat"
+                    title="' . __('admin_lang.delete') .
+                        '" data-msg="' . __('admin_lang.delete_msg') .
+                        '" data-route="' . routeUser($this->pageUrl . '.destroy', [encrypt($value->id)]) .
+                        '" data-base_url="' . routeUser($this->pageUrl . '.index', null) . '"><i class="fas fa-trash"></i></a>';
+                }
+                $u['actions'] .= '</div>';
+                $datas[] = $u;
+                $i++;
+                unset($u);
+            }
+            $return = [
+                "draw"            => intval($draw),
+                "recordsFiltered" => intval($totaldata),
+                "recordsTotal"    => intval($totaldata),
+                "data"            => $datas,
+            ];
+            return $return;
+        }
+
+        return view("admin.{$this->pageUrl}.index", [
+            "langPath"   => $this->langPath,
+            'pagePath'   => $this->pageUrl,
+            'page_title' => 'Admin | Manage ' . ucwords($this->pageUrl),
+        ]);
+    }
+
+    public function create(): View
+    {
+        return view("admin.{$this->pageUrl}.create", [
+            "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
+            "langPath"   => $this->langPath,
+            'pagePath'   => $this->pageUrl,
+            'categories' => MusicAlbum::whereStatus(true)->orderBy('en_title')->pluck('en_title', 'id'),
+            'reciters'   => Reciter::whereStatus(true)->orderBy('en_title')->pluck('en_title', 'id'),
+            'regions'    => [],
+        ]);
+    }
+
+    public function store(SongRequest $request)
+    {
+        $inputs = $request->all();
+
+        $data                 = new $this->Models;
+        $inputs['reciter_id']     = $request->reciter_id ?? '';
+        $inputs['status']         = true;
+
+        if (
+            $request->hasFile('image') &&
+            in_array($request->file('image')->getClientOriginalExtension(), ['jpeg', 'jpg', 'JPG', 'JPEG', 'png', 'PNG', 'gif', 'GIF'])
+        ) {
+            $inputs['image'] = Storage::put('songs', $request->file('image'));
+        }
+
+        if (
+            $request->hasFile('file') &&
+            in_array(
+                $request->file('file')->getClientOriginalExtension(),
+                ['M4A', 'm4a', 'FLAC', 'flac', 'MP3', 'mp3', 'MP4', 'mp4', 'WAV', 'wav', 'WMA', 'wma', 'AAC', 'aac', 'MPEG', 'mpeg']
+            )
+        ) {
+            $inputs['file'] = Storage::put('songs', $request->file('file'));
+            $inputs['type'] = $request->file('file')->getClientOriginalExtension() == 'mp4' ? 'video' : 'audio';
+
+            $audio = new VIDEOSTREAM;
+            $audio->load($request->file('file'));
+            $inputs['duration'] = $audio->getDuration();
+        }
+
+        $data->create($inputs);
+        session()->flash('alert-success', trans("admin_lang.record_add_success"));
+        return redirectRoute("{$this->pageUrl}.index");
+    }
+
+    public function edit($id)
+    {
+        return view("admin.{$this->pageUrl}.edit", [
+            'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
+            'sdata'      => $this->Models::findOrfail(decrypt($id)),
+            "langPath"   => $this->langPath,
+            'pagePath'   => $this->pageUrl,
+            'categories' => MusicAlbum::whereStatus(true)->orderBy('en_title')->pluck('en_title', 'id'),
+            'reciters'   => Reciter::whereStatus(true)->orderBy('en_title')->pluck('en_title', 'id'),
+        ]);
+    }
+
+    public function update(SongRequest $request, $id)
+    {
+        try {
+            $data = $this->Models::findOrFail(decrypt($id));
+        } catch (ModelNotFoundException) {
+            session()->flash('alert-danger', []);
+            return redirect()->back();
+        }
+
+        $inputs = $request->all();
+
+        if (
+            $request->hasFile('image') &&
+            in_array($request->file('image')->getClientOriginalExtension(), ['jpeg', 'jpg', 'JPG', 'JPEG', 'png', 'PNG', 'gif', 'GIF'])
+        ) {
+            $inputs['image'] = Storage::put('songs', $request->file('image'));
+        }
+
+        if (
+            $request->hasFile('file') &&
+            in_array(
+                $request->file('file')->getClientOriginalExtension(),
+                ['M4A', 'm4a', 'FLAC', 'flac', 'MP3', 'mp3', 'MP4', 'mp4', 'WAV', 'wav', 'WMA', 'wma', 'AAC', 'aac', 'MPEG', 'mpeg']
+            )
+        ) {
+            $inputs['file'] = Storage::put('songs', $request->file('file'));
+            $inputs['type'] = $request->file('file')->getClientOriginalExtension() == 'mp4' ? 'video' : 'audio';
+
+            $audio = new VIDEOSTREAM;
+            $audio->load($request->file('file'));
+            $inputs['duration'] = $audio->getDuration();
+        }
+
+        $data->update($inputs);
+        session()->flash('alert-success', trans("admin_lang.record_update_success"));
+        return redirectRoute("{$this->pageUrl}.index");
+    }
+
+    public function show($id)
+    {
+        return view("admin.{$this->pageUrl}.view", [
+            'page_title' => 'Admin | Manage  ' . ucwords($this->pageUrl),
+            'langPath'   => $this->langPath,
+            'pagePath'   => $this->pageUrl,
+            'category'   => $this->Models::findOrFail(decrypt($id)),
+            'id'         => encrypt($id),
+        ]);
+    }
+
+    public function updateStatus(Request $request)
+    {
+        try {
+            $data         = $this->Models::findOrFail($request->id);
+            $data->status = $request->status;
+            $data->save();
+            return response([
+                'label'  => trans('admin_lang.status_change'),
+                'msg'    => trans('admin_lang.status_change_successfully'),
+                'status' => 'success',
+            ]);
+        } catch (ModelNotFoundException) {
+            return response([
+                'label'  => trans('admin_lang.error'),
+                'msg'    => trans('admin_lang.something_went_wrong'),
+                'status' => 'failed',
+            ]);
+        }
+    }
+
+    public function destroy($id)
+    {
+        try {
+            $data = $this->Models::findOrFail(decrypt($id));
+            $data->delete();
+            return response([
+                'label'  => trans('admin_lang.record_delete'),
+                'msg'    => trans("admin_lang.record_delete_success"),
+                'status' => 'success',
+            ]);
+        } catch (ModelNotFoundException) {
+            return response([
+                'label'  => trans('admin_lang.error'),
+                'msg'    => trans('admin_lang.something_went_wrong'),
+                'status' => 'failed',
+            ]);
+        }
+    }
+}

@@ -1,0 +1,87 @@
+<?php
+
+namespace App\Http\Requests\Recite;
+
+use App\Models\Chapter;
+use Illuminate\Foundation\Http\FormRequest;
+
+class ReciterVerseRequest extends FormRequest
+{
+    /**
+     * Determine if the user is authorized to make this request.
+     */
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    protected function onCreate()
+    {
+        $for_kids = 0;
+        if (isset($this->chapter_id)  && $this->chapter_id != "") {
+            $for_kids = Chapter::where('id', $this->chapter_id)->where('for_kids', 1)->count();
+        }
+        $data = [
+            "chapter_id" => "required|numeric",
+            "verse_id" => "required|numeric",
+            "reciter_id" => "required|numeric",
+            'file' => $for_kids == 0 ? 'required|mimes:mp3,wav' : 'required|mimes:mp3,wav,mov,mp4',
+            'ar_lyrics' => 'required'
+        ];
+
+        return $data;
+    }
+
+    protected function onUpdate()
+    {
+        $for_kids = 0;
+        if (isset($this->chapter_id)  && $this->chapter_id != "") {
+            $for_kids = Chapter::where('id', $this->chapter_id)->where('for_kids', 1)->count();
+        }
+
+        $data = [
+            "chapter_id" => "required|numeric",
+            "verse_id" => "required|numeric",
+            "reciter_id" => "required|numeric",
+            'file' => $for_kids == 0 ? 'nullable|mimes:mp3,wav' : 'required|mimes:mp3,wav,mov,mp4',
+            'en_lyrics' => 'nullable',
+            'ar_lyrics' => 'nullable',
+            'fr_lyrics' => 'nullable',
+            'ur_lyrics' => 'nullable',
+            'hi_lyrics' => 'nullable',
+            'id_lyrics' => 'nullable',
+            'ms_lyrics' => 'nullable',
+            'tr_lyrics' => 'nullable'
+        ];
+
+        return $data;
+    }
+
+    /**
+     * Get the validation rules that apply to the request.
+     *
+     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        return $this->method() == 'POST' ? $this->OnCreate() : $this->OnUpdate();
+    }
+
+    public function attributes()
+    {
+        return [
+            "chapter_id" => 'Chapter',
+            "verse_id" => 'Verse',
+            "reciter_id" => 'Reciter',
+            'file' => 'File',
+            'ar_lyrics' => 'Arabic Lyrics',
+            'en_lyrics' => 'English Lyrics',
+            'fr_lyrics' => 'French Lyrics',
+            'ur_lyrics' => 'Urdu Lyrics',
+            'hi_lyrics' => 'Hindi Lyrics',
+            'id_lyrics' => 'Indonesian Lyrics',
+            'ms_lyrics' => 'Malay Lyrics',
+            'tr_lyrics' => 'Turkish Lyrics'
+        ];
+    }
+}

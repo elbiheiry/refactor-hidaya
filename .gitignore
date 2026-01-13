@@ -1,0 +1,48 @@
+# Env
+/.env
+
+/document
+/backup
+/vendor
+/storage/logs/*
+/storage/app/public/*
+/storage/app/*
+/storage/cache/*
+/storage/framework/*
+composer.phar
+
+# JS
+node_modules
+spa/npm-debug.log
+spa/yarn-error.log
+
+# IDE
+.idea
+nbproject
+.buildpath
+.project
+.settings
+.zip
+
+# windows thumbnail cache
+Thumbs.db
+
+# Mac DS_Store Files
+.DS_Store
+
+# phpunit
+phpunit.phar
+/phpunit.xml
+
+
+# Tests
+tests/codeception/*/_support/_generated/*
+/backend/runtime
+/frontend/runtime
+.vscode
+DB
+package-lock.json
+
+#composer data
+composer.json
+composer.lock
