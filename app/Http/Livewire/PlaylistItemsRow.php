@@ -2,11 +2,12 @@
 
 namespace App\Http\Livewire;
 
-use App\Models\{Song, Reciter, ReciterVerse, DuaSubcategory, ReciterChapter};
+use App\Models\{Song, Reciter, ReciterVerse, ReciterChapter};
 use Modules\Athkar\Entities\AthkarSubcategory;
 use Livewire\Component;
 use Illuminate\View\View;
 use App\Enums\PlaylistModule;
+use Modules\Dua\Entities\DuaSubcategory as EntitiesDuaSubcategory;
 
 class PlaylistItemsRow extends Component
 {
@@ -74,7 +75,7 @@ class PlaylistItemsRow extends Component
             }
 
             if ($this->module == PlaylistModule::Dua->value) {
-                return DuaSubcategory::query()
+                return EntitiesDuaSubcategory::query()
                     ->select('id', 'reciter_id', 'en_title')
                     ->with('singer:en_title,id')
                     ->whereType('audio')

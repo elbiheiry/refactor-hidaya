@@ -16,6 +16,7 @@ use Modules\Dua\Entities\DuaSubcategory;
 use App\Models\MusicAlbum;
 use App\Models\Reciter;
 use App\Models\Song;
+use Modules\Athkar\Entities\AthkarCategory as EntitiesAthkarCategory;
 
 class ScriptController extends Controller
 {
@@ -170,7 +171,7 @@ class ScriptController extends Controller
 
     public function CreateSearchColumnForAthkar()
     {
-        $athkars = AthkarCategory::all();
+        $athkars = EntitiesAthkarCategory::all();
 
         foreach ($athkars as $athkar) {
             $search_title = normalizedArabic($athkar->ar_title);
