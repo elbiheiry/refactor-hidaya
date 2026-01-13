@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests\Cms;
+namespace Modules\Cms\Http\Requests;
 
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;

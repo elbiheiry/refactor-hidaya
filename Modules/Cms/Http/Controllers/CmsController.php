@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace Modules\Cms\Http\Controllers;
 
-use App\Models\Cms;
+use Modules\Cms\Entities\Cms;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Cms\CmsRequest;
+use Modules\Cms\Http\Requests\CmsRequest;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Str;
 
@@ -81,7 +81,7 @@ class CmsController extends Controller
             'langPath' => $this->langPath,
             'page_title' => 'Admin | Manage ' . ucwords(trans('admin_lang.' . $this->langPath)),
         ];
-        return view('admin.' . $this->pageUrl . '.index', $data);
+        return view('cms::index', $data);
     }
 
     public function create(Request $request)
@@ -91,20 +91,19 @@ class CmsController extends Controller
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
         ];
-        return view('admin.' . $this->pageUrl . '.create', $data);
+        return view('cms::create', $data);
     }
 
     public function store(CmsRequest $request)
     {
         $input = $request->all();
-
         $data = new $this->Models;
 
         $input['slug'] = Str::slug($input['en_title'], '-');
         $data->create($input);
 
         session()->flash('alert-success', trans("admin_lang.record_add_success"));
-        return redirectRoute($this->pageUrl . '.index');
+        return redirect()->route(routeUser($this->pageUrl . '.index'));
     }
 
     public function edit($id)
@@ -118,7 +117,7 @@ class CmsController extends Controller
             "langPath" => $this->langPath,
         ];
 
-        return view('admin.' . $this->pageUrl . '.edit', $data);
+        return view('cms::edit', $data);
     }
 
     public function update(CmsRequest $request, $id)
@@ -134,7 +133,7 @@ class CmsController extends Controller
             }
             $data->update($input);
             session()->flash('alert-success', trans("admin_lang.record_update_success"));
-            return redirectRoute($this->pageUrl . '.index');
+            return redirect()->route(routeUser($this->pageUrl . '.index'));
         } catch (ModelNotFoundException $e) {
             $message = trans("admin_lang.record_update_failed");
             session()->flash('alert-danger', $message);
@@ -152,7 +151,7 @@ class CmsController extends Controller
             'pagePath' => $this->pageUrl,
             "langPath" => $this->langPath,
         ];
-        return view('admin.' . $this->pageUrl . '.view', $data);
+        return view('cms::view', $data);
     }
 
     public function updateStatus(Request $request)

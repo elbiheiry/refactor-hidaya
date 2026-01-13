@@ -27,7 +27,7 @@
         <div class="row">
             <div class="col-md-12">
                 {!! Form::model($sdata,  ['route'=>[routeFormUser($pagePath.'.update'),encrypt($sdata->id) ], 'method'=>'patch','files'=>true, 'class'=>'upload_submit']) !!}
-                    @include('admin.'.$pagePath.'.form')
+                    @include('cms::form')
                 {!! Form::close() !!}
             </div>
         </div>
