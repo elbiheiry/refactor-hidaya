@@ -3,13 +3,13 @@
 namespace App\Jobs;
 
 use App\Lib\AzuraRadio;
-use App\Models\Playlist;
 use Illuminate\Bus\Batchable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Modules\Radio\Entities\Playlist;
 
 class UploadPlaylistAudioFile implements ShouldQueue
 {

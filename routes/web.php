@@ -173,9 +173,7 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'middleware' => ['auth', 'a
     Route::resource('music', 'Admin\MusicController');
     Route::delete('music/delete/{id}', 'Admin\MusicController@destroy')->name('music.delete');
 
-    /* faq management */
-    Route::get('faq/update_status', 'Admin\FaqController@updateStatus')->name('faq.status');
-    Route::resource('faq', 'Admin\FaqController');
+    /* faq moved to Faq module */
     Route::resource('contact', 'Admin\ContactController');
 
     Route::delete('reel/destroy_comment/{id}', 'Admin\ReelController@destroy_comment')->name('reel.destroy_comment');
