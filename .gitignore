@@ -42,7 +42,3 @@ tests/codeception/*/_support/_generated/*
 .vscode
 DB
 package-lock.json
-
-#composer data
-composer.json
-composer.lock
