@@ -1,10 +1,11 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace Modules\Reel\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 
-use App\Models\{Reel, ReelComment, Notification};
+use Modules\Reel\Entities\{Reel, ReelComment};
+use App\Models\Notification;
 use Illuminate\Http\Request;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Auth;
@@ -98,7 +99,7 @@ class ReelController extends Controller
             'pagePath' => $this->pageUrl,
             'page_title' => 'Admin | Manage ' . ucwords($this->pageUrl),
         ];
-        return view('admin.' . $this->pageUrl . '.index', $data);
+        return view('reel::index', $data);
     }
 
     /**
@@ -118,7 +119,7 @@ class ReelController extends Controller
             'category' => $category,
             'id' => encrypt($id),
         ];
-        return view('admin.' . $this->pageUrl . '.view', $sdata);
+        return view('reel::view', $sdata);
     }
 
     /**
@@ -219,7 +220,7 @@ class ReelController extends Controller
             'pagePath' => $this->pageUrl,
             'page_title' => 'Admin | Manage ' . ucwords($this->pageUrl),
         ];
-        return view('admin.' . $this->pageUrl . '.index', $data);
+        return view('reel::index', $data);
     }
 
     public function destroy_comment($id)

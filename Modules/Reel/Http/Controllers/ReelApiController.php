@@ -1,15 +1,15 @@
 <?php
 
-namespace App\Http\Controllers\Api;
+namespace Modules\Reel\Http\Controllers;
 
 use App\Http\Controllers\ApiController;
-use App\Models\{Reel, ReelComment, ReelCommentReport, ReelLike, ReelReport, ReelView};
+use Modules\Reel\Entities\{Reel, ReelComment, ReelCommentReport, ReelLike, ReelReport, ReelView};
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{App, Auth, Storage, Validator};
 
-class ReelController extends ApiController
+class ReelApiController extends ApiController
 {
     public function __construct()
     {

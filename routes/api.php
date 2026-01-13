@@ -150,19 +150,7 @@ Route::group(['namespace' => 'Api', 'middleware' => ['Apis', 'auth:api']], funct
 
     Route::post('contact-us', 'CommonController@contactUs');
 
-    /* Reels APIS */
-
-    Route::any('reels', 'ReelController@listReel');
-    Route::post('add-reel', 'ReelController@addReel');
-    Route::post('delete-reel', 'ReelController@deleteReel');
-    Route::post('like-dislike-reel', 'ReelController@reelLikeDislike');
-    Route::post('add-reel-comment', 'ReelController@addComment');
-    Route::post('get-reel-comment', 'ReelController@listComment');
-    Route::post('delete-reel-comment', 'ReelController@deleteComment');
-    Route::post('view-reel', 'ReelController@addView');
-    Route::post('report-reel', 'ReelController@reportReel');
-    Route::post('report-reel-comment', 'ReelController@reportReelComment');
-    Route::get('reel-details', 'ReelController@reelDetails');
+    /* Reels APIS moved to Reel module */
     // Route::post('/upload-song', function () {
     //     $anasheed = Song::find(37);
     //     $user = User::find(Auth::user()->id);
