@@ -3,7 +3,7 @@
 namespace Modules\Radio\Entities;
 
 use App\Enums\PlaylistModule;
-use App\Models\DuaSubcategory;
+use Modules\Dua\Entities\DuaSubcategory;
 use App\Models\Reciter;
 use App\Models\ReciterChapter;
 use App\Models\ReciterVerse;

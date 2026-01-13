@@ -9,7 +9,7 @@ use App\Lib\AzuraRadio;
 
 use App\Models\{ReciterChapter, ReciterVerse, Song, Stream, User};
 use Modules\Athkar\Entities\AthkarSubcategory;
-use App\Models\DuaSubcategory;
+use Modules\Dua\Entities\DuaSubcategory;
 use Modules\Radio\Entities\{Playlist, TimeSlot};
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Dedoc\Scramble\Attributes\Response;

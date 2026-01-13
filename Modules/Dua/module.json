@@ -1,0 +1,13 @@
+{
+    "name": "Dua",
+    "alias": "dua",
+    "description": "",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\Dua\\Providers\\DuaServiceProvider"
+    ],
+    "aliases": {},
+    "files": [],
+    "requires": []
+}
