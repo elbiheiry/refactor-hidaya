@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\Admin\ChannelController;
 use App\Http\Controllers\Admin\PlaylistController;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
@@ -114,15 +113,6 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'middleware' => ['auth', 'a
     Route::post('dua_subcategory/delete', 'Admin\DuaSubcategoryController@destroy')->name('dua_subcategory.delete');
     Route::resource('dua_subcategory', 'Admin\DuaSubcategoryController');
 
-    /* athkar_category management */
-    Route::get('athkar_category/update_status', 'Admin\AthkarCategoryController@updateStatus')->name('athkar_category.status');
-    Route::post('athkar_category/delete', 'Admin\AthkarCategoryController@destroy')->name('athkar_category.delete');
-    Route::resource('athkar_category', 'Admin\AthkarCategoryController');
-
-    Route::get('athkar_subcategory/update_status', 'Admin\AthkarSubcategoryController@updateStatus')->name('athkar_subcategory.status');
-    Route::post('athkar_subcategory/delete', 'Admin\AthkarSubcategoryController@destroy')->name('athkar_subcategory.delete');
-    Route::resource('athkar_subcategory', 'Admin\AthkarSubcategoryController');
-
     // Video Albums
     Route::get('video-albums/update_status', 'Admin\VideoAlbumController@updateStatus')->name('video-albums.status');
     Route::post('video-albums/delete', 'Admin\VideoAlbumController@destroy')->name('video-albums.delete');
@@ -138,14 +128,6 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'middleware' => ['auth', 'a
     Route::post('music_album/delete', 'Admin\MusicAlbumController@destroy')->name('music_album.delete');
 
     Route::resource('music_album', 'Admin\MusicAlbumController');
-
-    Route::get('album_banner/update_status', 'Admin\AlbumBannerController@updateStatus')->name('album_banner.status');
-    Route::post('album_banner/delete', 'Admin\AlbumBannerController@destroy')->name('album_banner.delete');
-    Route::resource('album_banner', 'Admin\AlbumBannerController');
-
-    Route::get('banner/update_status', 'Admin\BannerController@updateStatus')->name('banner.status');
-    Route::post('banner/delete', 'Admin\BannerController@destroy')->name('banner.delete');
-    Route::resource('banner', 'Admin\BannerController');
 
     Route::resource('mobile-screens', 'Admin\MobileScreenController')->except('show');
 
@@ -198,45 +180,7 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'middleware' => ['auth', 'a
     Route::post('plan/delete', 'Admin\PlanController@destroy')->name('plan.delete');
     Route::resource('plan', 'Admin\PlanController');
 
-    /* station management
-    Route::get('station/update_status', 'Admin\StationController@updateStatus')->name('station.status');
-    Route::post('station/delete', 'Admin\StationController@destroy')->name('station.delete');
-    Route::resource('station', 'Admin\StationController');
-    Route::get('station/{station_id}/playlists', 'Admin\StationController@playLists')->name('station.playlist');
-
-    Route::get('station/{station_id}/playlist/create', 'Admin\StationController@playListCreate')->name('station.playListCreate');
-
-    Route::post('station/{station_id}/playlist/create', 'Admin\StationController@playListStore')->name('station.playListStore');
-
-    Route::get('station/{station_id}/playlist/{id}', 'Admin\StationController@playlistDetail')->name('playlist.show');
-
-    Route::get('station/{station_id}/files', 'Admin\StationController@musicFiles')->name('station.musicFiles');
-    Route::get('station/{station_id}/file/{file_id}', 'Admin\StationController@musicDetail')->name('station.musicDetail');
-
-    Route::get('station/{station_id}/link-file/{file_id}', 'Admin\StationController@attachMusic')->name('attachMusic');
-
-    Route::post('station/{station_id}/link-file/{id}', 'Admin\StationController@attachMusicSave')->name('attachMusicSave');
-
-    Route::get('station/{station_id}/add-music', 'Admin\StationController@addMusic')->name('addMusic');
-
-    Route::post('station/{station_id}/add-music', 'Admin\StationController@storeMusic')->name('addMusic');
-     */
-    Route::get('station', 'Admin\StationController@index')->name('station.index');
-    Route::resource('timeslots', 'Admin\TimeSlotController');
-
-    Route::get('playlist/getSongByReciterId', 'Admin\PlaylistController@getSongByReciterId')->name('playlist.getSongByReciterId');
-    Route::post('playlist/clearSavedData', 'Admin\PlaylistController@clearSavedData')->name('playlist.clearSavedData');
-
-    Route::group(['prefix' => 'playlist', 'controller' => PlaylistController::class], function () {
-        Route::get('/{station_id}', 'index')->name('playlist.index');
-        Route::get('create/{station_id}', 'create')->name('playlist.create');
-        Route::post('store/{station_id}', 'store')->name('playlist.store');
-        Route::get('edit/{id}', 'edit')->name('playlist.edit');
-        Route::put('update/{id}', 'update')->name('playlist.update');
-        Route::get('show/{id}', 'show')->name('playlist.show');
-        Route::delete('delete/{id}', 'destroy')->name('playlist.delete');
-        // Route::resource('playlist', 'Admin\PlaylistController');
-    });
+    /* station, playlist, timeslots moved to Radio module */
 
     Route::post('add-schedule/{playlist}', 'Admin\PlaylistController@addSchedule')->name('playlist.addSchedule');
     Route::post('edit-schedule/{playlist}', 'Admin\PlaylistController@editSchedule')->name('playlist.editSchedule');
@@ -256,9 +200,6 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'middleware' => ['auth', 'a
     Route::get('reel/update_status', 'Admin\ReelController@updateStatus')->name('reel.status');
     // Route::post('reel/delete', 'Admin\ReelController@destroy')->name('reel.delete');
     Route::resource('reel', 'Admin\ReelController');
-
-    /* channel management */
-    Route::resource('channel', ChannelController::class)->only(['index', 'create', 'store', 'edit', 'update', 'show']);
 });
 
 Route::group(['prefix' => 'subadmin', 'as' => 'subadmin.', 'middleware' => ['auth', 'subadmin', 'Apis']], function () {

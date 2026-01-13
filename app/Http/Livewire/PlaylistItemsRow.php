@@ -2,15 +2,11 @@
 
 namespace App\Http\Livewire;
 
-use App\Models\Song;
-use App\Models\Reciter;
+use App\Models\{Song, Reciter, ReciterVerse, DuaSubcategory, ReciterChapter};
+use Modules\Athkar\Entities\AthkarSubcategory;
 use Livewire\Component;
 use Illuminate\View\View;
-use App\Models\ReciterVerse;
 use App\Enums\PlaylistModule;
-use App\Models\DuaSubcategory;
-use App\Models\ReciterChapter;
-use App\Models\AthkarSubcategory;
 
 class PlaylistItemsRow extends Component
 {

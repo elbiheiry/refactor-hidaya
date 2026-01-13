@@ -1,0 +1,13 @@
+{
+    "name": "Radio",
+    "alias": "radio",
+    "description": "",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\Radio\\Providers\\RadioServiceProvider"
+    ],
+    "aliases": {},
+    "files": [],
+    "requires": []
+}
