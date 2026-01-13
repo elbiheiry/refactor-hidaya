@@ -101,10 +101,10 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'middleware' => ['auth', 'a
 
     Route::resource('setting', 'Admin\SettingController');
 
-    // Video Albums
-    Route::get('video-albums/update_status', 'Admin\VideoAlbumController@updateStatus')->name('video-albums.status');
-    Route::post('video-albums/delete', 'Admin\VideoAlbumController@destroy')->name('video-albums.delete');
-    Route::resource('video-albums', 'Admin\VideoAlbumController');
+    // Video Albums - Moved to Video Module
+    // Route::get('video-albums/update_status', 'Admin\VideoAlbumController@updateStatus')->name('video-albums.status');
+    // Route::post('video-albums/delete', 'Admin\VideoAlbumController@destroy')->name('video-albums.delete');
+    // Route::resource('video-albums', 'Admin\VideoAlbumController');
 
     // Kids Videos
     Route::get('kids-videos/update_status', 'Admin\KidsVideoController@updateStatus')->name('kids-videos.status');
@@ -147,10 +147,10 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'middleware' => ['auth', 'a
     Route::post('reciter_chapter/delete', 'Admin\ReciterChapterController@destroy')->name('reciter_chapter.delete');
     Route::resource('reciter_chapter', 'Admin\ReciterChapterController');
 
-    /* video management */
-    Route::get('video/update_status', 'Admin\VideoController@updateStatus')->name('video.status');
-    Route::post('video/delete', 'Admin\VideoController@destroy')->name('video.delete');
-    Route::resource('video', 'Admin\VideoController');
+    /* video management - Moved to Video Module */
+    // Route::get('video/update_status', 'Admin\VideoController@updateStatus')->name('video.status');
+    // Route::post('video/delete', 'Admin\VideoController@destroy')->name('video.delete');
+    // Route::resource('video', 'Admin\VideoController');
 
     Route::get('notification', 'Admin\NotificationController@index')->name('notification.index');
     Route::post('notification/send-notification', 'Admin\NotificationController@sendNotification')->name('notification.send-notification');
