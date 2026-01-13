@@ -17,7 +17,9 @@ use App\Models\ReciterVerse;
 use App\Models\ReciterChapter;
 use App\Models\TimeSlot;
 use App\Lib\AzuraRadio;
-use Storage;
+use Illuminate\Support\Facades\Storage;
+use Modules\Radio\Entities\Playlist as EntitiesPlaylist;
+use Modules\Radio\Entities\TimeSlot as EntitiesTimeSlot;
 
 class CronController extends Controller
 {
@@ -159,7 +161,7 @@ class CronController extends Controller
 
     public function uploadPlaylistSong()
     {
-        $lists = Playlist::query()
+        $lists = EntitiesPlaylist::query()
             ->with('audio.audio')
             ->whereHas('audio')
             ->whereIn('day', [0, date('N')])
@@ -197,7 +199,7 @@ class CronController extends Controller
                 $list->song_uploaded = true;
                 $list->save();
 
-                $timeslot = TimeSlot::find($list->time_slot_id);
+                $timeslot = EntitiesTimeSlot::find($list->time_slot_id);
                 AzuraRadio::scheduleDay($station_id, $list->playlist_id, $list->day, $timeslot->start_time, $timeslot->end_time);
                 AzuraRadio::startStation($station_id);
             }
