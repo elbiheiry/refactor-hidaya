@@ -1,0 +1,13 @@
+{
+    "name": "Athkar",
+    "alias": "athkar",
+    "description": "",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\Athkar\\Providers\\AthkarServiceProvider"
+    ],
+    "aliases": {},
+    "files": [],
+    "requires": []
+}

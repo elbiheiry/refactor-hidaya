@@ -1,0 +1,13 @@
+{
+    "name": "AlbumBanner",
+    "alias": "albumbanner",
+    "description": "",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\AlbumBanner\\Providers\\AlbumBannerServiceProvider"
+    ],
+    "aliases": {},
+    "files": [],
+    "requires": []
+}

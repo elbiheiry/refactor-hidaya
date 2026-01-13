@@ -3,8 +3,7 @@
 namespace App\Jobs;
 
 use App\Lib\AzuraRadio;
-use App\Models\Playlist;
-use App\Models\TimeSlot;
+use Modules\Radio\Entities\{Playlist, TimeSlot};
 use Illuminate\Bus\Batch;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;

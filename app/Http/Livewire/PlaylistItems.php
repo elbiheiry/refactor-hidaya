@@ -3,7 +3,7 @@
 namespace App\Http\Livewire;
 
 use App\Enums\PlaylistModule;
-use App\Models\Playlist;
+use Modules\Radio\Entities\Playlist;
 use Illuminate\View\View;
 use Livewire\Component;
 

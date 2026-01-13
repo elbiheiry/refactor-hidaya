@@ -4,10 +4,11 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\ApiController;
 use Illuminate\Http\Request;
-use App\Models\{MusicAlbum, Song, SongFavourite, AlbumBanner};
+use App\Models\{MusicAlbum, Song, SongFavourite};
 use Illuminate\Support\Facades\{App, Auth, DB, Validator};
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Dedoc\Scramble\Attributes\Response;
+use Modules\AlbumBanner\Entities\AlbumBanner as EntitiesAlbumBanner;
 
 class MusicAlbumController extends ApiController
 {
@@ -289,7 +290,7 @@ class MusicAlbumController extends ApiController
         try {
             $locale = App::getLocale();
             $select_fields = "id," . $locale . "_title as title";
-            $data = AlbumBanner::with(array('music_album' => function ($query) use ($select_fields) {
+            $data = EntitiesAlbumBanner::with(array('music_album' => function ($query) use ($select_fields) {
                 $query->selectRaw($select_fields);
             }))->where('status', 1)->get();
             if (isset($data[0])) {

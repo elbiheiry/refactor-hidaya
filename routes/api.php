@@ -117,7 +117,6 @@ Route::group(['namespace' => 'Api', 'middleware' => ['Apis', 'auth:api']], funct
     Route::post('/upload-audio', 'UserController@uploadAudio');
 
     Route::post('music_album', 'MusicAlbumController@getMusicAlbum');
-    Route::get('album-banners', 'MusicAlbumController@album_banners');
     Route::post('songs', 'MusicAlbumController@songs');
     Route::post('song-favourite', 'MusicAlbumController@song_favourite');
     Route::get('song-favourite-list', 'MusicAlbumController@song_favourite_list');
@@ -144,11 +143,6 @@ Route::group(['namespace' => 'Api', 'middleware' => ['Apis', 'auth:api']], funct
     Route::get('reciter-follower-list', 'CommonController@reciter_follower_list');
     Route::post('bookmark', 'CommonController@bookmark');
 
-    Route::post('athkar-category', 'AthkarController@getAthkarCategory');
-    Route::post('athkar-sub-category', 'AthkarController@getAthkarSubCategory');
-    Route::post('athkar-subcategory-favourite', 'AthkarController@athkar_subcategory_favourite');
-    Route::get('athkar-subcategory-favourite-list', 'AthkarController@athkar_subcategory_favourite_list');
-
     Route::post('search', 'CommonController@search');
 
     Route::post('get-quiz', 'QuizController@getQuiz');
@@ -157,12 +151,7 @@ Route::group(['namespace' => 'Api', 'middleware' => ['Apis', 'auth:api']], funct
     Route::post('get-leaderboard', 'QuizController@getLeaderboard');
 
     Route::post('set-station', 'UserController@setStation');
-    Route::post('get-station-detail', 'RadioController@getStationDetail');
-    Route::post('add-stream', 'RadioController@addStream');
-    Route::post('get-stream', 'RadioController@getStream');
 
-    Route::post('current-timeslot', 'RadioController@activeTimeslot');
-    Route::post('get-playlist-songs', 'RadioController@getPlaylistSong');
     Route::post('contact-us', 'CommonController@contactUs');
 
     /* Reels APIS */
