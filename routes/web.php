@@ -176,11 +176,7 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'middleware' => ['auth', 'a
     /* faq moved to Faq module */
     Route::resource('contact', 'Admin\ContactController');
 
-    Route::delete('reel/destroy_comment/{id}', 'Admin\ReelController@destroy_comment')->name('reel.destroy_comment');
-    Route::get('reel/comments', 'Admin\ReelController@comments')->name('reel.comments');
-    Route::get('reel/update_status', 'Admin\ReelController@updateStatus')->name('reel.status');
-    // Route::post('reel/delete', 'Admin\ReelController@destroy')->name('reel.delete');
-    Route::resource('reel', 'Admin\ReelController');
+    /* reel moved to Reel module */
 });
 
 Route::group(['prefix' => 'subadmin', 'as' => 'subadmin.', 'middleware' => ['auth', 'subadmin', 'Apis']], function () {

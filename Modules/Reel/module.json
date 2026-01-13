@@ -1,0 +1,13 @@
+{
+    "name": "Reel",
+    "alias": "reel",
+    "description": "",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\Reel\\Providers\\ReelServiceProvider"
+    ],
+    "aliases": {},
+    "files": [],
+    "requires": []
+}
