@@ -2,13 +2,14 @@
 
 namespace App\Enums;
 
-use App\Models\AthkarSubcategory;
-use App\Models\DuaSubcategory;
+use Modules\Athkar\Entities\AthkarSubcategory;
+use Modules\Dua\Entities\DuaSubcategory;
 use App\Models\ReciterChapter;
 use App\Models\ReciterVerse;
 use App\Models\Song;
 
-enum PlaylistModule: string {
+enum PlaylistModule: string
+{
     case QuranStreaming = 'QURAN_STREAMING';
     case Quran          = 'QURAN';
     case Dua            = 'DUA';

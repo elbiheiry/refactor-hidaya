@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\Admin\PlaylistController;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -104,15 +103,6 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'middleware' => ['auth', 'a
 
     Route::resource('setting', 'Admin\SettingController');
 
-    /* dua_category management */
-    Route::get('dua_category/update_status', 'Admin\DuaCategoryController@updateStatus')->name('dua_category.status');
-    Route::post('dua_category/delete', 'Admin\DuaCategoryController@destroy')->name('dua_category.delete');
-    Route::resource('dua_category', 'Admin\DuaCategoryController');
-
-    Route::get('dua_subcategory/update_status', 'Admin\DuaSubcategoryController@updateStatus')->name('dua_subcategory.status');
-    Route::post('dua_subcategory/delete', 'Admin\DuaSubcategoryController@destroy')->name('dua_subcategory.delete');
-    Route::resource('dua_subcategory', 'Admin\DuaSubcategoryController');
-
     // Video Albums
     Route::get('video-albums/update_status', 'Admin\VideoAlbumController@updateStatus')->name('video-albums.status');
     Route::post('video-albums/delete', 'Admin\VideoAlbumController@destroy')->name('video-albums.delete');
@@ -181,11 +171,6 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'middleware' => ['auth', 'a
     Route::resource('plan', 'Admin\PlanController');
 
     /* station, playlist, timeslots moved to Radio module */
-
-    Route::post('add-schedule/{playlist}', 'Admin\PlaylistController@addSchedule')->name('playlist.addSchedule');
-    Route::post('edit-schedule/{playlist}', 'Admin\PlaylistController@editSchedule')->name('playlist.editSchedule');
-
-    Route::delete('playlist/delete/{id}', 'Admin\PlaylistController@destroy')->name('playlist.delete');
 
     Route::resource('music', 'Admin\MusicController');
     Route::delete('music/delete/{id}', 'Admin\MusicController@destroy')->name('music.delete');

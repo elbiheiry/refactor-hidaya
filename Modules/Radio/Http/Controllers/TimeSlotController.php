@@ -5,7 +5,7 @@ namespace Modules\Radio\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use Modules\Radio\Http\Requests\TimeSlotRequest;
-use App\Models\DuaCategory;
+use Modules\Dua\Entities\DuaCategory;
 use Illuminate\Support\Facades\{Validator, Auth};
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Modules\Radio\Entities\TimeSlot;

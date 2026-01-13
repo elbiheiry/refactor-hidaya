@@ -79,10 +79,6 @@ Route::group(['namespace' => 'Api', 'middleware' => ['Apis', 'auth:api']], funct
 
     Route::post('home-data', 'UserController@userHomeData');
     Route::get('radio-channels', 'UserController@radioChannels');
-    Route::post('dua-category', 'DuaController@getDuaCategory');
-    Route::post('dua-sub-category', 'DuaController@getDuaSubCategory');
-    Route::post('dua-subcategory-favourite', 'DuaController@dua_subcategory_favourite');
-    Route::get('dua-subcategory-favourite-list', 'DuaController@dua_subcategory_favourite_list');
 
     /* api */
     Route::post('add-chat-media', 'UserController@addChatMedia');
