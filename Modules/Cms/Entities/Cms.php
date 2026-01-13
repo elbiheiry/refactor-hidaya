@@ -1,21 +1,30 @@
 <?php
 
-namespace App\Models;
+namespace Modules\Cms\Entities;
 
 use Illuminate\Database\Eloquent\Model;
 
 class Cms extends Model
 {
     protected $fillable = [
-        'en_title', 'ar_title',
-        'fr_title', 'ur_title',
-        'hi_title', 'id_title',
-        'ms_title', 'tr_title',
-        'en_content', 'ar_content',
-        'fr_content', 'ur_content',
-        'hi_content', 'id_content',
-        'ms_content', 'tr_content',
-        'slug', 'status'
+        'en_title',
+        'ar_title',
+        'fr_title',
+        'ur_title',
+        'hi_title',
+        'id_title',
+        'ms_title',
+        'tr_title',
+        'en_content',
+        'ar_content',
+        'fr_content',
+        'ur_content',
+        'hi_content',
+        'id_content',
+        'ms_content',
+        'tr_content',
+        'slug',
+        'status'
     ];
 
     public function getModel($limit = null, $offset = null, $search = null, $orderby = null, $order = null)

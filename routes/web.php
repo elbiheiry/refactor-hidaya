@@ -83,9 +83,7 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'middleware' => ['auth', 'a
     Route::get('role/update_status', 'Admin\RoleController@updateStatus')->name('role.status');
     Route::resource('role', 'Admin\RoleController');
 
-    /* cms management */
-    Route::get('cms/update_status', 'Admin\CmsController@updateStatus')->name('cms.status');
-    Route::resource('cms', 'Admin\CmsController');
+    /* cms moved to Cms module */
 
     Route::get('country/updateStatus', 'Admin\CountryController@countryStatus')->name('country.updateStatus');
     Route::resource('country', 'Admin\CountryController');
