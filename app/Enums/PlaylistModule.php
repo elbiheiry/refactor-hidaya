@@ -4,8 +4,7 @@ namespace App\Enums;
 
 use Modules\Athkar\Entities\AthkarSubcategory;
 use Modules\Dua\Entities\DuaSubcategory;
-use App\Models\ReciterChapter;
-use App\Models\ReciterVerse;
+use Modules\Reciter\Entities\{ReciterChapter, ReciterVerse};
 use App\Models\Song;
 
 enum PlaylistModule: string

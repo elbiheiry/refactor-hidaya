@@ -2,7 +2,8 @@
 
 namespace App\Http\Livewire;
 
-use App\Models\{Song, Reciter, ReciterVerse, ReciterChapter};
+use App\Models\Song;
+use Modules\Reciter\Entities\{Reciter, ReciterChapter, ReciterVerse};
 use Modules\Athkar\Entities\AthkarSubcategory;
 use Livewire\Component;
 use Illuminate\View\View;

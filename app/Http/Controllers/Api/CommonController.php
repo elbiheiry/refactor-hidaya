@@ -6,7 +6,8 @@ use App\Helpers\PaginationHelper;
 use App\Http\Controllers\ApiController;
 use App\Http\Resources\VerseResource;
 use Illuminate\Http\Request;
-use App\Models\{Bookmark, MusicAlbum, Reciter, ReciterFollower, ReciterVerse, ReciterChapter, Chapter, Contact, ReciterVerseFavourite, Verse};
+use Modules\Reciter\Entities\{Reciter, ReciterChapter, ReciterFollower as EntitiesReciterFollower, ReciterVerse, ReciterVerseFavourite as EntitiesReciterVerseFavourite};
+use App\Models\{Bookmark, MusicAlbum, Chapter, Contact};
 use Modules\Video\Entities\Video;
 use Modules\Faq\Entities\Faq;
 use Dedoc\Scramble\Attributes\QueryParameter;
@@ -313,7 +314,7 @@ class CommonController extends ApiController
                     if ($request->chapter_id) {
                         foreach ($data as $reciter) {
                             $reciter->verse_count = ReciterVerse::where(['reciter_id' => $reciter->id])->where('chapter_id', $request->chapter_id)->count() ?? 0;
-                            $reciter->favourite_verse_count = ReciterVerseFavourite::where(['user_id' => $user->id])->where('reciter_id', $reciter->id)->where('chapter_id', $request->chapter_id)->count() ?? 0;
+                            $reciter->favourite_verse_count = EntitiesReciterVerseFavourite::where(['user_id' => $user->id])->where('reciter_id', $reciter->id)->where('chapter_id', $request->chapter_id)->count() ?? 0;
                         }
                     }
                     $this->status = "true";
@@ -405,14 +406,14 @@ class CommonController extends ApiController
         if ($this->validate($validator)) {
             try {
 
-                $songs = ReciterFollower::where('user_id', $user->id)->where('reciter_id', $request->reciter_id)->first();
+                $songs = EntitiesReciterFollower::where('user_id', $user->id)->where('reciter_id', $request->reciter_id)->first();
                 if ($songs) {
                     $songs->delete();
                     $this->status = "true";
                     $this->message = trans('api_common.reciters.unfollower');
                     $this->data = $songs;
                 } else {
-                    $songs = new ReciterFollower;
+                    $songs = new EntitiesReciterFollower;
                     $songs->user_id = $user->id;
                     $songs->reciter_id = $request->reciter_id;
                     $songs->save();
@@ -444,7 +445,7 @@ class CommonController extends ApiController
             $locale = App::getLocale();
             $select_fields_reciter = "id," . $locale . "_title as title," . $locale . "_description as description,image,is_favourite";
 
-            $reciters = ReciterFollower::where(['user_id' => $user->id])
+            $reciters = EntitiesReciterFollower::where(['user_id' => $user->id])
                 ->with(array('reciter' => function ($query) use ($select_fields_reciter) {
                     $query->selectRaw($select_fields_reciter);
                 }))

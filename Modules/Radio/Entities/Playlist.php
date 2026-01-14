@@ -4,9 +4,7 @@ namespace Modules\Radio\Entities;
 
 use App\Enums\PlaylistModule;
 use Modules\Dua\Entities\DuaSubcategory;
-use App\Models\Reciter;
-use App\Models\ReciterChapter;
-use App\Models\ReciterVerse;
+use Modules\Reciter\Entities\{Reciter, ReciterChapter, ReciterVerse};
 use App\Models\Song;
 use Collective\Html\Eloquent\FormAccessible;
 use Illuminate\Contracts\Support\Arrayable;

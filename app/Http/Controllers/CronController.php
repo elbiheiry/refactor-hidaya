@@ -2,20 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 use Modules\Reel\Entities\Reel;
 use App\Models\User;
-use App\Models\Plan;
 use App\Models\PlanPurchase;
 use App\Models\Stream;
-use App\Models\Playlist;
 use App\Models\Song;
 use Modules\Dua\Entities\DuaSubcategory;
 use Modules\Athkar\Entities\AthkarSubcategory;
-use App\Models\ReciterVerse;
-use App\Models\ReciterChapter;
-use App\Models\TimeSlot;
+use Modules\Reciter\Entities\{ReciterChapter, ReciterVerse};
 use App\Lib\AzuraRadio;
 use Illuminate\Support\Facades\Storage;
 use Modules\Radio\Entities\Playlist as EntitiesPlaylist;

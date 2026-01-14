@@ -2,9 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AthkarCategory;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 use App\Models\Quran;
 use App\Models\TempDua;
 use App\Models\TempSubdua;
@@ -14,7 +12,7 @@ use App\Models\Verse;
 use Modules\Dua\Entities\DuaCategory;
 use Modules\Dua\Entities\DuaSubcategory;
 use App\Models\MusicAlbum;
-use App\Models\Reciter;
+use Modules\Reciter\Entities\Reciter;
 use App\Models\Song;
 use Modules\Athkar\Entities\AthkarCategory as EntitiesAthkarCategory;
 

@@ -2,7 +2,8 @@
 
 namespace Modules\Radio\Http\Controllers;
 
-use App\Models\{Song, Reciter, ReciterVerse, ReciterChapter};
+use Modules\Reciter\Entities\{Reciter, ReciterChapter, ReciterVerse};
+use App\Models\Song;
 use Modules\Athkar\Entities\AthkarSubcategory;
 use Modules\Radio\Entities\{Playlist, TimeSlot};
 use App\Lib\AzuraRadio;

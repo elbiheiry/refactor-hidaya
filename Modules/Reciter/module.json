@@ -1,0 +1,13 @@
+{
+    "name": "Reciter",
+    "alias": "reciter",
+    "description": "",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\Reciter\\Providers\\ReciterServiceProvider"
+    ],
+    "aliases": {},
+    "files": [],
+    "requires": []
+}

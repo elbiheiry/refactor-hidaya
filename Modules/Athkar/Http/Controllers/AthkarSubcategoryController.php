@@ -2,7 +2,7 @@
 
 namespace Modules\Athkar\Http\Controllers;
 
-use App\Models\Reciter;
+use Modules\Reciter\Entities\Reciter;
 use Modules\Athkar\Entities\{AthkarCategory, AthkarSubcategory};
 use App\Lib\VIDEOSTREAM;
 use Illuminate\Http\Request;
