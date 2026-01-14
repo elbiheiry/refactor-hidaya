@@ -3,7 +3,7 @@
 namespace Modules\Athkar\Entities;
 
 use App\Interfaces\HasAudio;
-use App\Models\Reciter;
+use Modules\Reciter\Entities\Reciter;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Athkar\Entities\AthkarSubcategoryFavourite;
 use Illuminate\Support\Facades\Auth;

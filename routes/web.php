@@ -119,9 +119,10 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'middleware' => ['auth', 'a
 
     Route::resource('mobile-screens', 'Admin\MobileScreenController')->except('show');
 
-    Route::get('reciter/update_status', 'Admin\ReciterController@updateStatus')->name('reciter.status');
-    Route::post('reciter/delete', 'Admin\ReciterController@destroy')->name('reciter.delete');
-    Route::resource('reciter', 'Admin\ReciterController');
+    /* reciter management - Moved to Reciter Module */
+    // Route::get('reciter/update_status', 'Admin\ReciterController@updateStatus')->name('reciter.status');
+    // Route::post('reciter/delete', 'Admin\ReciterController@destroy')->name('reciter.delete');
+    // Route::resource('reciter', 'Admin\ReciterController');
 
     Route::get('song/update_status', 'Admin\SongController@updateStatus')->name('song.status');
     Route::post('song/delete', 'Admin\SongController@destroy')->name('song.delete');
@@ -137,15 +138,16 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'middleware' => ['auth', 'a
     Route::post('verse/delete', 'Admin\VerseController@destroy')->name('verse.delete');
     Route::resource('verse', 'Admin\VerseController');
 
-    /* reciter verses management */
-    Route::get('reciter_verse/update_status', 'Admin\ReciterVerseController@updateStatus')->name('reciter_verse.status');
-    Route::post('reciter_verse/delete', 'Admin\ReciterVerseController@destroy')->name('reciter_verse.delete');
-    Route::get('reciter_verse/getChapterByVerseId', 'Admin\ReciterVerseController@getChapterByVerseId')->name('reciter_verse.getChapterByVerseId');
-    Route::resource('reciter_verse', 'Admin\ReciterVerseController');
+    /* reciter verses management - Moved to Reciter Module */
+    // Route::get('reciter_verse/update_status', 'Admin\ReciterVerseController@updateStatus')->name('reciter_verse.status');
+    // Route::post('reciter_verse/delete', 'Admin\ReciterVerseController@destroy')->name('reciter_verse.delete');
+    // Route::get('reciter_verse/getChapterByVerseId', 'Admin\ReciterVerseController@getChapterByVerseId')->name('reciter_verse.getChapterByVerseId');
+    // Route::resource('reciter_verse', 'Admin\ReciterVerseController');
 
-    Route::get('reciter_chapter/update_status', 'Admin\ReciterChapterController@updateStatus')->name('reciter_chapter.status');
-    Route::post('reciter_chapter/delete', 'Admin\ReciterChapterController@destroy')->name('reciter_chapter.delete');
-    Route::resource('reciter_chapter', 'Admin\ReciterChapterController');
+    /* reciter_chapter management - Moved to Reciter Module */
+    // Route::get('reciter_chapter/update_status', 'Admin\ReciterChapterController@updateStatus')->name('reciter_chapter.status');
+    // Route::post('reciter_chapter/delete', 'Admin\ReciterChapterController@destroy')->name('reciter_chapter.delete');
+    // Route::resource('reciter_chapter', 'Admin\ReciterChapterController');
 
     /* video management - Moved to Video Module */
     // Route::get('video/update_status', 'Admin\VideoController@updateStatus')->name('video.status');
