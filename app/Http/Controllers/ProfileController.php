@@ -12,6 +12,7 @@ use Hash;
 use Common;
 use EmailProvider;
 use Illuminate\Foundation\Auth\SendsPasswordResetEmails;
+use Illuminate\Support\Facades\Auth as FacadesAuth;
 
 class ProfileController extends Controller
 {
@@ -47,7 +48,7 @@ class ProfileController extends Controller
     public function updateProfile(Request $request)
     {
         $input = $request->all();
-        $user_id = Auth::user()->id;
+        $user_id = FacadesAuth::user()->id;
 
         $validator = Validator::make($input, [
             'first_name' => getRule('first_name', true),

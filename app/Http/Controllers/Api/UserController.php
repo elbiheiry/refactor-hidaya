@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
-use Image;
+use Intervention\Image\Facades\Image;
 use App\Lib\Infobip;
 use Modules\Location\Entities\{City, Country, Region};
 use App\Models\{

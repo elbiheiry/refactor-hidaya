@@ -190,7 +190,7 @@ class PagesController extends Controller
         if ($validator->fails()) {
             $errors = $validator->errors();
 
-            $request->session()->flash('alert-danger', 'Errors! Please correct the following errors and submit again.');
+            session()->flash('alert-danger', 'Errors! Please correct the following errors and submit again.');
             return back()->withErrors($errors)->withInput();
         } else {
 
@@ -229,7 +229,7 @@ class PagesController extends Controller
                 ]
             );
 
-            $request->session()->flash('alert-success', 'Thank you for contacting us. We will back to you soon.');
+            session()->flash('alert-success', 'Thank you for contacting us. We will back to you soon.');
             return back();
         }
     }
