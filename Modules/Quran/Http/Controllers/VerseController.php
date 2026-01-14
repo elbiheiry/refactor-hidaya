@@ -1,10 +1,11 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace Modules\Quran\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Verse\VerseRequest;
-use App\Models\{Chapter, Verse, Reciter};
+use Modules\Quran\Http\Requests\VerseRequest;
+use Modules\Quran\Entities\{Chapter, Verse};
+use Modules\Reciter\Entities\Reciter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{Validator, Auth};
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -27,11 +28,7 @@ class VerseController extends Controller
             3 => 'created_at'
         ];
     }
-    /**
-     * Display a listing of the resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
+
     public function index(Request $request)
     {
         if ($request->ajax()) {
@@ -58,7 +55,6 @@ class VerseController extends Controller
 
             $datas = array();
             $i = 1;
-
 
             foreach ($data as $value) {
                 $u['DT_RowId'] = $start + $i;
@@ -100,7 +96,7 @@ class VerseController extends Controller
             'page_title' => 'Admin | Manage ' . ucwords($this->pageUrl),
             'chapters' => $chapters,
         ];
-        return view('admin.' . $this->pageUrl . '.index', $data);
+        return view('quran::verse.index', $data);
     }
 
     public function create(Request $request)
@@ -116,7 +112,7 @@ class VerseController extends Controller
             'reciters' => $reciters,
             'regions' => []
         ];
-        return view('admin.' . $this->pageUrl . '.create', $data);
+        return view('quran::verse.create', $data);
     }
 
     public function store(VerseRequest $request)
@@ -155,7 +151,7 @@ class VerseController extends Controller
             'categories' => $categories,
             'reciters' => $reciters,
         ];
-        return view('admin.' . $this->pageUrl . '.edit', $data);
+        return view('quran::verse.edit', $data);
     }
 
     public function update(VerseRequest $request, $id)
@@ -192,7 +188,7 @@ class VerseController extends Controller
             'category' => $category,
             'id' => encrypt($id),
         ];
-        return view('admin.' . $this->pageUrl . '.view', $sdata);
+        return view('quran::verse.view', $sdata);
     }
 
     public function updateStatus(Request $request)

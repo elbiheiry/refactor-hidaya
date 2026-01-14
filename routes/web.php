@@ -128,15 +128,15 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'middleware' => ['auth', 'a
     Route::post('song/delete', 'Admin\SongController@destroy')->name('song.delete');
     Route::resource('song', 'Admin\SongController');
 
-    /* chapter management */
-    Route::get('chapter/update_status', 'Admin\ChapterController@updateStatus')->name('chapter.status');
-    Route::post('chapter/delete', 'Admin\ChapterController@destroy')->name('chapter.delete');
-    Route::resource('chapter', 'Admin\ChapterController');
+    /* chapter management - Moved to Quran Module */
+    // Route::get('chapter/update_status', 'Admin\ChapterController@updateStatus')->name('chapter.status');
+    // Route::post('chapter/delete', 'Admin\ChapterController@destroy')->name('chapter.delete');
+    // Route::resource('chapter', 'Admin\ChapterController');
 
-    /* verses management */
-    Route::get('verse/update_status', 'Admin\VerseController@updateStatus')->name('verse.status');
-    Route::post('verse/delete', 'Admin\VerseController@destroy')->name('verse.delete');
-    Route::resource('verse', 'Admin\VerseController');
+    /* verses management - Moved to Quran Module */
+    // Route::get('verse/update_status', 'Admin\VerseController@updateStatus')->name('verse.status');
+    // Route::post('verse/delete', 'Admin\VerseController@destroy')->name('verse.delete');
+    // Route::resource('verse', 'Admin\VerseController');
 
     /* reciter verses management - Moved to Reciter Module */
     // Route::get('reciter_verse/update_status', 'Admin\ReciterVerseController@updateStatus')->name('reciter_verse.status');

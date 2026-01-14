@@ -1,0 +1,13 @@
+{
+    "name": "Quran",
+    "alias": "quran",
+    "description": "",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\Quran\\Providers\\QuranServiceProvider"
+    ],
+    "aliases": {},
+    "files": [],
+    "requires": []
+}

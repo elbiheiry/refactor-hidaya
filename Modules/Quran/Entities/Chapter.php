@@ -1,13 +1,11 @@
 <?php
 
-namespace App\Models;
+namespace Modules\Quran\Entities;
 
 use Illuminate\Database\Eloquent\Model;
 
-
 class Chapter extends Model
 {
-
     protected $fillable = [
         'ar_title',
         'en_title',
@@ -40,16 +38,19 @@ class Chapter extends Model
         $response = $q->orderBy($orderby, $order);
         return $response;
     }
+
     public function getImageAttribute($value)
     {
         return file_checker($value, '');
     }
+
     public function getFileAttribute($value)
     {
         return file_checker($value, '');
     }
+
     public function verses()
     {
-        return $this->hasMany("App\Models\Verse", 'chapter_id');
+        return $this->hasMany(Verse::class, 'chapter_id');
     }
 }

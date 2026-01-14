@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Models;
+namespace Modules\Quran\Entities;
 
 use Illuminate\Database\Eloquent\Model;
 
@@ -15,8 +15,20 @@ class Verse extends Model
     ];
 
     protected $fillable = [
-        'en_title', 'ar_title', 'fr_title', 'ur_title', 'hi_title', 'id_title', 'ms_title', 'tr_title', 'search_title',
-        'keyword', 'description', 'chapter_id', 'verse_number', 'status'
+        'en_title',
+        'ar_title',
+        'fr_title',
+        'ur_title',
+        'hi_title',
+        'id_title',
+        'ms_title',
+        'tr_title',
+        'search_title',
+        'keyword',
+        'description',
+        'chapter_id',
+        'verse_number',
+        'status'
     ];
 
     public function getModel($limit = null, $offset = null, $search = null, $orderby = null, $order = null, $input = null)
@@ -45,25 +57,29 @@ class Verse extends Model
     {
         return file_checker($value, 'audio');
     }
+
     public function getEnLyricsAttribute($value)
     {
         return file_checker($value, 'text.lrc');
     }
+
     public function getArLyricsAttribute($value)
     {
         return file_checker($value, 'text.lrc');
     }
+
     public function chapter()
     {
         return $this->belongsTo(Chapter::class);
     }
+
     public function reciter()
     {
-        return $this->belongsTo(Reciter::class, 'reciter_id');
+        return $this->belongsTo(\Modules\Reciter\Entities\Reciter::class, 'reciter_id');
     }
 
     public function reciter_verse()
     {
-        return $this->hasMany(ReciterVerse::class, 'verse_id');
+        return $this->hasMany(\Modules\Reciter\Entities\ReciterVerse::class, 'verse_id');
     }
 }

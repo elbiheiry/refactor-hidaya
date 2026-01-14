@@ -4,8 +4,8 @@ namespace Modules\Reciter\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Lib\VIDEOSTREAM;
-use App\Models\Chapter;
-use App\Models\Verse;
+use Modules\Quran\Entities\Chapter;
+use Modules\Quran\Entities\Verse;
 use Modules\Reciter\Entities\Reciter;
 use Modules\Reciter\Entities\ReciterChapter;
 use Modules\Reciter\Http\Requests\ReciterChapterRequest;

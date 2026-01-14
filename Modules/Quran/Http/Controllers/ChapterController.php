@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace Modules\Quran\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Chapter\ChapterRequest;
+use Modules\Quran\Http\Requests\ChapterRequest;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\{Auth, Storage, Validator};
-use App\Models\Chapter;
+use Modules\Quran\Entities\Chapter;
 
 class ChapterController extends Controller
 {
@@ -83,7 +83,7 @@ class ChapterController extends Controller
             'pagePath' => $this->pageUrl,
             'page_title' => 'Admin | Manage ' . ucwords($this->pageUrl),
         ];
-        return view('admin.' . $this->pageUrl . '.index', $data);
+        return view('quran::chapter.index', $data);
     }
 
     public function create(Request $request)
@@ -94,7 +94,7 @@ class ChapterController extends Controller
             'pagePath' => $this->pageUrl,
             'regions' => []
         ];
-        return view('admin.' . $this->pageUrl . '.create', $data);
+        return view('quran::chapter.create', $data);
     }
 
     public function store(ChapterRequest $request)
@@ -140,7 +140,7 @@ class ChapterController extends Controller
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
         ];
-        return view('admin.' . $this->pageUrl . '.edit', $data);
+        return view('quran::chapter.edit', $data);
     }
 
     public function update(ChapterRequest $request, $id)
@@ -188,7 +188,7 @@ class ChapterController extends Controller
             'category' => $category,
             'id' => encrypt($id),
         ];
-        return view('admin.' . $this->pageUrl . '.view', $sdata);
+        return view('quran::chapter.view', $sdata);
     }
 
     public function updateStatus(Request $request)

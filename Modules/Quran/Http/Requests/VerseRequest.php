@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests\Verse;
+namespace Modules\Quran\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;

@@ -4,7 +4,7 @@ namespace Modules\Reciter\Entities;
 
 use App\Interfaces\HasAudio;
 use App\Models\Bookmark;
-use App\Models\Chapter;
+use Modules\Quran\Entities\Chapter;
 use Illuminate\Database\Eloquent\Model;
 
 class ReciterChapter extends Model implements HasAudio
