@@ -121,10 +121,10 @@ class ChapterController extends Controller
             }
             $input['for_kids'] = isset($request->for_kids) ? 1 : 0;
             $data->create($input);
-            $request->session()->flash('alert-success', trans("admin_lang.record_add_success"));
+            session()->flash('alert-success', trans("admin_lang.record_add_success"));
             return redirectRoute($this->pageUrl . '.index');
         } catch (ModelNotFoundException $e) {
-            $request->session()->flash('alert-danger', $message);
+            session()->flash('alert-danger', $message);
             return redirect()->back();
         }
     }
@@ -169,10 +169,10 @@ class ChapterController extends Controller
             }
             $input['for_kids'] = isset($request->for_kids) ? 1 : 0;
             $data->update($input);
-            $request->session()->flash('alert-success', trans("admin_lang.record_update_success"));
+            session()->flash('alert-success', trans("admin_lang.record_update_success"));
             return redirectRoute($this->pageUrl . '.index');
         } catch (ModelNotFoundException $e) {
-            $request->session()->flash('alert-danger', $message);
+            session()->flash('alert-danger', $message);
             return redirect()->back();
         }
     }

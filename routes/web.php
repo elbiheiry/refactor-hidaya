@@ -85,19 +85,20 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'middleware' => ['auth', 'a
 
     /* cms moved to Cms module */
 
-    Route::get('country/updateStatus', 'Admin\CountryController@countryStatus')->name('country.updateStatus');
-    Route::resource('country', 'Admin\CountryController');
+    /* Country, Region, City - Moved to Location Module */
+    // Route::get('country/updateStatus', 'Admin\CountryController@countryStatus')->name('country.updateStatus');
+    // Route::resource('country', 'Admin\CountryController');
 
-    Route::get('region/update_status', 'Admin\RegionController@updateStatus')->name('region.status');
-    Route::post('region/delete', 'Admin\RegionController@destroy')->name('region.delete');
-    Route::resource('region', 'Admin\RegionController');
+    // Route::get('region/update_status', 'Admin\RegionController@updateStatus')->name('region.status');
+    // Route::post('region/delete', 'Admin\RegionController@destroy')->name('region.delete');
+    // Route::resource('region', 'Admin\RegionController');
 
-    Route::get('city/update_status', 'Admin\CityController@updateStatus')->name('city.status');
-    Route::post('city/delete', 'Admin\CityController@destroy')->name('city.delete');
-    Route::get('city/getRegionByCountry', 'Admin\CityController@getRegionByCountry')->name('city.getRegionByCountry');
-    Route::get('city/getRegionByCountryCode', 'Admin\CityController@getRegionByCountryCode')->name('city.getRegionByCountryCode');
-    Route::get('city/getCityByRegion', 'Admin\CityController@getCityByRegion')->name('city.getCityByRegion');
-    Route::resource('city', 'Admin\CityController');
+    // Route::get('city/update_status', 'Admin\CityController@updateStatus')->name('city.status');
+    // Route::post('city/delete', 'Admin\CityController@destroy')->name('city.delete');
+    // Route::get('city/getRegionByCountry', 'Admin\CityController@getRegionByCountry')->name('city.getRegionByCountry');
+    // Route::get('city/getRegionByCountryCode', 'Admin\CityController@getRegionByCountryCode')->name('city.getRegionByCountryCode');
+    // Route::get('city/getCityByRegion', 'Admin\CityController@getCityByRegion')->name('city.getCityByRegion');
+    // Route::resource('city', 'Admin\CityController');
 
     Route::resource('setting', 'Admin\SettingController');
 

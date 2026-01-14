@@ -2,7 +2,7 @@
 
 namespace Modules\Dua\Http\Controllers;
 
-use App\Models\Reciter;
+use Modules\Reciter\Entities\Reciter;
 use Modules\Dua\Entities\{DuaCategory, DuaSubcategory};
 use App\Lib\VIDEOSTREAM;
 use Illuminate\Http\Request;

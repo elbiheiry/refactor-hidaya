@@ -6,7 +6,7 @@ use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use App\Models\EmailChange;
 use App\Models\User;
-use App\Models\City;
+use Modules\Location\Entities\City;
 use App\Models\UserType;
 use Auth;
 
@@ -69,10 +69,11 @@ class VerifyController extends Controller
 
         return redirect('profile');
     }*/
-    public function verify(Request $request){
-        if($request->id){
+    public function verify(Request $request)
+    {
+        if ($request->id) {
             $data = User::find($request->id);
-            if(!empty($data)){
+            if (!empty($data)) {
                 $data->email_verified = '1';
                 $data->save();
                 return view('thanku');

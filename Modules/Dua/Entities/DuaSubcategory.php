@@ -3,7 +3,7 @@
 namespace Modules\Dua\Entities;
 
 use App\Interfaces\HasAudio;
-use App\Models\Reciter;
+use Modules\Reciter\Entities\Reciter;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Auth;

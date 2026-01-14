@@ -9,5 +9,6 @@
     "Reel": true,
     "Video": true,
     "Reciter": true,
-    "Quran": true
+    "Quran": true,
+    "Location": true
 }

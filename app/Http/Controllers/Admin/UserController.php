@@ -2,7 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Models\{User, Role, Country, PlanPurchase};
+use App\Models\{User, Role, PlanPurchase};
+use Modules\Location\Entities\Country;
 use Illuminate\Support\Facades\{Mail, Validator, Storage};
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;

@@ -60,10 +60,10 @@ class AthkarCategory extends Model
     }
     public function favorite()
     {
-        return $this->hasMany("\App\Models\AthkarSubcategoryFavourite", 'athkar_category_id', 'id')->where('user_id', Auth::user()->id);
+        return $this->hasMany("\Modules\Athkar\Entities\AthkarSubcategoryFavourite", 'athkar_category_id', 'id')->where('user_id', Auth::user()->id);
     }
     public function subcategory()
     {
-        return $this->hasMany("\App\Models\AthkarSubcategory", 'athkar_category_id', 'id');
+        return $this->hasMany("\Modules\Athkar\Entities\AthkarSubcategory", 'athkar_category_id', 'id');
     }
 }

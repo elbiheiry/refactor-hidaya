@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use App\Models\User;
-use App\Models\City;
+use Modules\Location\Entities\City;
 use App\Models\EmailChange;
 use Auth;
 use Hash;
@@ -13,14 +13,16 @@ use Common;
 use EmailProvider;
 use Illuminate\Foundation\Auth\SendsPasswordResetEmails;
 
-class ProfileController extends Controller {
+class ProfileController extends Controller
+{
 
     use SendsPasswordResetEmails;
 
     protected $upload_path = 'uploads/profile-picture/';
 
-    function __construct() {
-        
+    function __construct()
+    {
+
         $this->common = new Common;
     }
 
@@ -29,7 +31,8 @@ class ProfileController extends Controller {
      * 
      * @return void
      */
-    public function index() {
+    public function index()
+    {
         $user = Auth::user();
         $user_city = Auth::user()->city;
 
@@ -41,22 +44,23 @@ class ProfileController extends Controller {
      * params Request $request
      * @return void
      */
-    public function updateProfile(Request $request) {
+    public function updateProfile(Request $request)
+    {
         $input = $request->all();
         $user_id = Auth::user()->id;
 
         $validator = Validator::make($input, [
-                    'first_name' => getRule('first_name', true),
-                    'last_name' => getRule('last_name', true),
-                    'profile_picture' => getRule('photo'),
-                    'phone' => getRule('phone', false, true),
-                    'username' => getRule('username', true) . '|unique:users,username,' . $user_id,
-                    'email' => getRule('email', true) . '|unique:users,email,' . $user_id . '|unique:email_changes,email,' . $user_id . ',user_id',
-                    'gender' => getRule('gender', true),
-                    'dob' => getRule('dob', true),
-                    'google_id' => getRule('google_id', true),
-                    'address_one' => getRule('address_one', true),
-                    'zip' => getRule('zip', false, true)
+            'first_name' => getRule('first_name', true),
+            'last_name' => getRule('last_name', true),
+            'profile_picture' => getRule('photo'),
+            'phone' => getRule('phone', false, true),
+            'username' => getRule('username', true) . '|unique:users,username,' . $user_id,
+            'email' => getRule('email', true) . '|unique:users,email,' . $user_id . '|unique:email_changes,email,' . $user_id . ',user_id',
+            'gender' => getRule('gender', true),
+            'dob' => getRule('dob', true),
+            'google_id' => getRule('google_id', true),
+            'address_one' => getRule('address_one', true),
+            'zip' => getRule('zip', false, true)
         ]);
         if ($validator->fails()) {
             $request->session()->flash('alert-danger', ('Error! Please fix following errors first.'));
@@ -104,7 +108,8 @@ class ProfileController extends Controller {
      * params None
      * @return void
      */
-    public function changePasswordView() {
+    public function changePasswordView()
+    {
         return view('profile.change-password');
     }
 
@@ -113,14 +118,15 @@ class ProfileController extends Controller {
      * params Request $request
      * @return void
      */
-    public function changePassword(Request $request) {
+    public function changePassword(Request $request)
+    {
         $input = $request->all();
         $user_id = Auth::user()->id;
 
 
         $validator = Validator::make($input, [
-                    'current_password' => 'required',
-                    'new_password' => getRule('password', true)
+            'current_password' => 'required',
+            'new_password' => getRule('password', true)
         ]);
 
         if ($validator->fails()) {
@@ -137,10 +143,12 @@ class ProfileController extends Controller {
                     $user->save();
 
                     // send confirmation email
-                    EmailProvider::sendMail('user-change-password-mail', [
-                        'first_name' => $user->first_name,
-                        'email' => $user->email,
-                            ]
+                    EmailProvider::sendMail(
+                        'user-change-password-mail',
+                        [
+                            'first_name' => $user->first_name,
+                            'email' => $user->email,
+                        ]
                     );
 
                     $request->session()->flash('alert-success', 'Password changed successfully.');
@@ -156,11 +164,11 @@ class ProfileController extends Controller {
         }
     }
 
-    public function confirmResetpassword(Request $request) {
+    public function confirmResetpassword(Request $request)
+    {
         $request->merge(['email' => Auth::user()->email]);
         $response = $this->broker()->sendResetLink($request->only('email'));
         Auth::logout();
         return redirect('password/reset')->with('status', trans($response));
     }
-
 }
