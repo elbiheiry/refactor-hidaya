@@ -11,15 +11,12 @@ use App\Models\{
     UserOtp,
     UserBlock,
     GuestLogin,
-    MusicAlbum,
     UserDevices,
-    Notification,
     PlanPurchase,
 };
-use Dedoc\Scramble\Attributes\QueryParameter;
-use Dedoc\Scramble\Attributes\Response;
-use Illuminate\Http\Request;
-use App\Lib\PushNotification;
+use Modules\Music\Entities\MusicAlbum;
+use Modules\Notification\Entities\Notification;
+use Modules\Notification\Lib\PushNotification;
 use Illuminate\Support\Facades\{DB, App, Auth, Hash, Mail, Config, Storage, Password, Validator, Cache};
 use App\Http\Controllers\ApiController;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -744,6 +741,7 @@ class UserController extends ApiController
 
     /**
      * Update user notification permissions
+     * @deprecated This method has been moved to Modules\Notification\Http\Controllers\Api\NotificationController
      *
      * @param Request $request
      * @return void
@@ -1247,6 +1245,7 @@ class UserController extends ApiController
 
     /**
      * Get user notifications with pagination
+     * @deprecated This method has been moved to Modules\Notification\Http\Controllers\Api\NotificationController
      *
      * @param Request $request
      * @return void
@@ -1294,6 +1293,7 @@ class UserController extends ApiController
 
     /**
      * Remove single or all user notifications
+     * @deprecated This method has been moved to Modules\Notification\Http\Controllers\Api\NotificationController
      *
      * @param Request $request
      * @return void
@@ -1324,6 +1324,7 @@ class UserController extends ApiController
 
     /**
      * Send push notification for chat messages
+     * @deprecated This method has been moved to Modules\Notification\Http\Controllers\Api\NotificationController
      *
      * @param Request $request
      * @return void

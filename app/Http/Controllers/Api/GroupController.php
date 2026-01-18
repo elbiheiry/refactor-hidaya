@@ -2,7 +2,8 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Models\{User, Group, GroupMember, Notification};
+use App\Models\{User, Group, GroupMember};
+use Modules\Notification\Entities\Notification;
 use App\Http\Controllers\ApiController;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Dedoc\Scramble\Attributes\Response;

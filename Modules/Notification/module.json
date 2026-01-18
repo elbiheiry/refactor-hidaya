@@ -1,0 +1,13 @@
+{
+    "name": "Notification",
+    "alias": "notification",
+    "description": "Notification module for managing push notifications and in-app notifications",
+    "keywords": ["notification", "push", "fcm", "apns"],
+    "priority": 0,
+    "providers": [
+        "Modules\\Notification\\Providers\\NotificationServiceProvider"
+    ],
+    "aliases": {},
+    "files": [],
+    "requires": []
+}

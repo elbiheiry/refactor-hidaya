@@ -112,11 +112,7 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'middleware' => ['auth', 'a
     Route::post('kids-videos/delete', 'Admin\KidsVideoController@destroy')->name('kids-videos.delete');
     Route::resource('kids-videos', 'Admin\KidsVideoController');
 
-    /** music_album */
-    Route::get('music_album/update_status', 'Admin\MusicAlbumController@updateStatus')->name('music_album.status');
-    Route::post('music_album/delete', 'Admin\MusicAlbumController@destroy')->name('music_album.delete');
-
-    Route::resource('music_album', 'Admin\MusicAlbumController');
+    /** Music routes moved to Music module */
 
     Route::resource('mobile-screens', 'Admin\MobileScreenController')->except('show');
 
@@ -125,9 +121,7 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'middleware' => ['auth', 'a
     // Route::post('reciter/delete', 'Admin\ReciterController@destroy')->name('reciter.delete');
     // Route::resource('reciter', 'Admin\ReciterController');
 
-    Route::get('song/update_status', 'Admin\SongController@updateStatus')->name('song.status');
-    Route::post('song/delete', 'Admin\SongController@destroy')->name('song.delete');
-    Route::resource('song', 'Admin\SongController');
+    /* Song routes moved to Music module */
 
     /* chapter management - Moved to Quran Module */
     // Route::get('chapter/update_status', 'Admin\ChapterController@updateStatus')->name('chapter.status');
@@ -155,9 +149,7 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'middleware' => ['auth', 'a
     // Route::post('video/delete', 'Admin\VideoController@destroy')->name('video.delete');
     // Route::resource('video', 'Admin\VideoController');
 
-    Route::get('notification', 'Admin\NotificationController@index')->name('notification.index');
-    Route::post('notification/send-notification', 'Admin\NotificationController@sendNotification')->name('notification.send-notification');
-    Route::post('notification/subscribe', 'Admin\NotificationController@subscribeTokensToTopic')->name('notification.subscribe');
+    // Notification routes moved to Notification module
 
     Route::get('quiz/update_status', 'Admin\QuizController@updateStatus')->name('quiz.status');
     Route::post('quiz/delete', 'Admin\QuizController@destroy')->name('quiz.delete');

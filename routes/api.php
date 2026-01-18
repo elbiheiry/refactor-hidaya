@@ -39,7 +39,7 @@ Route::group(['namespace' => 'Api', 'middleware' => ['Apis']], function () {
     Route::post('city', 'UserController@getCity')->name('city');
     Route::get('/api-log', 'ApiLogController@get');
     Route::post('resend_otp', 'UserController@resendOtp');
-    Route::any('chat-notification', 'UserController@chatNotification');
+    // Notification routes moved to Notification module
     Route::post('settings', 'CommonController@getSetting');
 
     /* chat */
@@ -63,7 +63,7 @@ Route::group(['namespace' => 'Api', 'middleware' => ['Apis', 'auth:api']], funct
     Route::post('change_password', 'UserController@changePassword');
     Route::post('update_profile', 'UserController@updateProfile');
     Route::post('remove_profile', 'UserController@removeProfile');
-    Route::post('notification_permissions', 'UserController@notificationPermissions');
+    // Notification routes moved to Notification module
     Route::post('profile_seen_permissions', 'UserController@profileSeenPermissions');
     Route::post('update-lang', 'UserController@defaultLangSet');
 
@@ -83,8 +83,7 @@ Route::group(['namespace' => 'Api', 'middleware' => ['Apis', 'auth:api']], funct
     /* api */
     Route::post('add-chat-media', 'UserController@addChatMedia');
 
-    Route::post('notifications', 'UserController@getNotification');
-    Route::post('remove-notification', 'UserController@removeNotification');
+    // Notification routes moved to Notification module
 
     Route::post('sync-contacts', 'UserController@syncContacts');
     Route::post('delete_account', 'UserController@deleteAccount');
@@ -112,10 +111,7 @@ Route::group(['namespace' => 'Api', 'middleware' => ['Apis', 'auth:api']], funct
 
     Route::post('/upload-audio', 'UserController@uploadAudio');
 
-    Route::post('music_album', 'MusicAlbumController@getMusicAlbum');
-    Route::post('songs', 'MusicAlbumController@songs');
-    Route::post('song-favourite', 'MusicAlbumController@song_favourite');
-    Route::get('song-favourite-list', 'MusicAlbumController@song_favourite_list');
+    // Music routes moved to Music module
 
     Route::any('chapters', 'ChapterController@chapters');
     Route::post('reciter_chapter', 'ChapterController@reciter_chapter');

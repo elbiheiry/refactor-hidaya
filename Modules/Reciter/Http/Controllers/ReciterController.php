@@ -3,9 +3,9 @@
 namespace Modules\Reciter\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Models\Notification;
+use Modules\Notification\Entities\Notification;
 use App\Models\User;
-use App\Lib\PushNotification;
+use Modules\Notification\Lib\PushNotification;
 use Modules\Reciter\Entities\Reciter;
 use Modules\Reciter\Http\Requests\ReciterRequest;
 use Illuminate\Http\Request;

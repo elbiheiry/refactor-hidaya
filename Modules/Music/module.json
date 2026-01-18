@@ -1,0 +1,13 @@
+{
+    "name": "Music",
+    "alias": "music",
+    "description": "Music module for managing music albums, songs, and anasheed",
+    "keywords": ["music", "song", "anasheed", "audio", "album"],
+    "priority": 0,
+    "providers": [
+        "Modules\\Music\\Providers\\MusicServiceProvider"
+    ],
+    "aliases": {},
+    "files": [],
+    "requires": []
+}
