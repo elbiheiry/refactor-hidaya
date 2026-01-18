@@ -5,7 +5,7 @@ namespace Modules\Reel\Http\Controllers;
 use App\Http\Controllers\Controller;
 
 use Modules\Reel\Entities\{Reel, ReelComment};
-use App\Models\Notification;
+use Modules\Notification\Entities\Notification;
 use Illuminate\Http\Request;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Auth;

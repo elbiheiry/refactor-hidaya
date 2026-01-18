@@ -10,5 +10,7 @@
     "Video": true,
     "Reciter": true,
     "Quran": true,
-    "Location": true
+    "Location": true,
+    "Notification": true,
+    "Music": true
 }
