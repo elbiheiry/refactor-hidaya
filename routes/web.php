@@ -85,19 +85,20 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'middleware' => ['auth', 'a
 
     /* cms moved to Cms module */
 
-    Route::get('country/updateStatus', 'Admin\CountryController@countryStatus')->name('country.updateStatus');
-    Route::resource('country', 'Admin\CountryController');
+    /* Country, Region, City - Moved to Location Module */
+    // Route::get('country/updateStatus', 'Admin\CountryController@countryStatus')->name('country.updateStatus');
+    // Route::resource('country', 'Admin\CountryController');
 
-    Route::get('region/update_status', 'Admin\RegionController@updateStatus')->name('region.status');
-    Route::post('region/delete', 'Admin\RegionController@destroy')->name('region.delete');
-    Route::resource('region', 'Admin\RegionController');
+    // Route::get('region/update_status', 'Admin\RegionController@updateStatus')->name('region.status');
+    // Route::post('region/delete', 'Admin\RegionController@destroy')->name('region.delete');
+    // Route::resource('region', 'Admin\RegionController');
 
-    Route::get('city/update_status', 'Admin\CityController@updateStatus')->name('city.status');
-    Route::post('city/delete', 'Admin\CityController@destroy')->name('city.delete');
-    Route::get('city/getRegionByCountry', 'Admin\CityController@getRegionByCountry')->name('city.getRegionByCountry');
-    Route::get('city/getRegionByCountryCode', 'Admin\CityController@getRegionByCountryCode')->name('city.getRegionByCountryCode');
-    Route::get('city/getCityByRegion', 'Admin\CityController@getCityByRegion')->name('city.getCityByRegion');
-    Route::resource('city', 'Admin\CityController');
+    // Route::get('city/update_status', 'Admin\CityController@updateStatus')->name('city.status');
+    // Route::post('city/delete', 'Admin\CityController@destroy')->name('city.delete');
+    // Route::get('city/getRegionByCountry', 'Admin\CityController@getRegionByCountry')->name('city.getRegionByCountry');
+    // Route::get('city/getRegionByCountryCode', 'Admin\CityController@getRegionByCountryCode')->name('city.getRegionByCountryCode');
+    // Route::get('city/getCityByRegion', 'Admin\CityController@getCityByRegion')->name('city.getCityByRegion');
+    // Route::resource('city', 'Admin\CityController');
 
     Route::resource('setting', 'Admin\SettingController');
 
@@ -128,15 +129,15 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'middleware' => ['auth', 'a
     Route::post('song/delete', 'Admin\SongController@destroy')->name('song.delete');
     Route::resource('song', 'Admin\SongController');
 
-    /* chapter management */
-    Route::get('chapter/update_status', 'Admin\ChapterController@updateStatus')->name('chapter.status');
-    Route::post('chapter/delete', 'Admin\ChapterController@destroy')->name('chapter.delete');
-    Route::resource('chapter', 'Admin\ChapterController');
+    /* chapter management - Moved to Quran Module */
+    // Route::get('chapter/update_status', 'Admin\ChapterController@updateStatus')->name('chapter.status');
+    // Route::post('chapter/delete', 'Admin\ChapterController@destroy')->name('chapter.delete');
+    // Route::resource('chapter', 'Admin\ChapterController');
 
-    /* verses management */
-    Route::get('verse/update_status', 'Admin\VerseController@updateStatus')->name('verse.status');
-    Route::post('verse/delete', 'Admin\VerseController@destroy')->name('verse.delete');
-    Route::resource('verse', 'Admin\VerseController');
+    /* verses management - Moved to Quran Module */
+    // Route::get('verse/update_status', 'Admin\VerseController@updateStatus')->name('verse.status');
+    // Route::post('verse/delete', 'Admin\VerseController@destroy')->name('verse.delete');
+    // Route::resource('verse', 'Admin\VerseController');
 
     /* reciter verses management - Moved to Reciter Module */
     // Route::get('reciter_verse/update_status', 'Admin\ReciterVerseController@updateStatus')->name('reciter_verse.status');

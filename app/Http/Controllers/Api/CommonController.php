@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Helpers\PaginationHelper;
 use App\Http\Controllers\ApiController;
 use App\Http\Resources\VerseResource;
 use Illuminate\Http\Request;
 use Modules\Reciter\Entities\{Reciter, ReciterChapter, ReciterFollower as EntitiesReciterFollower, ReciterVerse, ReciterVerseFavourite as EntitiesReciterVerseFavourite};
-use App\Models\{Bookmark, MusicAlbum, Chapter, Contact};
+use App\Models\{Bookmark, MusicAlbum, Contact};
+use Modules\Quran\Entities\Chapter;
 use Modules\Video\Entities\Video;
 use Modules\Faq\Entities\Faq;
 use Dedoc\Scramble\Attributes\QueryParameter;

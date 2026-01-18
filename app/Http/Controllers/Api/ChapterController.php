@@ -5,12 +5,14 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\ApiController;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Http\Request;
-use App\Models\{Bookmark, Chapter, ReciterVerse, Verse, User, VerseAccuracy, ReciterVerseFavourite, ReciterChapter, ReciterChapterFavourite, Reciter};
+use Modules\Quran\Entities\{Chapter, Verse, VerseAccuracy};
+use Modules\Reciter\Entities\{Reciter, ReciterVerse, ReciterVerseFavourite, ReciterChapter, ReciterChapterFavourite};
+use App\Models\{Bookmark, User, VerseAccuracy as ModelsVerseAccuracy};
 use Illuminate\Support\Facades\{App, Config, DB, Auth, Cache, Log};
 use Illuminate\Pagination\LengthAwarePaginator;
-use App\Http\Resources\ReciterVerseResource;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Dedoc\Scramble\Attributes\Response;
+use Modules\Reciter\Http\Resources\ReciterVerseResource as ResourcesReciterVerseResource;
 
 class ChapterController extends ApiController
 {
@@ -385,7 +387,7 @@ class ChapterController extends ApiController
                 });
 
                 return [
-                    'verses' => ReciterVerseResource::collection($verses)->response()->getData(true),
+                    'verses' => ResourcesReciterVerseResource::collection($verses)->response()->getData(true),
                     'reciter' => Reciter::select('id', $lang . '_title as title', 'image')->where('id', $reciter_id)->first(),
                     'chapter' => Chapter::select('id', $lang . '_title as title')->where('id', $chapter_id)->first(),
                 ];
@@ -622,7 +624,7 @@ class ChapterController extends ApiController
             'description' => 'required',
         ]);
         if ($this->validate($validator)) {
-            $accuracy = new VerseAccuracy;
+            $accuracy = new ModelsVerseAccuracy();
             $accuracy->user_id = Auth::user()->id;
             $accuracy->chapter_id = $request['chapter_id'];
             $accuracy->verse_id = $request['verse_id'];

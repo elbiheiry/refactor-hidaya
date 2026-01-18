@@ -3,8 +3,8 @@
 namespace Modules\Reciter\Entities;
 
 use App\Interfaces\HasAudio;
-use App\Models\Chapter;
-use App\Models\Verse;
+use Modules\Quran\Entities\Chapter;
+use Modules\Quran\Entities\Verse;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 

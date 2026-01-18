@@ -6,16 +6,19 @@ use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Validator;
 use App\Models\User;
-use App\Models\City;
+use Modules\Location\Entities\City;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 
-class JoinUserController extends Controller {
+class JoinUserController extends Controller
+{
 
     /**
      * Create a new controller instance.
      *
      * @return void
      */
-    public function __construct() {
+    public function __construct()
+    {
         $this->middleware('guest')->except('logout');
     }
 
@@ -24,13 +27,18 @@ class JoinUserController extends Controller {
      * params int $id
      * @return \Illuminate\Http\Response
      */
-    public function index($id) {
+    public function index($id)
+    {
         $id = decrypt($id);
 
         $user_list = User::with('city')->where('id', '=', $id)->first();
 
         $input = [
-            'name' => '', 'state' => '', 'country' => '', 'google_id' => '', 'google_place_id' => ''
+            'name' => '',
+            'state' => '',
+            'country' => '',
+            'google_id' => '',
+            'google_place_id' => ''
         ];
 
         if ($user_list->city != NULL) {
@@ -52,22 +60,23 @@ class JoinUserController extends Controller {
      * params Request $request
      * @return void
      */
-    public function join(Request $request) {
+    public function join(Request $request)
+    {
         $input = $request->all();
         $id = $input['userid'];
 
         $validator = Validator::make($input, [
-                    'first_name' => getRule('first_name', true),
-                    'last_name' => getRule('last_name', true),
-                    'phone' => getRule('phone', false, true),
-                    'username' => getRule('username', true) . '|unique:users,username,' . $id,
-                    'email' => getRule('email', true) . '|unique:users,email,' . $id . '|unique:email_changes,email,' . $id . ',user_id',
-                    'password' => getRule('password', true),
-                    'gender' => getRule('gender', true),
-                    'dob' => getRule('dob', true),
-                    'google_id' => getRule('google_id', true),
-                    'address_one' => getRule('address_one', true),
-                    'zip' => getRule('zip', true)
+            'first_name' => getRule('first_name', true),
+            'last_name' => getRule('last_name', true),
+            'phone' => getRule('phone', false, true),
+            'username' => getRule('username', true) . '|unique:users,username,' . $id,
+            'email' => getRule('email', true) . '|unique:users,email,' . $id . '|unique:email_changes,email,' . $id . ',user_id',
+            'password' => getRule('password', true),
+            'gender' => getRule('gender', true),
+            'dob' => getRule('dob', true),
+            'google_id' => getRule('google_id', true),
+            'address_one' => getRule('address_one', true),
+            'zip' => getRule('zip', true)
         ]);
 
         if ($validator->fails()) {
@@ -95,12 +104,11 @@ class JoinUserController extends Controller {
                 $user->zip = $input['zip'];
 
                 $user->save();
-                $request->session()->flash('alert-success', 'User detail updated successfully.');
+                session()->flash('alert-success', 'User detail updated successfully.');
                 return redirect('login');
             } catch (ModelNotFoundException $e) {
-                $request->session()->flash('alert-danger', 'Failed to update , Please try again.');
+                session()->flash('alert-danger', 'Failed to update , Please try again.');
             }
         }
     }
-
 }

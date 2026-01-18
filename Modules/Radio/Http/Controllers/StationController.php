@@ -6,7 +6,7 @@ use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\{Validator, Auth, Storage};
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use App\Models\Chapter;
+use Modules\Quran\Entities\Chapter;
 use App\Lib\AzuraRadio;
 
 class StationController extends Controller

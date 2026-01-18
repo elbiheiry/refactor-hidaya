@@ -5,12 +5,13 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Kids\KidsVideoRequest;
 use App\Lib\VIDEOSTREAM;
-use App\Models\{MusicAlbum, Reciter, Song};
+use App\Models\{MusicAlbum, Song};
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{Auth, Storage, Validator};
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Modules\Reciter\Entities\Reciter;
 
 class KidsVideoController extends Controller
 {

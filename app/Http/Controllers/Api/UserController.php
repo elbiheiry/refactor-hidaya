@@ -2,28 +2,19 @@
 
 namespace App\Http\Controllers\Api;
 
-use Image;
+use Intervention\Image\Facades\Image;
 use App\Lib\Infobip;
+use Modules\Location\Entities\{City, Country, Region};
 use App\Models\{
-    AthkarCategory,
-    Reel,
     User,
-    Banner,
     Stream,
-    Chapter,
-    Country,
-    Reciter,
     UserOtp,
-    Playlist,
-    TimeSlot,
     UserBlock,
     GuestLogin,
     MusicAlbum,
-    DuaCategory,
     UserDevices,
     Notification,
     PlanPurchase,
-    Channel,
 };
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Dedoc\Scramble\Attributes\Response;
@@ -33,6 +24,14 @@ use Illuminate\Support\Facades\{DB, App, Auth, Hash, Mail, Config, Storage, Pass
 use App\Http\Controllers\ApiController;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Arr;
+use Modules\Athkar\Entities\AthkarCategory;
+use Modules\Banner\Entities\Banner as EntitiesBanner;
+use Modules\Dua\Entities\DuaCategory as EntitiesDuaCategory;
+use Modules\Quran\Entities\Chapter;
+use Modules\Radio\Entities\Playlist;
+use Modules\Radio\Entities\TimeSlot;
+use Modules\Reciter\Entities\Reciter;
+use Modules\Reel\Entities\Reel;
 
 class UserController extends ApiController
 {
@@ -800,14 +799,14 @@ class UserController extends ApiController
             $data['iOSAppVersion'] = Config::get('constants.force_update_ios');
             $data['androidAppVersion'] = Config::get('constants.force_update_android');
 
-            $data['banners'] = Banner::query()
+            $data['banners'] = EntitiesBanner::query()
                 ->with('mobileScreen')
                 ->where('status', 1)
                 ->latest('id')
                 ->limit(20)
                 ->get();
 
-            $data['dua'] = DuaCategory::query()
+            $data['dua'] = EntitiesDuaCategory::query()
                 ->select(['id', "{$locale}_title as title", 'image'])
                 ->whereStatus(true)
                 ->whereForKids(false)
@@ -1066,7 +1065,7 @@ class UserController extends ApiController
         if ($this->validate($validator)) {
             try {
                 $country_id = Country::where('phonecode', $request->country_code)->pluck('id')->first();
-                $data = \App\Models\Region::where('status', 1)
+                $data = Region::where('status', 1)
                     ->where('country_id', $country_id)
                     ->orderBy('name', 'asc')->get();
                 if (isset($data[0])) {
@@ -1103,7 +1102,7 @@ class UserController extends ApiController
         ]);
         if ($this->validate($validator)) {
             try {
-                $data = \App\Models\City::where('status', 1)
+                $data = City::where('status', 1)
                     ->where('region_id', $input['region_id'])
                     ->orderBy('name', 'asc')->get();
                 if (isset($data[0])) {

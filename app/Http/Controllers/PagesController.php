@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
-use App\Models\Cms;
+use Modules\Cms\Entities\Cms;
 use App\Models\ContactInquiry;
 use EmailProvider;
 use App\Lib\AudioStream;
@@ -155,7 +155,7 @@ class PagesController extends Controller
     public function faqPage(Request $request)
     {
         $lang = $request->get('lang') ? $request->get('lang') : 'en';
-        $faqs = \App\Models\Faq::selectRaw('id,' . $lang . '_title as title,' . $lang . '_description as description')->where('status', 1)->get();
+        $faqs = \Modules\Faq\Entities\Faq::selectRaw('id,' . $lang . '_title as title,' . $lang . '_description as description')->where('status', 1)->get();
         return view('faq')->with('faqs', $faqs);
     }
 
@@ -190,7 +190,7 @@ class PagesController extends Controller
         if ($validator->fails()) {
             $errors = $validator->errors();
 
-            $request->session()->flash('alert-danger', 'Errors! Please correct the following errors and submit again.');
+            session()->flash('alert-danger', 'Errors! Please correct the following errors and submit again.');
             return back()->withErrors($errors)->withInput();
         } else {
 
@@ -229,7 +229,7 @@ class PagesController extends Controller
                 ]
             );
 
-            $request->session()->flash('alert-success', 'Thank you for contacting us. We will back to you soon.');
+            session()->flash('alert-success', 'Thank you for contacting us. We will back to you soon.');
             return back();
         }
     }

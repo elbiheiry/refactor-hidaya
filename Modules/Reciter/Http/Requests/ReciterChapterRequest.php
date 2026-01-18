@@ -2,7 +2,7 @@
 
 namespace Modules\Reciter\Http\Requests;
 
-use App\Models\Chapter;
+use Modules\Quran\Entities\Chapter;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 
