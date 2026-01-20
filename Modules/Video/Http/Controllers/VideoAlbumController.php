@@ -4,7 +4,7 @@ namespace Modules\Video\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Music\MusicAlbumRequest;
-use App\Models\MusicAlbum;
+use Modules\Music\Entities\MusicAlbum;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{Auth, Storage};

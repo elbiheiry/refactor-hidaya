@@ -2,7 +2,7 @@
 
 namespace App\Http\Livewire;
 
-use App\Models\Song;
+use Modules\Music\Entities\Song;
 use Modules\Reciter\Entities\{Reciter, ReciterChapter, ReciterVerse};
 use Modules\Athkar\Entities\AthkarSubcategory;
 use Livewire\Component;

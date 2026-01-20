@@ -9,9 +9,9 @@ use App\Models\TempSubdua;
 use App\Models\TempReciter;
 use Modules\Quran\Entities\{Chapter, Verse};
 use Modules\Dua\Entities\{DuaCategory, DuaSubcategory};
-use App\Models\MusicAlbum;
+use Modules\Music\Entities\MusicAlbum;
 use Modules\Reciter\Entities\Reciter;
-use App\Models\Song;
+use Modules\Music\Entities\Song;
 use Modules\Athkar\Entities\AthkarCategory as EntitiesAthkarCategory;
 
 class ScriptController extends Controller

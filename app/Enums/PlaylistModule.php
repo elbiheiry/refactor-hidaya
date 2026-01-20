@@ -5,7 +5,7 @@ namespace App\Enums;
 use Modules\Athkar\Entities\AthkarSubcategory;
 use Modules\Dua\Entities\DuaSubcategory;
 use Modules\Reciter\Entities\{ReciterChapter, ReciterVerse};
-use App\Models\Song;
+use Modules\Music\Entities\Song;
 
 enum PlaylistModule: string
 {

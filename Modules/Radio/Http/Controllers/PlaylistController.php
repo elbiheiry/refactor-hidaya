@@ -3,7 +3,7 @@
 namespace Modules\Radio\Http\Controllers;
 
 use Modules\Reciter\Entities\{Reciter, ReciterChapter, ReciterVerse};
-use App\Models\Song;
+use Modules\Music\Entities\Song;
 use Modules\Athkar\Entities\AthkarSubcategory;
 use Modules\Radio\Entities\{Playlist, TimeSlot};
 use App\Lib\AzuraRadio;
