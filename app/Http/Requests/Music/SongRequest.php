@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Music;
 
-use App\Models\MusicAlbum;
+use Modules\Music\Entities\MusicAlbum;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 

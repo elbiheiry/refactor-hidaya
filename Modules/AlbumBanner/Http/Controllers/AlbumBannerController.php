@@ -5,7 +5,7 @@ namespace Modules\AlbumBanner\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Modules\AlbumBanner\Http\Requests\AlbumBannerRequest;
 use Modules\AlbumBanner\Entities\AlbumBanner;
-use App\Models\MusicAlbum;
+use Modules\Music\Entities\MusicAlbum;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Database\Eloquent\ModelNotFoundException;

@@ -6,7 +6,7 @@ use App\Lib\AzuraRadio;
 use Modules\Athkar\Entities\AthkarSubcategory;
 use Modules\Dua\Entities\DuaSubcategory;
 use Modules\Reciter\Entities\{ReciterChapter, ReciterVerse};
-use App\Models\Song;
+use Modules\Music\Entities\Song;
 use App\Models\Stream;
 use App\Models\User;
 use Illuminate\Bus\Batchable;

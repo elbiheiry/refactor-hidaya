@@ -6,7 +6,7 @@ use Modules\Reel\Entities\Reel;
 use App\Models\User;
 use App\Models\PlanPurchase;
 use App\Models\Stream;
-use App\Models\Song;
+use Modules\Music\Entities\Song;
 use Modules\Dua\Entities\DuaSubcategory;
 use Modules\Athkar\Entities\AthkarSubcategory;
 use Modules\Reciter\Entities\{ReciterChapter, ReciterVerse};
