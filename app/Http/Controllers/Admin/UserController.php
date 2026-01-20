@@ -2,7 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Models\{User, Role, PlanPurchase};
+use Modules\User\Entities\{User, UserDevices};
+use App\Models\{Role, PlanPurchase};
 use Modules\Location\Entities\Country;
 use Illuminate\Support\Facades\{Mail, Validator, Storage};
 use Illuminate\Http\Request;
@@ -222,7 +223,7 @@ class UserController extends Controller
             $data->status = $request->status;
             $data->save();
             if ($data->status != 1) {
-                \App\Models\UserDevices::where('user_id', $id)->delete();
+                UserDevices::where('user_id', $id)->delete();
                 $data->AauthAcessToken()->delete();
             }
             return response(['label' => 'Status Change', 'msg' => trans("admin_lang.status_update_success"), 'status' => 'success']);

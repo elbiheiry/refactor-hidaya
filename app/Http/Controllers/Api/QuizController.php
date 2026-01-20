@@ -6,8 +6,6 @@ use App\Http\Controllers\ApiController;
 use Illuminate\Support\Facades\{Validator, Auth, App};
 use Illuminate\Http\Request;
 use App\Models\{Quiz, Question, QuizAnswer};
-use Dedoc\Scramble\Attributes\QueryParameter;
-use Dedoc\Scramble\Attributes\Response;
 
 class QuizController extends ApiController
 {
@@ -23,11 +21,33 @@ class QuizController extends ApiController
     /**
      * Get list of quizzes by type
      *
+     * @OA\Post(
+     *     path="/api/get-quiz",
+     *     tags={"Quiz"},
+     *     summary="Get quizzes by type",
+     *     description="Retrieve paginated list of quizzes filtered by type",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"type"},
+     *             @OA\Property(property="type", type="string", example="islamic_history")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Quizzes retrieved successfully"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Quizzes fetched successfully.","data":{"current_page":1,"data":[{"id":1,"title":"Islamic Knowledge Quiz","duration":"30","type":"GENERAL","image":"quiz.png","question_count":20}],"total":10}}'])]
-    #[QueryParameter(name: 'type', type: 'string', required: true, description: 'Quiz type: GENERAL, KIDS, etc.')]
     public function getQuiz(Request $request)
     {
         $input = $request->all();
@@ -59,11 +79,33 @@ class QuizController extends ApiController
     /**
      * Get questions for a specific quiz
      *
+     * @OA\Post(
+     *     path="/api/get-question",
+     *     tags={"Quiz"},
+     *     summary="Get quiz questions",
+     *     description="Retrieve all questions for a specific quiz with options",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"quiz_id"},
+     *             @OA\Property(property="quiz_id", type="integer", example=1)
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Questions retrieved successfully"),
+     *             @OA\Property(property="data", type="array", @OA\Items(type="object"))
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Quiz questions fetched successfully.","data":[{"id":1,"question":"What is the first pillar of Islam?","type":"text","file":null,"option1":"Shahada","option2":"Salah","option3":"Zakat","option4":"Sawm","answer":"1","options":[{"key":1,"value":"Shahada"},{"key":2,"value":"Salah"},{"key":3,"value":"Zakat"},{"key":4,"value":"Sawm"}]}]}'])]
-    #[QueryParameter(name: 'quiz_id', type: 'int', required: true)]
     public function getQuestion(Request $request)
     {
         $input = $request->all();
@@ -101,11 +143,34 @@ class QuizController extends ApiController
     /**
      * Submit quiz answers and calculate score
      *
+     * @OA\Post(
+     *     path="/api/quiz-answer",
+     *     tags={"Quiz"},
+     *     summary="Submit quiz answers",
+     *     description="Submit answers for a quiz and receive score calculation",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"quiz_id","time_spent","answers"},
+     *             @OA\Property(property="quiz_id", type="integer", example=1),
+     *             @OA\Property(property="time_spent", type="integer", example=300, description="Time in seconds"),
+     *             @OA\Property(property="answers", type="string", description="JSON array of answers")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Quiz submitted successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Quiz submitted successfully")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Quiz submitted successfully.","data":[]}'])]
-    #[QueryParameter(name: 'quiz_id', type: 'int', required: true), QueryParameter(name: 'time_spent', type: 'string', required: true), QueryParameter(name: 'answers', type: 'string', required: true, description: 'JSON string of answers')]
     public function quizAnswer(Request $request)
     {
         $input = $request->all();
@@ -149,11 +214,29 @@ class QuizController extends ApiController
     /**
      * Get quiz leaderboard
      *
+     * @OA\Post(
+     *     path="/api/get-leaderboard",
+     *     tags={"Quiz"},
+     *     summary="Get quiz leaderboard",
+     *     description="Retrieve quiz leaderboard with user rankings and current user's rank",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Leaderboard retrieved successfully"),
+     *             @OA\Property(property="data", type="object",
+     *                 @OA\Property(property="others_score", type="array", @OA\Items(type="object")),
+     *                 @OA\Property(property="my_score", type="object")
+     *             )
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Leaderboard fetched successfully.","data":{"leaderboard":[{"user_id":1,"name":"User Name","score":100,"rank":1}]}}'])]
-    #[QueryParameter(name: 'quiz_id', type: 'int', required: true)]
     public function getLeaderboard(Request $request)
     {
         $input = $request->all();

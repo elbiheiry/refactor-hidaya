@@ -6,16 +6,16 @@ use App\Http\Controllers\ApiController;
 use App\Jobs\UploadStreamFile;
 use App\Lib\AzuraRadio;
 use Modules\Reciter\Entities\{ReciterChapter, ReciterVerse};
-use App\Models\{Song, Stream, User};
+use App\Models\Stream;
+use Modules\User\Entities\User;
 use Modules\Athkar\Entities\AthkarSubcategory;
 use Modules\Dua\Entities\DuaSubcategory;
 use Modules\Radio\Entities\{Playlist, TimeSlot};
-use Dedoc\Scramble\Attributes\QueryParameter;
-use Dedoc\Scramble\Attributes\Response;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\{App, Auth, Bus, Validator};
+use Modules\Music\Entities\Song as EntitiesSong;
 
 class RadioApiController extends ApiController
 {
@@ -32,11 +32,36 @@ class RadioApiController extends ApiController
     /**
      * Create a new radio stream
      *
+     * @OA\Post(
+     *     path="/api/radio/add-stream",
+     *     tags={"Radio"},
+     *     summary="Create new radio stream",
+     *     description="Create a new radio stream with playlist for the day",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"title","sub_title","song_id","start_time","end_time"},
+     *             @OA\Property(property="title", type="string", example="Morning Nasheed"),
+     *             @OA\Property(property="sub_title", type="string", example="Islamic Songs Collection"),
+     *             @OA\Property(property="song_id", type="string", example="[1,2,3]", description="JSON array of song IDs"),
+     *             @OA\Property(property="start_time", type="string", example="08:00"),
+     *             @OA\Property(property="end_time", type="string", example="10:00")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Stream created successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Stream added successfully")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Stream added successfully.","data":[]}'])]
-    #[QueryParameter(name: 'title', type: 'string', required: true), QueryParameter(name: 'sub_title', type: 'string', required: true), QueryParameter(name: 'song_id', type: 'string', required: true, description: 'JSON array of song IDs'), QueryParameter(name: 'start_time', type: 'string', required: true), QueryParameter(name: 'end_time', type: 'string', required: true)]
     public function addStream(Request $request)
     {
         $input     = $request->all();
@@ -108,10 +133,25 @@ class RadioApiController extends ApiController
     /**
      * Get active radio streams
      *
+     * @OA\Post(
+     *     path="/api/radio/get-stream",
+     *     tags={"Radio"},
+     *     summary="Get active radio streams",
+     *     description="Retrieve currently active radio streams for the current time",
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Active streams retrieved"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Streams fetched successfully.","data":{"current_page":1,"data":[{"id":1,"title":"Stream Title","sub_title":"Subtitle","station_url":"url","user":{"name":"User Name"}}]}}'])]
     public function getStream(Request $request)
     {
         $input     = $request->all();
@@ -144,11 +184,32 @@ class RadioApiController extends ApiController
     /**
      * Get radio station details
      *
+     * @OA\Post(
+     *     path="/api/radio/station-detail",
+     *     tags={"Radio"},
+     *     summary="Get radio station details",
+     *     description="Retrieve detailed information about a specific radio station",
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"station_id"},
+     *             @OA\Property(property="station_id", type="integer", example=1)
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Station details retrieved"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Station details fetched successfully.","data":{"id":1,"name":"Station Name","listen_url":"url"}}'])]
-    #[QueryParameter(name: 'station_id', type: 'int', required: true)]
     public function getStationDetail(Request $request)
     {
         $input     = $request->all();
@@ -179,10 +240,33 @@ class RadioApiController extends ApiController
     /**
      * Get playlist songs for a timeslot
      *
+     * @OA\Post(
+     *     path="/api/radio/playlist-songs",
+     *     tags={"Radio"},
+     *     summary="Get playlist songs",
+     *     description="Retrieve songs from a playlist for a specific timeslot (MORNING/EVENING)",
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"timeslot","channel_id"},
+     *             @OA\Property(property="timeslot", type="string", example="MORNING", description="MORNING or EVENING"),
+     *             @OA\Property(property="channel_id", type="integer", example=1)
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Playlist songs retrieved"),
+     *             @OA\Property(property="data", type="array", @OA\Items(type="object"))
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Playlist fetched successfully.","data":[{"title":"Song Title","singer":{"title":"Singer Name"}}]}'])]
     public function getPlaylistSong(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -203,7 +287,7 @@ class RadioApiController extends ApiController
 
                 $songs = $playlist?->audio()->whereHas('audio')->orderBy('id', 'asc')->get()->map(function ($audio) use ($locale) {
                     $title = match (get_class($audio->audio)) {
-                        DuaSubcategory::class, AthkarSubcategory::class, Song::class => $audio->audio->{"{$locale}_title"},
+                        DuaSubcategory::class, AthkarSubcategory::class, EntitiesSong::class => $audio->audio->{"{$locale}_title"},
                         ReciterChapter::class => $audio->audio->chapter->{"{$locale}_title"},
                         ReciterVerse::class   => $audio->audio->verse->{"{$locale}_title"},
                         default               => null,
@@ -229,11 +313,28 @@ class RadioApiController extends ApiController
     }
 
     /**
-     * Get currently active timeslot (MORNING or EVENING)
+     * Get currently active timeslot
+     *
+     * @OA\Get(
+     *     path="/api/radio/active-timeslot",
+     *     tags={"Radio"},
+     *     summary="Get active timeslot",
+     *     description="Get the currently active timeslot (MORNING or EVENING)",
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="boolean", example=true),
+     *             @OA\Property(property="message", type="string", example="Success"),
+     *             @OA\Property(property="data", type="object",
+     *                 @OA\Property(property="current_timeslot", type="string", example="MORNING")
+     *             )
+     *         )
+     *     )
+     * )
      *
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Active timeslot fetched successfully.","data":{"timeslot":"MORNING"}}'])]
     public function activeTimeslot(): void
     {
         $timeslot = TimeSlot::query()

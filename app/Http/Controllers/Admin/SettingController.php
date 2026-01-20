@@ -48,14 +48,14 @@ class SettingController extends Controller
                 File::append($path . $filename, "'force_update_ios' => " . $input['force_update_ios'] . ",\n");
                 File::append($path . $filename, '];');
                 @rename($path . $filename, $path . 'constants.php');
-                $request->session()->flash('alert-success', trans("admin_lang.record_update_success"));
+                session()->flash('alert-success', trans("admin_lang.record_update_success"));
                 Artisan::call('config:clear');
                 Artisan::call('cache:clear');
                 sleep(3);
                 return redirectRoute($this->pageUrl . '.index');
             } catch (ModelNotFoundException $e) {
                 $message = trans("admin_lang.record_update_failed");
-                $request->session()->flash('alert-danger', $message);
+                session()->flash('alert-danger', $message);
                 return redirect()->back();
             }
         }

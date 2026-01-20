@@ -7,8 +7,6 @@ use Illuminate\Http\Request;
 use App\Http\Controllers\ApiController;
 use App\Models\ApiLogs;
 use Illuminate\Routing\Route;
-use Dedoc\Scramble\Attributes\QueryParameter;
-use Dedoc\Scramble\Attributes\Response;
 
 class ApiLogController extends Controller
 {
@@ -21,10 +19,25 @@ class ApiLogController extends Controller
     /**
      * Get API logs from database
      *
+     * @OA\Get(
+     *     path="/api/api-log",
+     *     tags={"Common"},
+     *     summary="Get API logs",
+     *     description="Retrieve paginated list of API request logs (admin/debugging)",
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Logs retrieved"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","data":{"current_page":1,"data":[{"id":1,"endpoint":"/api/endpoint","method":"GET","response_time":"0.25s"}],"total":100},"message":"API logs fetched successfully."}'])]
     public function get()
     {
         $ApiLogs = ApiLogs::orderBy('id', 'desc')->paginate(100);

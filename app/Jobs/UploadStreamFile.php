@@ -8,7 +8,7 @@ use Modules\Dua\Entities\DuaSubcategory;
 use Modules\Reciter\Entities\{ReciterChapter, ReciterVerse};
 use Modules\Music\Entities\Song;
 use App\Models\Stream;
-use App\Models\User;
+use Modules\User\Entities\User;
 use Illuminate\Bus\Batchable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;

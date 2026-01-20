@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Models;
+namespace Modules\User\Entities;
 
 use Illuminate\Notifications\Notifiable;
 
@@ -16,7 +16,9 @@ class UserDevices extends Model
      * @var array
      */
     protected $fillable = [
-        'user_id','device_id', 'device_type'
+        'user_id',
+        'device_id',
+        'device_type'
     ];
     public $timestamps = false;
 
@@ -26,25 +28,26 @@ class UserDevices extends Model
      * @var array
      */
 
-    public static function deviceHandle($data){
+    public static function deviceHandle($data)
+    {
         //pr($data); die;
-        $userDevice = UserDevices::where(['user_id'=> $data['user_id'],'device_type'=> $data['device_type'],'device_id'=>$data['device_id']])->first();
+        $userDevice = UserDevices::where(['user_id' => $data['user_id'], 'device_type' => $data['device_type'], 'device_id' => $data['device_id']])->first();
         //dd($userDevice); die;
-        if($userDevice){
-            UserDevices::where(['user_id'=> $data['user_id'],'device_type'=> $data['device_type'],'device_id'=>$data['device_id']])->delete();
+        if ($userDevice) {
+            UserDevices::where(['user_id' => $data['user_id'], 'device_type' => $data['device_type'], 'device_id' => $data['device_id']])->delete();
             self::createDevice($data);
-        }else{
+        } else {
             self::createDevice($data);
         }
         return true;
-    } 
-    
-    public static function createDevice($data){
+    }
+
+    public static function createDevice($data)
+    {
         $device = UserDevices::create([
             "user_id"        =>  $data['user_id'],
             "device_type"   =>  $data['device_type'],
             "device_id"     =>  $data['device_id'],
-        ]);                
+        ]);
     }
-    
 }

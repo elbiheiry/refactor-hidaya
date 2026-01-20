@@ -2,7 +2,7 @@
 
 use App\Models\GuestLogin;
 use Modules\Reciter\Entities\ReciterVerse;
-use App\Models\User;
+use Modules\User\Entities\User;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;

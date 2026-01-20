@@ -2,7 +2,7 @@
 
 namespace Modules\Reciter\Entities;
 
-use App\Models\User;
+use Modules\User\Entities\User;
 use Illuminate\Database\Eloquent\Model;
 
 class ReciterFollower extends Model

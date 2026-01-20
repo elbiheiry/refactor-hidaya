@@ -12,5 +12,6 @@
     "Quran": true,
     "Location": true,
     "Notification": true,
-    "Music": true
+    "Music": true,
+    "User": true
 }

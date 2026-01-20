@@ -6,8 +6,6 @@ use App\Http\Controllers\ApiController;
 use Illuminate\Http\Request;
 use Modules\Music\Entities\{MusicAlbum, Song, SongFavourite};
 use Illuminate\Support\Facades\{App, Auth, DB, Validator};
-use Dedoc\Scramble\Attributes\QueryParameter;
-use Dedoc\Scramble\Attributes\Response;
 use Modules\AlbumBanner\Entities\AlbumBanner as EntitiesAlbumBanner;
 
 class MusicAlbumController extends ApiController
@@ -23,11 +21,31 @@ class MusicAlbumController extends ApiController
     /**
      * Get list of music albums (Anasheed)
      *
+     * @OA\Post(
+     *     path="/api/music-album",
+     *     tags={"Music"},
+     *     summary="Get music albums",
+     *     description="Retrieve paginated list of music albums (Anasheed) with song counts",
+     *     @OA\RequestBody(
+     *         required=false,
+     *         @OA\JsonContent(
+     *             @OA\Property(property="for_kids", type="integer", example=0, description="Filter for kids content (0 or 1)")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Music albums retrieved successfully"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Music albums fetched successfully.","data":{"current_page":1,"data":[{"id":1,"title":"Islamic Songs","image":"album.png","favorite_count":10,"songs_count":15}],"total":50}}'])]
-    #[QueryParameter(name: 'for_kids', type: 'int', required: false, description: '1 for kids albums, 0 for general albums')]
     public function getMusicAlbum(Request $request)
     {
         $input = $request->all();
@@ -59,11 +77,33 @@ class MusicAlbumController extends ApiController
     /**
      * Get songs from a music album
      *
+     * @OA\Post(
+     *     path="/api/songs",
+     *     tags={"Music"},
+     *     summary="Get songs from album",
+     *     description="Retrieve songs from a specific music album or by reciter",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=false,
+     *         @OA\JsonContent(
+     *             @OA\Property(property="music_album_id", type="integer", example=1),
+     *             @OA\Property(property="reciter_id", type="integer", example=1)
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Songs retrieved successfully"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Songs fetched successfully.","data":{"data":[{"id":1,"title":"Tala al Badru","image":"song.png","file":"song.mp3","type":"audio","music_album_id":1,"reciter_id":1,"duration":"00:03:45"}],"similar_music_albums":[{"id":2,"title":"Similar Album","image":"album2.png"}]}}'])]
-    #[QueryParameter(name: 'music_album_id', type: 'int', required: false), QueryParameter(name: 'reciter_id', type: 'int', required: false)]
     public function songs(Request $request)
     {
         $input = $request->all();
@@ -145,13 +185,36 @@ class MusicAlbumController extends ApiController
     }
 
     /**
-     * Mark or unmark song as favourite
+     * Mark/unmark song as favourite
+     *
+     * @OA\Post(
+     *     path="/api/song-favourite",
+     *     tags={"Music"},
+     *     summary="Toggle song favourite",
+     *     description="Mark or unmark a song or entire album as favourite",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"status"},
+     *             @OA\Property(property="status", type="integer", example=1, description="1 to favorite, 0 to unfavorite"),
+     *             @OA\Property(property="music_album_id", type="integer", example=1, description="Album ID to favorite all songs"),
+     *             @OA\Property(property="song_id", type="integer", example=5, description="Specific song ID")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Song marked as favourite")
+     *         )
+     *     )
+     * )
      *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Song marked as favourite.","data":[]}'])]
-    #[QueryParameter(name: 'status', type: 'int', required: true, description: '1 for favourite, 0 for unfavourite'), QueryParameter(name: 'music_album_id', type: 'int', required: false), QueryParameter(name: 'song_id', type: 'int', required: false)]
     public function song_favourite(Request $request)
     {
         $input = $request->all();
@@ -222,7 +285,6 @@ class MusicAlbumController extends ApiController
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Favourite songs list fetched successfully.","data":{"current_page":1,"data":[{"id":1,"title":"Islamic Songs","image":"album.png","songs":[{"id":1,"title":"Tala al Badru","image":"song.png","file":"song.mp3","type":"audio","duration":"00:03:45"}]}]}}'])]
     public function song_favourite_list(Request $request)
     {
         $input = $request->all();
@@ -283,7 +345,6 @@ class MusicAlbumController extends ApiController
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Album banners fetched successfully.","data":[{"id":1,"music_album":{"id":1,"title":"Featured Album"}}]}'])]
     public function album_banners(Request $request)
     {
         $input = $request->all();

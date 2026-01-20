@@ -4,7 +4,7 @@ namespace Modules\Reel\Entities;
 
 use Auth;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\User;
+use Modules\User\Entities\User;
 
 class ReelComment extends Model
 {

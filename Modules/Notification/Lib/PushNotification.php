@@ -7,7 +7,7 @@ use Pushok\Payload;
 use Pushok\AuthProvider;
 use Pushok\Notification;
 use Pushok\Payload\Alert;
-use App\Models\UserDevices;
+use Modules\User\Entities\UserDevices;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Google_Client;
@@ -278,8 +278,8 @@ class PushNotification
     public static function NotifyAll($users, $message = [], $data = "", $type = "")
     {
         $users = is_array($users) ? $users : explode(',', $users);
-        $deviceinfo_android = \App\Models\UserDevices::join('users', 'users.id', '=', 'user_id')->whereIn('user_id', $users)->where('device_type', 'ANDROID')->where('notification_permissions', 1)->value('device_id');
-        $deviceinfo_iso = \App\Models\UserDevices::join('users', 'users.id', '=', 'user_id')->whereIn('user_id', $users)->where('device_type', 'IOS')->where('notification_permissions', 1)->pluck('device_id')->toArray();
+        $deviceinfo_android = UserDevices::join('users', 'users.id', '=', 'user_id')->whereIn('user_id', $users)->where('device_type', 'ANDROID')->where('notification_permissions', 1)->value('device_id');
+        $deviceinfo_iso = UserDevices::join('users', 'users.id', '=', 'user_id')->whereIn('user_id', $users)->where('device_type', 'IOS')->where('notification_permissions', 1)->pluck('device_id')->toArray();
         if (!empty($deviceinfo_android)) {
             PushNotification::sendAndroidNotification($deviceinfo_android, $message, $data, $type, false);
         }

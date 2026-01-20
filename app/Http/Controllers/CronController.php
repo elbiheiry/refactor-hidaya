@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use Modules\Reel\Entities\Reel;
-use App\Models\User;
+use Modules\User\Entities\User;
 use App\Models\PlanPurchase;
 use App\Models\Stream;
 use Modules\Music\Entities\Song;
