@@ -6,7 +6,7 @@ use App\Http\Controllers\ApiController;
 use App\Jobs\UploadStreamFile;
 use App\Lib\AzuraRadio;
 use Modules\Reciter\Entities\{ReciterChapter, ReciterVerse};
-use App\Models\Stream;
+use Modules\Common\Entities\Stream;
 use Modules\User\Entities\User;
 use Modules\Athkar\Entities\AthkarSubcategory;
 use Modules\Dua\Entities\DuaSubcategory;

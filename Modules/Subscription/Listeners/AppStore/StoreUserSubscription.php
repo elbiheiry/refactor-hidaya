@@ -6,7 +6,7 @@ use App\Enums\DeviceType;
 use App\Enums\PaymentStatus;
 use Modules\Subscription\Entities\Plan;
 use Modules\Subscription\Entities\PlanPurchase;
-use App\Models\Transaction;
+use Modules\Common\Entities\Transaction;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;

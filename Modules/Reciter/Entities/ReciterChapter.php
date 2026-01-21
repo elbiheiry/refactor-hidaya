@@ -3,7 +3,7 @@
 namespace Modules\Reciter\Entities;
 
 use App\Interfaces\HasAudio;
-use App\Models\Bookmark;
+use Modules\Common\Entities\Bookmark;
 use Modules\Quran\Entities\Chapter;
 use Illuminate\Database\Eloquent\Model;
 

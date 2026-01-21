@@ -24,45 +24,14 @@ use Illuminate\Support\Facades\Route;
 
 Route::group(['namespace' => 'Api', 'middleware' => ['Apis']], function () {
 
-    Route::get('/api-log', 'ApiLogController@get');
-    // Notification routes moved to Notification module
-    Route::post('settings', 'CommonController@getSetting');
-
-    Route::post('pages/{slug}', 'CommonController@getPages');
-    Route::post('faq', 'CommonController@getFaq');
-    Route::get('group-image', 'GroupController@getImage');
+    // API log, settings, pages, faq, and group routes moved to Common module
 });
 
 Route::group(['namespace' => 'Api', 'middleware' => ['Apis', 'auth:api']], function ($request) {
 
     // Plan/Subscription routes moved to Subscription module
-
-    //Group apis
-    Route::post('/add-group', 'GroupController@create');
-    Route::post('/group-detail', 'GroupController@groupDetail');
-    Route::post('/my-group', 'GroupController@myGroup');
-    Route::post('/edit-group', 'GroupController@editGroup');
-    Route::post('/delete-group', 'GroupController@delete');
-    Route::post('/add-members', 'GroupController@addMembers');
-    Route::post('/delete-member', 'GroupController@deleteMember');
-    Route::any('/search-group', 'GroupController@searchGroup');
-    Route::post('/group-request-accept-decline', 'GroupController@groupRequestAcceptDecline');
-
-    // Route::post('/generate-twilio-token', 'TwilioController@generateToken');
-
-    // Music routes moved to Music module
-    // Chapter & Verse routes moved to Quran module
-
-    Route::post('reciters', 'CommonController@reciters');
-    Route::post('chapter-reciters', 'CommonController@chapterReciters');
-    Route::post('videos', 'CommonController@videos'); // Moved to Video Module, but kept here for backward compatibility
-    Route::post('reciter-follower', 'CommonController@reciter_follower');
-    Route::get('reciter-follower-list', 'CommonController@reciter_follower_list');
-    Route::post('bookmark', 'CommonController@bookmark');
-
-    Route::post('search', 'CommonController@search');
-
-    Route::post('contact-us', 'CommonController@contactUs');
+    // Group routes moved to Common module
+    // Common routes (reciters, videos, bookmark, search, contact-us) moved to Common module
 
     /* Reels APIS moved to Reel module */
     // Route::post('/upload-song', function () {

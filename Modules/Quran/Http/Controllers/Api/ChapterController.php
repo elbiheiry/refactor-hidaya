@@ -7,9 +7,10 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Http\Request;
 use Modules\Quran\Entities\{Chapter, Verse, VerseAccuracy};
 use Modules\Reciter\Entities\{Reciter, ReciterVerse, ReciterVerseFavourite, ReciterChapter, ReciterChapterFavourite};
-use App\Models\{Bookmark, User, VerseAccuracy as ModelsVerseAccuracy};
+use Modules\Common\Entities\Bookmark;
 use Illuminate\Support\Facades\{App, Config, DB, Auth, Cache, Log};
 use Illuminate\Pagination\LengthAwarePaginator;
+use Modules\Common\Entities\VerseAccuracy as EntitiesVerseAccuracy;
 use Modules\Reciter\Http\Resources\ReciterVerseResource as ResourcesReciterVerseResource;
 use Modules\User\Entities\User as EntitiesUser;
 
@@ -889,7 +890,7 @@ class ChapterController extends ApiController
             'description' => 'required',
         ]);
         if ($this->validate($validator)) {
-            $accuracy = new ModelsVerseAccuracy();
+            $accuracy = new EntitiesVerseAccuracy();
             $accuracy->user_id = Auth::user()->id;
             $accuracy->chapter_id = $request['chapter_id'];
             $accuracy->verse_id = $request['verse_id'];

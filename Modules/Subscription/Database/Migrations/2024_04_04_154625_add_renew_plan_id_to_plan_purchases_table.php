@@ -1,6 +1,6 @@
 <?php
 
-use App\Models\PlanPurchase;
+use Modules\Subscription\Entities\PlanPurchase;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -19,7 +19,7 @@ return new class extends Migration
         PlanPurchase::query()
             ->whereHas('planInfo')
             ->get()
-            ->each(fn ($sub) => $sub->update(['renew_plan_id' => $sub->plan_id]));
+            ->each(fn($sub) => $sub->update(['renew_plan_id' => $sub->plan_id]));
     }
 
     public function down(): void

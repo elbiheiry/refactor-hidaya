@@ -4,7 +4,8 @@ namespace Modules\Video\Entities;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\{Reciter, MusicAlbum};
+use Modules\Reciter\Entities\Reciter;
+use Modules\Music\Entities\MusicAlbum;
 
 class Video extends Model
 {

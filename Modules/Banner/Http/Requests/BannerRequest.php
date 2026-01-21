@@ -2,7 +2,7 @@
 
 namespace Modules\Banner\Http\Requests;
 
-use App\Models\MobileScreen;
+use Modules\Common\Entities\MobileScreen;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
