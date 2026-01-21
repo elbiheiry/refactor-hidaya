@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests\Question;
+namespace Modules\Quiz\Http\Requests\Question;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;

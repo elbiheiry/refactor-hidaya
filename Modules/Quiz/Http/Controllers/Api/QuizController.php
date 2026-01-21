@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Http\Controllers\Api;
+namespace Modules\Quiz\Http\Controllers\Api;
 
 use App\Http\Controllers\ApiController;
 use Illuminate\Support\Facades\{Validator, Auth, App};
 use Illuminate\Http\Request;
-use App\Models\{Quiz, Question, QuizAnswer};
+use Modules\Quiz\Entities\{Quiz, Question, QuizAnswer};
 
 class QuizController extends ApiController
 {

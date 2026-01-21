@@ -13,5 +13,6 @@
     "Location": true,
     "Notification": true,
     "Music": true,
-    "User": true
+    "User": true,
+    "Quiz": true
 }

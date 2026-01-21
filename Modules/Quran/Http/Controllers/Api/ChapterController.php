@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Api;
+namespace Modules\Quran\Http\Controllers\Api;
 
 use App\Http\Controllers\ApiController;
 use Illuminate\Support\Facades\Validator;

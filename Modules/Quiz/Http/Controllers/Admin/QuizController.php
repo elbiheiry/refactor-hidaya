@@ -1,28 +1,27 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace Modules\Quiz\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Question\QuestionRequest;
-use App\Models\{Question, Quiz};
+use Modules\Quiz\Http\Requests\Quiz\QuizRequest;
+use Modules\Quiz\Entities\Quiz;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\{Auth, Storage};
 
-class QuestionController extends Controller
+class QuizController extends Controller
 {
-    public $pageUrl = "question";
-    public $langPath = "question";
+    public $pageUrl = "quiz";
+    public $langPath = "quiz";
     public $pageTitle = 'Admin | Manage';
-    public Question $Models;
+    public Quiz $Models;
     public array $sortable_columns = [];
-    public array $que_type = [];
 
     public function __construct()
     {
-        $this->Models = new Question();
-        $this->que_type = ['FILL_BLANK' => 'Fill in the Blank', 'AUDIO' => 'Audio', 'SINGLE_CHOICE' => 'Objective/Single Choice', 'SET_SEQUENCE' => 'Set Sequence'];
+        $this->Models = new Quiz();
+
         $this->sortable_columns = [
             0 => 'id',
             1 => 'en_title',
@@ -58,9 +57,9 @@ class QuestionController extends Controller
             $i = 1;
             foreach ($data as $value) {
                 $u['DT_RowId'] = $start + $i;
-                $u['question'] = $value->en_question;
-                $u['type'] = $this->que_type[$value->type];
-                $u['quiz'] = $value->quiz->en_title;
+                $u['title'] = $value->en_title;
+                $u['type'] = $value->type;
+                $u['duration'] = $value->duration;
                 // $u['image'] = '<img src="'.$value->image.'" width="80">';
                 $u['created_at'] = $value->created_at->format('M d, Y');
                 $u['status'] = createStatus($value->status, $value->id, ['1' => 'Active', '0' => 'Inactive'], 'changeStatus', $this->pageUrl . '.status')->toHtml();
@@ -68,12 +67,6 @@ class QuestionController extends Controller
                 if (Auth::user()->role_id != 2) {
                     $u['actions'] .= createEditAction($this->pageUrl . '.edit', [encrypt($value->id)]);
                     $u['actions'] .= createViewAction($this->pageUrl . '.show', [encrypt($value->id)]);
-                    // $u['actions'] .= '<a href="javascript:void(0)" 
-                    // class="btn btn-xs btn-danger delete-cat" 
-                    // title="' . __('admin_lang.delete') . 
-                    // '" data-msg="' . __('admin_lang.delete_msg') . 
-                    // '" data-route="' . routeUser($this->pageUrl . '.delete', ['id' => encrypt($value->id)]) . 
-                    // '" data-base_url="' . routeUser($this->pageUrl . '.index',null) . '"><i class="fas fa-trash"></i></a>';
                 }
                 $u['actions'] .= '</div>';
                 $datas[] = $u;
@@ -93,48 +86,40 @@ class QuestionController extends Controller
             'pagePath' => $this->pageUrl,
             'page_title' => 'Admin | Manage ' . ucwords($this->pageUrl),
         ];
-        return view('admin.' . $this->pageUrl . '.index', $data);
+        return view('quiz::quiz.index', $data);
     }
 
     public function create(Request $request)
     {
-        $quezzes = Quiz::orderBy('en_title')->pluck('en_title', 'id')->toArray();
         $data = [
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
-            'que_types' => $this->que_type,
-            'quezzes' => $quezzes,
+            'regions' => []
         ];
-        return view('admin.' . $this->pageUrl . '.create', $data);
+        return view('quiz::quiz.create', $data);
     }
 
-    public function store(QuestionRequest $request)
+    public function store(QuizRequest $request)
     {
         $input = $request->all();
-        $message = [
-            // 'file.required_if' => "The file field is required.",
-            //'en_question.required_if' => "The en question field is required.",
-            //'ar_question.required_if' => "The ar question field is required.",
-        ];
-
+        $message = [];
         try {
-            $inputs = $request->all();
             $data = new $this->Models;
-            $inputs['status'] = 1;
-            if ($input['type'] == "AUDIO") {
-                if (!empty($request->file('file'))) {
-                    $file_extension = $request->file('file')->getClientOriginalExtension();
-                    if (in_array($file_extension, ['M4A', 'm4a', 'FLAC', 'flac', 'MP3', 'mp3', 'MP4', 'mp4', 'WAV', 'wav', 'WMA', 'wma', 'AAC', 'aac', 'MPEG', 'mpeg'])) {
-                        $fileNameExtFile = time();
-                        $fileName = $fileNameExtFile . '.' . $file_extension;
-                        $imagePath = 'quiz';
-                        $s = Storage::put($imagePath, $request->file('file'));
-                        $inputs['file'] = $s;
-                    }
+
+            $input['status'] = 1;
+            if (!empty($request->file('image'))) {
+                $extension = $request->file('image')->getClientOriginalExtension();
+                $size = getimagesize($request->file('image'));
+                if (in_array($extension, ['jpeg', 'jpg', 'JPG', 'JPEG', 'png', 'PNG', 'gif', 'GIF'])) {
+                    $fileNameExt = time();
+                    $fileName = $fileNameExt . '.' . $extension;
+                    $imagePath = 'quiz';
+                    $s = Storage::put($imagePath, $request->file('image'));
+                    $input['image'] = $s;
                 }
             }
-            $data->create($inputs);
+            $data->create($input);
             session()->flash('alert-success', trans("admin_lang.record_add_success"));
             return redirectRoute($this->pageUrl . '.index');
         } catch (ModelNotFoundException $e) {
@@ -146,46 +131,40 @@ class QuestionController extends Controller
     public function edit($id)
     {
         $id = decrypt($id);
-        $quezzes = Quiz::orderBy('en_title')->pluck('en_title', 'id')->toArray();
+
         $datas = $this->Models::where('id', $id)->first();
         $data = [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
             'sdata' => $datas,
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
-            'que_types' => $this->que_type,
-            'quezzes' => $quezzes,
         ];
-        return view('admin.' . $this->pageUrl . '.edit', $data);
+        return view('quiz::quiz.edit', $data);
     }
 
-    public function update(QuestionRequest $request, $id)
+    public function update(QuizRequest $request, $id)
     {
-        $message = [
-            //'title.required' => trans('validate.title_required'),
-        ];
-
+        $id = decrypt($id);
+        $input = $request->all();
+        $message = [];
         try {
-            $id = decrypt($id);
-            $inputs = $request->all();
             $data = $this->Models::where(['id' => $id])->first();
             if (!isset($data)) {
                 $data = new $this->Models;
             }
-            $inputs['status'] = 1;
-            if ($inputs['type'] == "AUDIO") {
-                if (!empty($request->file('file'))) {
-                    $file_extension = $request->file('file')->getClientOriginalExtension();
-                    if (in_array($file_extension, ['M4A', 'm4a', 'FLAC', 'flac', 'MP3', 'mp3', 'MP4', 'mp4', 'WAV', 'wav', 'WMA', 'wma', 'AAC', 'aac', 'MPEG', 'mpeg'])) {
-                        $fileNameExtFile = time();
-                        $fileName = $fileNameExtFile . '.' . $file_extension;
-                        $imagePath = 'quiz';
-                        $s = Storage::put($imagePath, $request->file('file'));
-                        $inputs['file'] = $s;
-                    }
+
+            if (!empty($request->file('image'))) {
+                $extension = $request->file('image')->getClientOriginalExtension();
+                $size = getimagesize($request->file('image'));
+                if (in_array($extension, ['jpeg', 'jpg', 'JPG', 'JPEG', 'png', 'PNG', 'gif', 'GIF'])) {
+                    $fileNameExt = time();
+                    $fileName = $fileNameExt . '.' . $extension;
+                    $imagePath = 'quiz';
+                    $s = Storage::put($imagePath, $request->file('image'));
+                    $input['image'] = $s;
                 }
             }
-            $data->update($inputs);
+            $data->update($input);
             session()->flash('alert-success', trans("admin_lang.record_update_success"));
             return redirectRoute($this->pageUrl . '.index');
         } catch (ModelNotFoundException $e) {
@@ -197,16 +176,15 @@ class QuestionController extends Controller
     public function show($id)
     {
         $id = decrypt($id);
-        $category = $this->Models::with('quiz')->findOrFail($id);
+        $category = $this->Models::findOrFail($id);
         $sdata = [
             'page_title' => 'Admin | Manage  ' . ucwords($this->pageUrl),
             'langPath' => $this->langPath,
             'pagePath' => $this->pageUrl,
             'category' => $category,
             'id' => encrypt($id),
-            'que_types' => $this->que_type,
         ];
-        return view('admin.' . $this->pageUrl . '.view', $sdata);
+        return view('quiz::quiz.view', $sdata);
     }
 
     public function updateStatus(Request $request)
@@ -224,13 +202,6 @@ class QuestionController extends Controller
 
     public function destroy(Request $request)
     {
-        // $id = decrypt($request->id);
-        // try {
-        //     $data = $this->Models::findOrFail($id);
-        //     $data->delete();
-        //     return response(['label'=>trans('admin_lang.record_delete'),'msg' => trans("admin_lang.record_delete_success"), 'status' => 'success']);
-        // } catch (ModelNotFoundException $e) {
-        //     return response(['label'=>trans('admin_lang.error'),'msg' => trans('admin_lang.something_went_wrong'), 'status' => 'failed']);
-        // }
+        // Implementation if needed
     }
 }
