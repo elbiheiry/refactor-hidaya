@@ -11,7 +11,7 @@
 |
 */
 
-Route::group(['middleware' => ['auth'], 'prefix' => 'admin', 'as' => 'admin.'], function () {
+Route::group(['middleware' => ['auth:admin', 'admin'], 'prefix' => 'admin', 'as' => 'admin.'], function () {
 
     // Country Routes
     Route::get('country/updateStatus', 'CountryController@countryStatus')->name('country.updateStatus');

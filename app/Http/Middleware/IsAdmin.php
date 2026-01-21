@@ -7,7 +7,6 @@ use Illuminate\Support\Facades\{Auth, Session};
 
 class IsAdmin
 {
-
     /**
      * Handle an incoming request.
      *
@@ -17,32 +16,25 @@ class IsAdmin
      */
     public function handle($request, Closure $next)
     {
-
         if (Session::has('lang-type')) {
             app()->setLocale(Session::get('lang-type'));
         } else {
             Session::put('lang-type', 'en');
         }
 
+        // Check if authenticated with admin guard
+        if (!Auth::guard('admin')->check()) {
+            return redirect()->route('admin.login')->with('error', 'Please login to access admin panel.');
+        }
 
-        if (Auth::user() && Auth::user()->role_id == '1') {
-            return $next($request);
-        }
-        if (Auth::user() && (Auth::user()->role_id == '2' || Auth::user()->role_id == '3') && Auth::user()->is_sub_admin == 1) {
-            return redirectUser('dashboard');
-        }
-        if (Auth::user() && Auth::user()->role_id == '2' && Auth::user()->is_sub_admin != 1) {
-            Auth::logout();
-            session()->flash('alert-danger', 'Invalid Credentials ');
-            return redirect('/admin');
-        }
-        if (Auth::user()) {
+        $admin = Auth::guard('admin')->user();
 
-            if (Auth::user()->role_id == '4') {
-                Auth::logout();
-                return redirect('/admin');
-            }
+        // Check if admin is active
+        if (!$admin->isActive()) {
+            Auth::guard('admin')->logout();
+            return redirect()->route('admin.login')->with('error', 'Your account has been deactivated.');
         }
-        return redirect('/');
+
+        return $next($request);
     }
 }

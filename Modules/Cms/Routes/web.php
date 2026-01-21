@@ -9,7 +9,7 @@ use Modules\Cms\Http\Controllers\CmsController;
 |--------------------------------------------------------------------------
 */
 
-Route::group(['middleware' => ['auth'], 'prefix' => 'admin', 'as' => 'admin.'], function () {
+Route::group(['middleware' => ['auth:admin', 'admin'], 'prefix' => 'admin', 'as' => 'admin.'], function () {
 
     /* cms management */
     Route::get('cms/update_status', [CmsController::class, 'updateStatus'])->name('cms.status');

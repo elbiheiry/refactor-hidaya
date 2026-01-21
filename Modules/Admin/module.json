@@ -1,0 +1,13 @@
+{
+    "name": "Admin",
+    "alias": "admin",
+    "description": "Admin module for managing roles, permissions, and administrative tasks",
+    "keywords": ["admin", "roles", "permissions", "rbac"],
+    "priority": 10,
+    "providers": [
+        "Modules\\Admin\\Providers\\AdminServiceProvider"
+    ],
+    "aliases": {},
+    "files": [],
+    "requires": []
+}

@@ -9,7 +9,7 @@ use Modules\Dua\Http\Controllers\{DuaCategoryController, DuaSubcategoryControlle
 |--------------------------------------------------------------------------
 */
 
-Route::group(['middleware' => ['auth'], 'prefix' => 'admin', 'as' => 'admin.'], function () {
+Route::group(['middleware' => ['auth:admin', 'admin'], 'prefix' => 'admin', 'as' => 'admin.'], function () {
 
     /* dua_category management */
     Route::get('dua_category/update_status', [DuaCategoryController::class, 'updateStatus'])->name('dua_category.status');

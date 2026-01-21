@@ -16,5 +16,6 @@
     "User": true,
     "Quiz": true,
     "Subscription": true,
-    "Common": true
+    "Common": true,
+    "Admin": true
 }

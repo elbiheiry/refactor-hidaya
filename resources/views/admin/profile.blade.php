@@ -2,7 +2,7 @@
 @section('content')
 <div class="content">
     <div class="page-inner">
-        <h4 class="page-title">{{ ucwords(Auth::user()->name) }}</h4>
+        <h4 class="page-title">{{ ucwords(Auth::guard('admin')->user()->name) }}</h4>
         <div class="page-header">
             <ul class="breadcrumbs">
                 <li class="nav-home">
@@ -41,7 +41,7 @@
                                                 <label for="phone" class="control-label label-custom required">{{ trans("admin_lang.phone_number") }}</label>
                                                 <div class="form-group @if ($errors->has('phone_number')) has-error @endif">
                                                     {{ Form::tel('phone_number',null,['class'=>'form-control','id'=>'phone','placeholder'=>trans("admin_lang.phone_number")])}}
-                                                    {{ Form::hidden('phone_code',isset(Auth::user()->phone_code)?Auth::user()->phone_code:'91',['class'=>'form-control','id'=>'co-code','placeholder'=>"Phone Number"])}}
+                                                    {{ Form::hidden('phone_code',isset(Auth::guard('admin')->user()->phone_code)?Auth::guard('admin')->user()->phone_code:'91',['class'=>'form-control','id'=>'co-code','placeholder'=>"Phone Number"])}}
                                                     {{ Form::hidden('iso2',null,['class'=>'form-control','id'=>'iso2','placeholder'=>"Phone Number"])}}
                                                     @if ($errors->has('phone_number'))<span class="error">{{ $errors->first('phone_number') }}</span>@endif 
                                                 </div>
@@ -133,7 +133,7 @@
                     <div class="form-group{{ $errors->has('email') ? ' has-error' : '' }}">
                         <label for="email" class=" control-label required">{{ trans("admin_lang.new_email") }}</label>
 
-                        <input id="email" type="email"  name="email" class="form-control input-border-bottom" value="{{ Auth::user()->email }}"  placeholder="{{ trans("admin_lang.email") }}" maxlength="100" required>
+                        <input id="email" type="email"  name="email" class="form-control input-border-bottom" value="{{ Auth::guard('admin')->user()->email }}"  placeholder="{{ trans("admin_lang.email") }}" maxlength="100" required>
                     </div>
 
                     <div class="form-group{{ $errors->has('password') ? ' has-error' : ''}}">
@@ -374,7 +374,7 @@
     }
    
     
-    @if(Auth::user()->is_default_password==1)
+    @if(Auth::guard('admin')->user()->is_default_password==1)
         $('#passwordModal').modal('show');
     @endif
 </script>

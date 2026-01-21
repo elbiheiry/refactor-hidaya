@@ -61,115 +61,79 @@ Route::get('/lang-change', function () {
     return back();
 })->name('lange-change');
 
-Route::group(['prefix' => 'admin', 'as' => 'admin.', 'middleware' => ['auth', 'admin', 'Apis']], function () {
-    //Route::resource('roles','Admin\RoleController');
-    Route::get('/', 'Admin\HomeController@index');
-    Route::get('/dashboard', 'Admin\HomeController@index')->name('dashboard');
-    Route::get('/profile', 'Admin\HomeController@profile')->name('profile');
-    Route::post('/profile', 'Admin\HomeController@updateProfile')->name('updateProfile');
-    Route::post('/update_email', 'Admin\HomeController@updateEmail');
-    Route::post('/change_password', 'Admin\HomeController@changePassword');
-    Route::post('/resetPwd', 'Admin\HomeController@resetPwd');
+// Admin routes with new admin guard authentication
+Route::group(['prefix' => 'admin', 'as' => 'admin.', 'namespace' => '\Modules\Common\Http\Controllers\Admin', 'middleware' => ['auth:admin', 'admin', 'Apis']], function () {
+    //Route::resource('roles','RoleController');
+    Route::get('/', 'HomeController@index');
+    Route::get('/dashboard', 'HomeController@index')->name('dashboard');
+    Route::get('/profile', 'HomeController@profile')->name('profile');
+    Route::post('/profile', 'HomeController@updateProfile')->name('updateProfile');
+    Route::post('/update_email', 'HomeController@updateEmail');
+    Route::post('/change_password', 'HomeController@changePassword');
+    Route::post('/resetPwd', 'HomeController@resetPwd');
 
-    Route::post('media/delete', 'Admin\HomeController@mediaDelete')->name('ajax.media.delete');
-    Route::post('tree_view', 'Admin\HomeController@treeView')->name('ajax.tree.view');
-    Route::post('/reset', 'Admin\HomeController@resetpassword')->name('reset');
+    Route::post('media/delete', 'HomeController@mediaDelete')->name('ajax.media.delete');
+    Route::post('tree_view', 'HomeController@treeView')->name('ajax.tree.view');
+    Route::post('/reset', 'HomeController@resetpassword')->name('reset');
 
     /* user management */
-    Route::get('user/update_status', 'Admin\UserController@updateStatus')->name('user.status');
-    Route::resource('user', 'Admin\UserController');
+    Route::get('user/update_status', 'UserController@updateStatus')->name('user.status');
+    Route::resource('user', 'UserController');
 
     /* role management */
-    Route::get('role/update_status', 'Admin\RoleController@updateStatus')->name('role.status');
-    Route::resource('role', 'Admin\RoleController');
+    Route::get('role/update_status', 'RoleController@updateStatus')->name('role.status');
+    Route::resource('role', 'RoleController');
 
     /* cms moved to Cms module */
 
     /* Country, Region, City - Moved to Location Module */
-    // Route::get('country/updateStatus', 'Admin\CountryController@countryStatus')->name('country.updateStatus');
-    // Route::resource('country', 'Admin\CountryController');
 
-    // Route::get('region/update_status', 'Admin\RegionController@updateStatus')->name('region.status');
-    // Route::post('region/delete', 'Admin\RegionController@destroy')->name('region.delete');
-    // Route::resource('region', 'Admin\RegionController');
-
-    // Route::get('city/update_status', 'Admin\CityController@updateStatus')->name('city.status');
-    // Route::post('city/delete', 'Admin\CityController@destroy')->name('city.delete');
-    // Route::get('city/getRegionByCountry', 'Admin\CityController@getRegionByCountry')->name('city.getRegionByCountry');
-    // Route::get('city/getRegionByCountryCode', 'Admin\CityController@getRegionByCountryCode')->name('city.getRegionByCountryCode');
-    // Route::get('city/getCityByRegion', 'Admin\CityController@getCityByRegion')->name('city.getCityByRegion');
-    // Route::resource('city', 'Admin\CityController');
-
-    Route::resource('setting', 'Admin\SettingController');
-
-    // Video Albums - Moved to Video Module
-    // Route::get('video-albums/update_status', 'Admin\VideoAlbumController@updateStatus')->name('video-albums.status');
-    // Route::post('video-albums/delete', 'Admin\VideoAlbumController@destroy')->name('video-albums.delete');
-    // Route::resource('video-albums', 'Admin\VideoAlbumController');
+    Route::resource('setting', 'SettingController');
 
     // Kids Videos
-    Route::get('kids-videos/update_status', 'Admin\KidsVideoController@updateStatus')->name('kids-videos.status');
-    Route::post('kids-videos/delete', 'Admin\KidsVideoController@destroy')->name('kids-videos.delete');
-    Route::resource('kids-videos', 'Admin\KidsVideoController');
+    Route::get('kids-videos/update_status', 'KidsVideoController@updateStatus')->name('kids-videos.status');
+    Route::post('kids-videos/delete', 'KidsVideoController@destroy')->name('kids-videos.delete');
+    Route::resource('kids-videos', 'KidsVideoController');
 
     /** Music routes moved to Music module */
 
-    Route::resource('mobile-screens', 'Admin\MobileScreenController')->except('show');
+    Route::resource('mobile-screens', 'MobileScreenController')->except('show');
 
     /* reciter management - Moved to Reciter Module */
-    // Route::get('reciter/update_status', 'Admin\ReciterController@updateStatus')->name('reciter.status');
-    // Route::post('reciter/delete', 'Admin\ReciterController@destroy')->name('reciter.delete');
-    // Route::resource('reciter', 'Admin\ReciterController');
 
     /* Song routes moved to Music module */
 
     /* chapter management - Moved to Quran Module */
-    // Route::get('chapter/update_status', 'Admin\ChapterController@updateStatus')->name('chapter.status');
-    // Route::post('chapter/delete', 'Admin\ChapterController@destroy')->name('chapter.delete');
-    // Route::resource('chapter', 'Admin\ChapterController');
 
     /* verses management - Moved to Quran Module */
-    // Route::get('verse/update_status', 'Admin\VerseController@updateStatus')->name('verse.status');
-    // Route::post('verse/delete', 'Admin\VerseController@destroy')->name('verse.delete');
-    // Route::resource('verse', 'Admin\VerseController');
 
     /* reciter verses management - Moved to Reciter Module */
-    // Route::get('reciter_verse/update_status', 'Admin\ReciterVerseController@updateStatus')->name('reciter_verse.status');
-    // Route::post('reciter_verse/delete', 'Admin\ReciterVerseController@destroy')->name('reciter_verse.delete');
-    // Route::get('reciter_verse/getChapterByVerseId', 'Admin\ReciterVerseController@getChapterByVerseId')->name('reciter_verse.getChapterByVerseId');
-    // Route::resource('reciter_verse', 'Admin\ReciterVerseController');
 
     /* reciter_chapter management - Moved to Reciter Module */
-    // Route::get('reciter_chapter/update_status', 'Admin\ReciterChapterController@updateStatus')->name('reciter_chapter.status');
-    // Route::post('reciter_chapter/delete', 'Admin\ReciterChapterController@destroy')->name('reciter_chapter.delete');
-    // Route::resource('reciter_chapter', 'Admin\ReciterChapterController');
 
     /* video management - Moved to Video Module */
-    // Route::get('video/update_status', 'Admin\VideoController@updateStatus')->name('video.status');
-    // Route::post('video/delete', 'Admin\VideoController@destroy')->name('video.delete');
-    // Route::resource('video', 'Admin\VideoController');
 
     // Notification routes moved to Notification module
 
-    Route::get('quiz/update_status', 'Admin\QuizController@updateStatus')->name('quiz.status');
-    Route::post('quiz/delete', 'Admin\QuizController@destroy')->name('quiz.delete');
-    Route::resource('quiz', 'Admin\QuizController');
+    Route::get('quiz/update_status', 'QuizController@updateStatus')->name('quiz.status');
+    Route::post('quiz/delete', 'QuizController@destroy')->name('quiz.delete');
+    Route::resource('quiz', 'QuizController');
 
-    Route::get('question/update_status', 'Admin\QuestionController@updateStatus')->name('question.status');
-    Route::post('question/delete', 'Admin\QuestionController@destroy')->name('question.delete');
-    Route::resource('question', 'Admin\QuestionController');
+    Route::get('question/update_status', 'QuestionController@updateStatus')->name('question.status');
+    Route::post('question/delete', 'QuestionController@destroy')->name('question.delete');
+    Route::resource('question', 'QuestionController');
 
-    Route::get('plan/update_status', 'Admin\PlanController@updateStatus')->name('plan.status');
-    Route::post('plan/delete', 'Admin\PlanController@destroy')->name('plan.delete');
-    Route::resource('plan', 'Admin\PlanController');
+    Route::get('plan/update_status', 'PlanController@updateStatus')->name('plan.status');
+    Route::post('plan/delete', 'PlanController@destroy')->name('plan.delete');
+    Route::resource('plan', 'PlanController');
 
     /* station, playlist, timeslots moved to Radio module */
 
-    Route::resource('music', 'Admin\MusicController');
-    Route::delete('music/delete/{id}', 'Admin\MusicController@destroy')->name('music.delete');
+    Route::resource('music', 'MusicController');
+    Route::delete('music/delete/{id}', 'MusicController@destroy')->name('music.delete');
 
     /* faq moved to Faq module */
-    Route::resource('contact', 'Admin\ContactController');
+    Route::resource('contact', 'ContactController');
 
     /* reel moved to Reel module */
 });

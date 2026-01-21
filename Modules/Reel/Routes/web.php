@@ -13,7 +13,7 @@
 
 use Illuminate\Support\Facades\Route;
 
-Route::group(['middleware' => ['auth'], 'prefix' => 'admin', 'as' => 'admin.'], function () {
+Route::group(['middleware' => ['auth:admin', 'admin'], 'prefix' => 'admin', 'as' => 'admin.'], function () {
     Route::delete('reel/destroy_comment/{id}', 'ReelController@destroy_comment')->name('reel.destroy_comment');
     Route::get('reel/comments', 'ReelController@comments')->name('reel.comments');
     Route::get('reel/update_status', 'ReelController@updateStatus')->name('reel.status');

@@ -14,7 +14,7 @@ use Modules\Notification\Http\Controllers\Admin\NotificationController;
 |
 */
 
-Route::prefix('admin')->middleware(['auth', 'admin'])->group(function () {
+Route::prefix('admin')->name('admin.')->middleware(['auth:admin', 'admin'])->group(function () {
     Route::get('notification', [NotificationController::class, 'index'])->name('notification.index');
     Route::post('notification/send-notification', [NotificationController::class, 'sendNotification'])->name('notification.send-notification');
     Route::post('notification/subscribe', [NotificationController::class, 'subscribeTokensToTopic'])->name('notification.subscribe');
