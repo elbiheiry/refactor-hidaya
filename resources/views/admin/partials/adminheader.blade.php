@@ -230,7 +230,7 @@
                 <li class="nav-item dropdown hidden-caret">
                     <a class="dropdown-toggle profile-pic" data-toggle="dropdown" href="#" aria-expanded="false">
                         <div class="avatar-sm">
-                     <img src="{{Auth::user()->profile_picture}}" class="avatar-img rounded-circle" alt="{{Auth::user()->name}}"> 
+                     <img src="{{Auth::guard('admin')->user()->profile_picture}}" class="avatar-img rounded-circle" alt="{{Auth::guard('admin')->user()->name}}"> 
                          
                         </div>
                     </a>
@@ -238,10 +238,10 @@
                         <div class="dropdown-user-scroll scrollbar-outer">
                             <li>
                                 <div class="user-box">
-                                    <div class="avatar-lg"><img src="{{Auth::user()->profile_picture}}" alt="image profile" class="avatar-img rounded"> </div>
+                                    <div class="avatar-lg"><img src="{{Auth::guard('admin')->user()->profile_picture}}" alt="image profile" class="avatar-img rounded"> </div>
                                     <div class="u-text">
-                                        <h4>{{ ucfirst(Auth::user()->name) }}</h4>
-                                        <p class="text-muted">{{ ucfirst(Auth::user()->email) }}</p>
+                                        <h4>{{ ucfirst(Auth::guard('admin')->user()->name) }}</h4>
+                                        <p class="text-muted">{{ ucfirst(Auth::guard('admin')->user()->email) }}</p>
                                         <!-- <a href="#" class="btn btn-xs btn-secondary btn-sm">{{ __('admin_lang.view').' '.__('admin_lang.profile')}}</a> -->
                                     </div>
                                 </div>
@@ -250,9 +250,9 @@
                                 <div class="dropdown-divider"></div>
                                     
                                 <a class="dropdown-item" href="{{ userUrl('profile') }}">{{ __('admin_lang.my').' '.__('admin_lang.profile')}}</a>
-                                @if(Auth::user()->role_id==2)                                
+                                @if(Auth::guard('admin')->user()->role_id==2)                                
                                 <div class="dropdown-divider"></div> 
-                                <a class="dropdown-item" href="{{ routeUser('user.edit',['type'=>'restaurant','id'=>encrypt(Auth::user()->id)]) }}">{{ __('admin_lang.restaurant').' '.__('admin_lang.setting')}}</a>
+                                <a class="dropdown-item" href="{{ routeUser('user.edit',['type'=>'restaurant','id'=>encrypt(Auth::guard('admin')->user()->id)]) }}">{{ __('admin_lang.restaurant').' '.__('admin_lang.setting')}}</a>
 
                                 <div class="dropdown-divider"></div> 
                                 <a class="dropdown-item" href="{{ routeUser('staff.index',['type'=>'marchent_staff']) }}">{{ __('admin_lang.marchent_staff').' '.__('admin_lang.manage')}}</a>
@@ -264,7 +264,10 @@
                                 <!-- <div class="dropdown-divider"></div> -->
                                 <!-- <a class="dropdown-item" href="#">{{ __('admin_lang.account').' '.__('admin_lang.setting')}}</a> -->
                                 <div class="dropdown-divider"></div>
-                                <a class="dropdown-item" href="{{ route('logout') }}">{{ __('admin_lang.logout')}}</a>
+                                <a class="dropdown-item" href="#" onclick="event.preventDefault(); document.getElementById('logout-form').submit();">{{ __('admin_lang.logout')}}</a>
+                                <form id="logout-form" action="{{ route('admin.logout') }}" method="POST" style="display: none;">
+                                    @csrf
+                                </form>
                             </li>
                         </div>
                     </ul>
@@ -376,7 +379,7 @@
                         <a href="{{ userUrl('profile') }}" class="btn btn-default btn-flat">{{ trans("admin_lang.profile") }}</a>
                      </div>
                      <div class="pull-right">
-                        <a href="{{ route('logout') }}" class="btn btn-default btn-flat">{{ trans("admin_lang.sign_out") }}</a>
+                        <a href="#" onclick="event.preventDefault(); document.getElementById('logout-form').submit();" class="btn btn-default btn-flat">{{ trans("admin_lang.sign_out") }}</a>
                      </div>
                   </li>
                </ul>

@@ -57,7 +57,14 @@ class Handler extends ExceptionHandler
     protected function unauthenticated($request, AuthenticationException $exception)
     {
         if ($request->expectsJson()) {
-            return response()->json(['message' => trans('api_common.session_expired'),'status'=>'unauthenticated','error'=>401], 401);
+            return response()->json(['message' => trans('api_common.session_expired'), 'status' => 'unauthenticated', 'error' => 401], 401);
+        }
+
+        // Check if the request is for admin guard
+        $guard = $exception->guards()[0] ?? null;
+
+        if ($guard === 'admin') {
+            return redirect()->guest(route('admin.login'));
         }
 
         return redirect()->guest(route('login'));

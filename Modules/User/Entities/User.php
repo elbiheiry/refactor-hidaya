@@ -6,13 +6,14 @@ use Modules\Common\Entities\OauthAccessToken;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Laravel\Passport\HasApiTokens;
+use Spatie\Permission\Traits\HasRoles;
 use DB;
 use Auth;
 use Illuminate\Auth\Passwords\CanResetPassword;
 
 class User extends Authenticatable
 {
-    use HasApiTokens, Notifiable, CanResetPassword;
+    use HasApiTokens, Notifiable, CanResetPassword, HasRoles;
     protected $primaryKey = 'id';
     protected $hidden = [
         'password',
@@ -37,7 +38,6 @@ class User extends Authenticatable
         'lat',
         'long',
         'description',
-        'role_id',
         'social_id',
         'social_type',
         'default_lang',
@@ -73,17 +73,11 @@ class User extends Authenticatable
                     ->orWhere('users.phone_number', 'LIKE', '%' . $search . '%');
             });
         }
-        $role_id = 2;
-        $q->where('role_id', $role_id);
 
         $response = $q->orderBy($orderby, $order);
         return $response;
     }
 
-    public function roles()
-    {
-        return $this->belongsTo("App\Models\Role", 'role_id')->select('display_name');
-    }
 
     public static function getProfile($user_id)
     {

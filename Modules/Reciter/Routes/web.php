@@ -9,7 +9,7 @@ use Modules\Reciter\Http\Controllers\{ReciterController, ReciterChapterControlle
 |--------------------------------------------------------------------------
 */
 
-Route::group(['middleware' => ['auth'], 'prefix' => 'admin', 'as' => 'admin.'], function () {
+Route::group(['middleware' => ['auth:admin', 'admin'], 'prefix' => 'admin', 'as' => 'admin.'], function () {
 
     /* reciter management */
     Route::get('reciter/update_status', [ReciterController::class, 'updateStatus'])->name('reciter.status');

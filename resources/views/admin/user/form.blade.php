@@ -37,19 +37,6 @@
                             @endif
                         </div>
                     </div>
-
-                    @if (!isset($sdata->role_id))
-                        <div class="col-md-12">
-                            <label for="phone"
-                                class="control-label label-custom required">{{ trans('admin_lang.role') }}*</label>
-                            <div class="form-group @if ($errors->has('role_id')) has-error @endif">
-                                {{ Form::select('role_id', $roles, null, ['class' => 'form-control', 'id' => 'country_code']) }}
-                                @if ($errors->has('role_id'))
-                                    <span class="error">{{ $errors->first('role_id') }}</span>
-                                @endif
-                            </div>
-                        </div>
-                    @endif
                     <div class="col-md-12">
                         <label for="profile_picture"
                             class="control-label label-custom required">{{ trans('admin_lang.profile_picture') }}</label>

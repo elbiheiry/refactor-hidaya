@@ -152,13 +152,11 @@ class UserController extends Controller
 
         $country = Country::all()->pluck('name', 'sortname')->toArray();
         $datas = User::where('id', $id)->first();
-        $roles = Role::where('status', 1)->orderBy('display_name')->pluck('display_name', 'id')->toArray();
         $data = [
             'page_title' => 'Admin | Update  ' . ucwords($this->pageUrl),
             'sdata' => $datas,
             'pagePath' => $this->pageUrl,
             "country" => $country,
-            'roles' => $roles,
             'typePath' => $request->type,
         ];
         return view('admin.' . $this->pageUrl . '.edit', $data);

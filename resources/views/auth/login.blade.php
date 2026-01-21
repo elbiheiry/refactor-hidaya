@@ -70,7 +70,7 @@
             @endforeach
         </div>
         <h3 class="text-center">Sign In To Admin</h3>
-        <form class="" method="POST" action="{{ route('login') }}">
+        <form class="" method="POST" action="{{ route('admin.login.post') }}">
             {{ csrf_field() }}
             <div class="login-form">
                 <div class="form-group form-floating-label {{ $errors->has('email') ? ' has-error' : '' }}">

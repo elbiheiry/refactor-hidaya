@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Validator;
 use Modules\User\Entities\User;
+use Modules\Admin\Entities\Admin;
 use Illuminate\Support\Facades\{Storage, Auth, Hash};
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
@@ -28,7 +29,7 @@ class HomeController extends Controller
      */
     public function index(Request $request)
     {
-        $user_count = User::where('role_id', 2)->count();
+        $user_count = User::count();
 
         $data = [
             "page_title" => "Admin | Dashboard",
@@ -44,8 +45,8 @@ class HomeController extends Controller
      */
     public function profile(Request $request)
     {
-        $user = Auth::user();
-        $user_city = Auth::user();
+        $user = Auth::guard('admin')->user();
+        $user_city = Auth::guard('admin')->user();
 
         $input = ['name' => '', 'state' => '', 'country' => '', 'google_id' => '', 'google_place_id' => ''];
 
@@ -73,7 +74,7 @@ class HomeController extends Controller
     public function updateProfile(Request $request)
     {
         $input = $request->all();
-        $id = Auth::user()->id;
+        $id = Auth::guard('admin')->user()->id;
 
         $validator = Validator::make($input, [
             'name'              => 'required|regex:/^[a-zA-Z0-9 ]+$/u|max:50',
@@ -86,7 +87,7 @@ class HomeController extends Controller
             return back()->withErrors($errors)->withInput();
         } else {
             try {
-                $user = User::findOrFail($id);
+                $user = Admin::findOrFail($id);
 
                 $user->name = $input['name'];
                 $user->phone_number = $input['phone_number'];
@@ -227,7 +228,7 @@ class HomeController extends Controller
     public function changePassword(Request $request)
     {
         $input = $request->all();
-        $id = Auth::user()->id;
+        $id = Auth::guard('admin')->user()->id;
         $message = ['password.regex' => 'Password must contain at least one number and one special character and both uppercase and lowercase letters.'];
         $validator = Validator::make($input, [
             'current_password' => getRule('current_password', true),
@@ -246,7 +247,7 @@ class HomeController extends Controller
                 $old_pwd = $input['current_password'];
                 $new_pwd = $input['password'];
 
-                $user = User::findOrFail($id);
+                $user = Admin::findOrFail($id);
 
                 if (Hash::check($old_pwd, $user['password'])) {
                     $user->password = bcrypt($new_pwd);

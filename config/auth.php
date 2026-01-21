@@ -44,6 +44,10 @@ return [
             'driver' => 'passport',
             'provider' => 'users',
         ],
+        'admin' => [
+            'driver' => 'session',
+            'provider' => 'admins',
+        ],
     ],
     /*
     |--------------------------------------------------------------------------
@@ -67,6 +71,11 @@ return [
             'driver' => 'eloquent',
             'model' => Modules\User\Entities\User::class,
             'table' => 'users',
+        ],
+        'admins' => [
+            'driver' => 'eloquent',
+            'model' => Modules\Admin\Entities\Admin::class,
+            'table' => 'admins',
         ],
 
         // 'users' => [
@@ -93,6 +102,11 @@ return [
     'passwords' => [
         'users' => [
             'provider' => 'users',
+            'table' => 'password_resets',
+            'expire' => 60,
+        ],
+        'admins' => [
+            'provider' => 'admins',
             'table' => 'password_resets',
             'expire' => 60,
         ],

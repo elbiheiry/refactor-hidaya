@@ -3,14 +3,14 @@
         <div class="sidebar-content">
             <div class="user">
                 <div class="avatar-sm float-left mr-2">
-                    <img src="{{ Auth::user()->profile_picture }}" class="avatar-img rounded-circle"
-                        alt="{{ Auth::user()->name }}">
+                    <img src="{{ Auth::guard('admin')->user()->profile_picture }}" class="avatar-img rounded-circle"
+                        alt="{{ Auth::guard('admin')->user()->name }}">
                 </div>
                 <div class="info">
                     <a data-toggle="collapse" href="#collapseExample" aria-expanded="true">
                         <span>
-                            {{ Auth::user()->name }}
-                            <span class="user-level"> {{ Auth::user()->roles->display_name }}</span>
+                            {{ Auth::guard('admin')->user()->name }}
+                            <span class="user-level"> {{ Auth::guard('admin')->user()->roles->first()->display_name ?? 'Admin' }}</span>
                             <!-- <span class="caret"></span> -->
                         </span>
                     </a>
@@ -32,20 +32,20 @@
                     </span>
                     <h4 class="text-section">{{ __('admin_lang.components') }}</h4>
                 </li>
-                @if (Auth::user()->role_id == 1)
-                    <li
-                        class="nav-item {{ Request::is('admin/problem_type') || Request::is('admin/problem_type/*') || Request::is('admin/user') || Request::is('admin/user/*') ? 'active' : '' }}">
-                        <a data-toggle="collapse" href="#base">
-                            <i class="fas fa-users"></i>
-                            <p>{{ __('admin_lang.manage') . ' ' . __('admin_lang.user') }}</p>
-                            <span class="caret"></span>
-                        </a>
+                {{-- Show all menu items for authenticated admins --}}
+                <li
+                    class="nav-item {{ Request::is('admin/problem_type') || Request::is('admin/problem_type/*') || Request::is('admin/user') || Request::is('admin/user/*') ? 'active' : '' }}">
+                    <a data-toggle="collapse" href="#base">
+                        <i class="fas fa-users"></i>
+                        <p>{{ __('admin_lang.manage') . ' ' . __('admin_lang.user') }}</p>
+                        <span class="caret"></span>
+                    </a>
 
                         <div class="collapse {{ Request::is('admin/problem_type') || Request::is('admin/problem_type/*') || Request::is('admin/user') || Request::is('admin/user/*') ? 'show' : '' }}"
                             id="base">
                             <ul class="nav nav-collapse ">
                                 <li>
-                                    <a href="{{ routeUser('user.index', ['type' => 'user']) }}">
+                                    <a href="{{ routeUser('user.index') }}">
                                         <span
                                             class="sub-item">{{ Illuminate\Support\Str::plural(__('admin_lang.user')) }}</span>
                                     </a>
@@ -442,7 +442,7 @@
                             <p>{{ __('admin_lang.setting') }}</p>
                         </a>
                     </li>
-                @endif
+                {{-- End of menu items --}}
             </ul>
         </div>
     </div>
