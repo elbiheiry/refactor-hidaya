@@ -14,5 +14,6 @@
     "Notification": true,
     "Music": true,
     "User": true,
-    "Quiz": true
+    "Quiz": true,
+    "Subscription": true
 }

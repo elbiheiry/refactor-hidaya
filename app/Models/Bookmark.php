@@ -4,6 +4,10 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Quran\Entities\Chapter;
+use Modules\Reciter\Entities\Reciter;
+use Modules\Reciter\Entities\ReciterChapter;
+use Modules\User\Entities\User;
 
 class Bookmark extends Model
 {

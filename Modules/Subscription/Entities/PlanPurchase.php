@@ -1,8 +1,9 @@
 <?php
 
-namespace App\Models;
+namespace Modules\Subscription\Entities;
 
 use App\Enums\DeviceType;
+use App\Models\GuestLogin;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
