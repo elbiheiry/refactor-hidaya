@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
-use App\Models\User;
+use Modules\User\Entities\User;
 use Modules\Location\Entities\City;
 use App\Models\EmailChange;
 use Auth;
@@ -64,7 +64,7 @@ class ProfileController extends Controller
             'zip' => getRule('zip', false, true)
         ]);
         if ($validator->fails()) {
-            $request->session()->flash('alert-danger', ('Error! Please fix following errors first.'));
+            session()->flash('alert-danger', ('Error! Please fix following errors first.'));
 
             $errors = $validator->errors();
             return back()->withErrors($errors)->withInput();
@@ -96,10 +96,10 @@ class ProfileController extends Controller
                 $user->updated_at = time();
                 $user->save();
 
-                $request->session()->flash('alert-success', 'Profile updated successfully. ' . $email_changes_message);
+                session()->flash('alert-success', 'Profile updated successfully. ' . $email_changes_message);
                 return redirect('profile');
             } catch (ModelNotFoundException $e) {
-                $request->session()->flash('alert-danger', 'Failed to update , Please try again.');
+                session()->flash('alert-danger', 'Failed to update , Please try again.');
             }
         }
     }
@@ -152,14 +152,14 @@ class ProfileController extends Controller
                         ]
                     );
 
-                    $request->session()->flash('alert-success', 'Password changed successfully.');
+                    session()->flash('alert-success', 'Password changed successfully.');
                     return redirect('profile');
                 } else {
-                    $request->session()->flash('alert-danger', 'Current password is wrong.');
+                    session()->flash('alert-danger', 'Current password is wrong.');
                     return back();
                 }
             } catch (ModelNotFoundException $e) {
-                $request->session()->flash('alert-danger', 'Failed to update , Please try again.');
+                session()->flash('alert-danger', 'Failed to update , Please try again.');
                 return back();
             }
         }

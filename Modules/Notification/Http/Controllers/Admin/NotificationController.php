@@ -6,7 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Modules\Notification\Jobs\NotifiactionJob;
 use Modules\Notification\Lib\PushNotification;
-use App\Models\UserDevices;
+use Modules\User\Entities\UserDevices;
 use Google\Service\ShoppingContent\Collection;
 use Illuminate\Support\Facades\Log;
 

@@ -6,8 +6,6 @@ use App\Http\Controllers\ApiController;
 use Illuminate\Support\Facades\{Validator, Auth, App};
 use Illuminate\Http\Request;
 use Modules\Athkar\Entities\{AthkarCategory, AthkarSubcategory, AthkarSubcategoryFavourite};
-use Dedoc\Scramble\Attributes\QueryParameter;
-use Dedoc\Scramble\Attributes\Response;
 
 class AthkarApiController extends ApiController
 {
@@ -21,13 +19,33 @@ class AthkarApiController extends ApiController
     }
 
     /**
-     * get all athkar from database
+     * Get all Athkar categories
+     *
+     * @OA\Post(
+     *     path="/api/athkar-category",
+     *     tags={"Athkar"},
+     *     summary="Get all Athkar categories",
+     *     description="Retrieve paginated list of Athkar categories with favorites and subcategory counts",
+     *     @OA\RequestBody(
+     *         required=false,
+     *         @OA\JsonContent(
+     *             @OA\Property(property="for_kids", type="integer", example=0, description="Filter for kids content (0 or 1)")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Athkar categories retrieved successfully"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     )
+     * )
      *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object',  'json', ['{"status":"true","message":"Athkar categories fetched successfully.","data":{"current_page":1,"data":[{"id":1,"title":"Morning Athkar","image":"morning.png","favorite_count":10,"subcategory_count":5}],"first_page_url":"http://example.com/api/athkar/categories?page=1","from":1,"last_page":1,"last_page_url":"http://example.com/api/athkar/categories?page=1","links":[{"url":null,"label":"&laquo; Previous","active":false},{"url":"http://example.com/api/athkar/categories?page=1","label":"1","active":true},{"url":null,"label":"Next &raquo;","active":false}],"next_page_url":null,"path":"http://example.com/api/athkar/categories","per_page":20,"prev_page_url":null,"to":1,"total":1}}'])]
-    #[QueryParameter(name: 'for_kids', type: 'int', required: false, description: '1 for kids athkar, 0 for general athkar')]
     public function getAthkarCategory(Request $request)
     {
         $input = $request->all();
@@ -57,13 +75,35 @@ class AthkarApiController extends ApiController
     }
 
     /**
-     * get athkar sub categories
+     * Get Athkar subcategories
+     *
+     * @OA\Post(
+     *     path="/api/athkar-sub-category",
+     *     tags={"Athkar"},
+     *     summary="Get Athkar subcategories",
+     *     description="Retrieve Athkar subcategories by category ID or keyword search",
+     *     @OA\RequestBody(
+     *         required=false,
+     *         @OA\JsonContent(
+     *             @OA\Property(property="athkar_category_id", type="integer", example=1),
+     *             @OA\Property(property="keyword", type="string", example="morning"),
+     *             @OA\Property(property="reciter_id", type="integer", example=1)
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Athkar subcategories retrieved successfully"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     )
+     * )
      *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object',  'json', ['{"status":"true","message":"Athkar subcategories fetched successfully.","data":{"current_page":1,"data":[{"id":1,"title":"Subcategory 1","ar_description":"...","description":"...","type":"text","audio":null,"reciter_id":0}],"first_page_url":"http://example.com/api/athkar/subcategories?page=1","from":1,"last_page":1,"last_page_url":"http://example.com/api/athkar/subcategories?page=1","links":[{"url":null,"label":"&laquo; Previous","active":false},{"url":"http://example.com/api/athkar/subcategories?page=1","label":"1","active":true},{"url":null,"label":"Next &raquo;","active":false}],"next_page_url":null,"path":"http://example.com/api/athkar/subcategories","per_page":10,"prev_page_url":null,"to":1,"total":1}}'])]
-    #[QueryParameter(name: 'athkar_category_id', type: 'int', required: false), QueryParameter(name: 'keyword', type: 'string', required: false)]
     public function getAthkarSubCategory(Request $request)
     {
         $input = $request->all();
@@ -119,13 +159,36 @@ class AthkarApiController extends ApiController
 
 
     /**
-     *athkar subcategory favourite 
+     * Mark/unmark Athkar subcategory as favourite
+     *
+     * @OA\Post(
+     *     path="/api/athkar-subcategory-favourite",
+     *     tags={"Athkar"},
+     *     summary="Toggle Athkar subcategory favourite",
+     *     description="Mark or unmark an Athkar subcategory as favourite",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"status"},
+     *             @OA\Property(property="status", type="integer", example=1, description="1 to favorite, 0 to unfavorite"),
+     *             @OA\Property(property="athkar_id", type="integer", example=1, description="Category ID to favorite all subcategories"),
+     *             @OA\Property(property="sub_athkar_id", type="integer", example=5, description="Specific subcategory ID")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Marked as favourite")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
-     * 
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object',  'json', ['{"status":"true","message":"Subcategory favourited successfully.","data":{}}'])]
-    #[QueryParameter(name: 'athkar_id', type: 'int', required: true), QueryParameter(name: 'sub_athkar_id', type: 'int', required: false), QueryParameter(name: 'status', type: 'int', required: true, description: '1 for favourite, 0 for unfavourite')]
     public function athkar_subcategory_favourite(Request $request)
     {
         $input = $request->all();
@@ -191,13 +254,28 @@ class AthkarApiController extends ApiController
     }
 
     /**
-     *athkar subcategory favourite list
+     * Get user's favourite Athkar list
+     *
+     * @OA\Get(
+     *     path="/api/athkar-subcategory-favourite-list",
+     *     tags={"Athkar"},
+     *     summary="Get favourite Athkar list",
+     *     description="Retrieve user's favourite Athkar categories with subcategories",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Favourite list retrieved successfully"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
-     * 
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Favourite subcategories fetched successfully.","data":{"current_page":1,"data":[{"id":1,"title":"Morning Athkar","sub_athkar":[{"id":1,"title":"Subcategory 1","ar_description":"...","description":"...","audio":null,"duration":"00:05:00"}]}],"first_page_url":"http://example.com/api/athkar/favourite-subcategories?page=1","from":1,"last_page":1,"last_page_url":"http://example.com/api/athkar/favourite-subcategories?page=1","links":[{"url":null,"label":"&laquo; Previous","active":false},{"url":"http://example.com/api/athkar/favourite-subcategories?page=1","label":"1","active":true},{"url":null,"label":"Next &raquo;","active":false}],"next_page_url":null,"path":"http://example.com/api/athkar/favourite-subcategories","per_page":10,"prev_page_url":null,"to":1,"total":1}}'])]
-    #[QueryParameter(name: 'keyword', type: 'string', required: false)]
     public function athkar_subcategory_favourite_list(Request $request)
     {
         $input = $request->all();

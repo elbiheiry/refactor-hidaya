@@ -2,16 +2,18 @@
 
 namespace App\Helpers;
 
-use App\Models\User;
+use Modules\User\Entities\User;
 use App\Models\BookingTransaction;
 
-class StripePayment {
+class StripePayment
+{
 
     public $secret_key = '';
 
-    function __construct() {
+    function __construct()
+    {
         $this->secret_key = config('app.stripe_secret');
-//        dd($this->secret_key);
+        //        dd($this->secret_key);
         \Stripe\Stripe::setApiKey($this->secret_key);
     }
 
@@ -20,7 +22,8 @@ class StripePayment {
      * @param  user
      * @return cards array
      */
-    public static function getSavedCards($user) {
+    public static function getSavedCards($user)
+    {
         $cards = array();
         if (isset($user->id)) {
             if ($user->stripe_token != null) {
@@ -35,11 +38,12 @@ class StripePayment {
      * @param  request object, user
      * @return customer object
      */
-    public static function createCustomer($user) {
+    public static function createCustomer($user)
+    {
         $customer = \Stripe\Customer::create(array(
-                    "description" => "Customer Name : " . $user['first_name'] . " " . $user['last_name'],
-                    "email" => $user['email'],
-                    "address" => $user['address']
+            "description" => "Customer Name : " . $user['first_name'] . " " . $user['last_name'],
+            "email" => $user['email'],
+            "address" => $user['address']
         ));
         return $customer;
     }
@@ -49,7 +53,8 @@ class StripePayment {
      * @param  subscription, request object, user
      * @return object
      */
-    public static function makePayment($amount, $customer_key, $card_key, $booking_id) {
+    public static function makePayment($amount, $customer_key, $card_key, $booking_id)
+    {
         try {
             $charge = array(
                 "amount" => $amount,
@@ -73,7 +78,7 @@ class StripePayment {
 
             return $charges;
         } catch (\Exception $e) {
-            return'';
+            return '';
         }
     }
 
@@ -82,7 +87,8 @@ class StripePayment {
      * @param  card
      * @return card details
      */
-    public static function deleteCard($card, $user) {
+    public static function deleteCard($card, $user)
+    {
         if (isset($user->id)) {
             if ($user->stripe_token != null) {
                 $cards = \Stripe\Customer::retrieve($user->stripe_token)->sources->retrieve($card);
@@ -103,8 +109,9 @@ class StripePayment {
      * @param  card
      * @return card details
      */
-    public static function addCard($token, $user, $cus = 0) {
-//        $user = Auth::user();
+    public static function addCard($token, $user, $cus = 0)
+    {
+        //        $user = Auth::user();
         if (isset($user->id)) {
             if ($user->stripe_token != null) {
                 $customer = \Stripe\Customer::retrieve($user->stripe_token);
@@ -116,7 +123,7 @@ class StripePayment {
                         return "unable to add card";
                 } else
                     return "customer not available";
-            }else {
+            } else {
                 if ($cus == 0) {
                     $c = StripePayment::createCustomer('', $user);
                     if ($c) {
@@ -129,5 +136,4 @@ class StripePayment {
             }
         }
     }
-
 }

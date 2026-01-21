@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Models\User;
+use Modules\User\Entities\User;
 use Modules\Location\Entities\City;
 use App\Models\EmailChange;
 use App\Models\UserType;
@@ -188,7 +188,7 @@ class RegisterController extends Controller
         if ($validator->fails()) {
             $errors = $validator->errors();
 
-            $request->session()->flash('alert-danger', 'Errors! Please correct the following errors and submit again.');
+            session()->flash('alert-danger', 'Errors! Please correct the following errors and submit again.');
 
             return back()->withErrors($errors)->withInput();
         } else {
@@ -213,7 +213,7 @@ class RegisterController extends Controller
                 ]
             );
 
-            $request->session()->flash('alert-success', ('You have successfully registered with ' . env('APP_NAME', 'Laravel Basic App') . '. Verify your email(' . $data['email'] . ') address to login. We have sent a link and confirmation code on your email. You can just click that URL or put confirmation code in below text box. Click <a href="' . (route('resendverification', encrypt($this->user->id))) . '">here</a> to resend verification email.'));
+            session()->flash('alert-success', ('You have successfully registered with ' . env('APP_NAME', 'Laravel Basic App') . '. Verify your email(' . $data['email'] . ') address to login. We have sent a link and confirmation code on your email. You can just click that URL or put confirmation code in below text box. Click <a href="' . (route('resendverification', encrypt($this->user->id))) . '">here</a> to resend verification email.'));
 
             return back();
         }

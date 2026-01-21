@@ -1,17 +1,19 @@
 <?php
 
-namespace App\Http\Controllers\Api;
+namespace Modules\User\Http\Controllers\Api;
 
 use Intervention\Image\Facades\Image;
 use App\Lib\Infobip;
 use Modules\Location\Entities\{City, Country, Region};
-use App\Models\{
+use Modules\User\Entities\{
     User,
-    Stream,
     UserOtp,
     UserBlock,
-    GuestLogin,
     UserDevices,
+};
+use App\Models\{
+    Stream,
+    GuestLogin,
     PlanPurchase,
 };
 use Modules\Music\Entities\MusicAlbum;
@@ -20,6 +22,7 @@ use Modules\Notification\Lib\PushNotification;
 use Illuminate\Support\Facades\{DB, App, Auth, Hash, Mail, Config, Storage, Password, Validator, Cache};
 use App\Http\Controllers\ApiController;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Modules\Athkar\Entities\AthkarCategory;
 use Modules\Banner\Entities\Banner as EntitiesBanner;
@@ -29,6 +32,7 @@ use Modules\Radio\Entities\Playlist;
 use Modules\Radio\Entities\TimeSlot;
 use Modules\Reciter\Entities\Reciter;
 use Modules\Reel\Entities\Reel;
+use Modules\Radio\Entities\Channel;
 
 class UserController extends ApiController
 {
@@ -44,11 +48,49 @@ class UserController extends ApiController
     /**
      * Check if user credentials are available and send OTP for verification
      *
+     * @OA\Post(
+     *     path="/api/user/check",
+     *     tags={"Authentication"},
+     *     summary="Check user credentials and send OTP",
+     *     description="Validates phone number and email, then sends OTP for verification",
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"phone_number","email","phone_code"},
+     *             @OA\Property(property="phone_number", type="string", example="1234567890", description="User's phone number"),
+     *             @OA\Property(property="email", type="string", format="email", example="user@example.com", description="User's email address"),
+     *             @OA\Property(property="phone_code", type="string", example="+1", description="Country phone code"),
+     *             @OA\Property(property="username", type="string", example="johndoe", description="Optional username")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="OTP sent successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="OTP sent successfully"),
+     *             @OA\Property(property="data", type="object",
+     *                 @OA\Property(property="id", type="integer", example=1),
+     *                 @OA\Property(property="phone_code", type="string", example="+1"),
+     *                 @OA\Property(property="phone_number", type="string", example="1234567890"),
+     *                 @OA\Property(property="email", type="string", example="user@example.com"),
+     *                 @OA\Property(property="otp_code", type="string", example="123456")
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation error",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="The Phone Number entered is already registered.")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"OTP sent successfully.","data":{"user_id":1}}'])]
-    #[QueryParameter(name: 'phone_number', type: 'string', required: true), QueryParameter(name: 'email', type: 'string', required: false), QueryParameter(name: 'country_code', type: 'string', required: true)]
     public function userCheck(Request $request)
     {
         $message = [
@@ -94,11 +136,46 @@ class UserController extends ApiController
     /**
      * Handle user social login (Facebook, Google, Apple)
      *
+     * @OA\Post(
+     *     path="/api/user/social",
+     *     tags={"Authentication"},
+     *     summary="Social media login",
+     *     description="Login or register user via social media (Facebook, Google, Apple)",
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"social_type","social_id","device_id","device_type","device_token"},
+     *             @OA\Property(property="social_type", type="string", enum={"google", "facebook", "apple"}, example="google"),
+     *             @OA\Property(property="social_id", type="string", example="1234567890", description="Social media user ID"),
+     *             @OA\Property(property="device_id", type="string", example="device123"),
+     *             @OA\Property(property="device_type", type="string", enum={"ANDROID", "IOS"}, example="ANDROID"),
+     *             @OA\Property(property="device_token", type="string", example="fcm_token_here"),
+     *             @OA\Property(property="name", type="string", example="John Doe", description="Optional user name"),
+     *             @OA\Property(property="email", type="string", format="email", example="john@example.com", description="Optional email"),
+     *             @OA\Property(property="profile_picture", type="string", example="https://example.com/avatar.jpg", description="Optional profile picture URL")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Login successful",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Login successful"),
+     *             @OA\Property(property="data", type="object",
+     *                 @OA\Property(property="user", type="object",
+     *                     @OA\Property(property="id", type="integer", example=1),
+     *                     @OA\Property(property="name", type="string", example="John Doe"),
+     *                     @OA\Property(property="email", type="string", example="john@example.com")
+     *                 ),
+     *                 @OA\Property(property="token", type="string", example="eyJ0eXAiOiJKV1QiLCJhbGc...")
+     *             )
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Login successful.","data":{"user":{"id":1,"name":"User"},"token":"auth_token"}}'])]
-    #[QueryParameter(name: 'social_id', type: 'string', required: true), QueryParameter(name: 'social_type', type: 'string', required: true, description: 'google, apple, facebook'), QueryParameter(name: 'device_id', type: 'string', required: true), QueryParameter(name: 'device_type', type: 'string', required: true), QueryParameter(name: 'device_token', type: 'string', required: true)]
     public function userSocial(Request $request)
     {
         $message = [
@@ -187,12 +264,58 @@ class UserController extends ApiController
     /**
      * Register a new user with email and phone number
      *
+     * @OA\Post(
+     *     path="/api/signup",
+     *     tags={"Authentication"},
+     *     summary="User registration",
+     *     description="Register a new user account with email, phone number, and OTP verification",
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"email","phone_code","phone_number","otp_code","password","device_type","device_id"},
+     *             @OA\Property(property="name", type="string", example="John Doe", description="User's full name"),
+     *             @OA\Property(property="email", type="string", format="email", example="user@example.com"),
+     *             @OA\Property(property="phone_code", type="string", example="+1"),
+     *             @OA\Property(property="phone_number", type="string", example="1234567890"),
+     *             @OA\Property(property="otp_code", type="string", example="123456", description="OTP received from userCheck"),
+     *             @OA\Property(property="password", type="string", format="password", example="password123", description="Minimum 8 characters"),
+     *             @OA\Property(property="device_type", type="string", enum={"ANDROID", "IOS"}, example="ANDROID"),
+     *             @OA\Property(property="device_id", type="string", example="device123"),
+     *             @OA\Property(property="device_unique_id", type="string", example="unique123"),
+     *             @OA\Property(property="profile_picture", type="string", format="binary", description="Profile image file"),
+     *             @OA\Property(property="lat", type="string", example="40.7128"),
+     *             @OA\Property(property="lng", type="string", example="-74.0060")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Registration successful",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="User registered successfully"),
+     *             @OA\Property(property="data", type="object",
+     *                 @OA\Property(property="id", type="integer", example=1),
+     *                 @OA\Property(property="name", type="string", example="John Doe"),
+     *                 @OA\Property(property="email", type="string", example="user@example.com"),
+     *                 @OA\Property(property="is_plan_purchase", type="boolean", example=false)
+     *             ),
+     *             @OA\Property(property="token", type="string", example="eyJ0eXAiOiJKV1QiLCJhbGc...")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation error or invalid OTP",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="Invalid OTP code")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Registration successful.","data":{"user":{"id":1,"name":"User"},"token":"auth_token"}}'])]
-    #[QueryParameter(name: 'name', type: 'string', required: true), QueryParameter(name: 'email', type: 'string', required: false), QueryParameter(name: 'phone_number', type: 'string', required: true), QueryParameter(name: 'password', type: 'string', required: true), QueryParameter(name: 'otp', type: 'string', required: true), QueryParameter(name: 'device_id', type: 'string', required: true), QueryParameter(name: 'device_type', type: 'string', required: true), QueryParameter(name: 'device_token', type: 'string', required: true)]
-    public function signup(Request $request)
+    public function register(Request $request)
     {
 
         $input = $request->all();
@@ -291,11 +414,49 @@ class UserController extends ApiController
     /**
      * Authenticate user with email and password
      *
+     * @OA\Post(
+     *     path="/api/login",
+     *     tags={"Authentication"},
+     *     summary="User login",
+     *     description="Authenticate user with email and password",
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"email","password","device_type","device_id"},
+     *             @OA\Property(property="email", type="string", format="email", example="user@example.com"),
+     *             @OA\Property(property="password", type="string", format="password", example="password123", description="Minimum 8 characters"),
+     *             @OA\Property(property="device_type", type="string", enum={"ANDROID", "IOS"}, example="ANDROID"),
+     *             @OA\Property(property="device_id", type="string", example="device123")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Login successful",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Login successful"),
+     *             @OA\Property(property="data", type="object",
+     *                 @OA\Property(property="id", type="integer", example=1),
+     *                 @OA\Property(property="name", type="string", example="John Doe"),
+     *                 @OA\Property(property="email", type="string", example="user@example.com"),
+     *                 @OA\Property(property="is_plan_purchase", type="boolean", example=true)
+     *             ),
+     *             @OA\Property(property="token", type="string", example="eyJ0eXAiOiJKV1QiLCJhbGc...")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Authentication failed",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="Invalid email or password")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Login successful.","data":{"user":{"id":1,"name":"User"},"token":"auth_token"}}'])]
-    #[QueryParameter(name: 'email', type: 'string', required: true), QueryParameter(name: 'password', type: 'string', required: true), QueryParameter(name: 'device_id', type: 'string', required: true), QueryParameter(name: 'device_type', type: 'string', required: true)]
     public function login(Request $request)
     {
         $rules = [
@@ -351,6 +512,42 @@ class UserController extends ApiController
     /**
      * Allow guest users to access the app without registration
      *
+     * @OA\Post(
+     *     path="/api/guest_login",
+     *     tags={"Authentication"},
+     *     summary="Guest login",
+     *     description="Allow guest users to access the app without full registration (30-day access)",
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"device_unique_id"},
+     *             @OA\Property(property="device_unique_id", type="string", example="unique_device_123")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Guest login successful",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Guest login successful"),
+     *             @OA\Property(property="data", type="object",
+     *                 @OA\Property(property="id", type="integer", example=2),
+     *                 @OA\Property(property="is_guest", type="integer", example=1),
+     *                 @OA\Property(property="is_plan_purchase", type="integer", example=1)
+     *             ),
+     *             @OA\Property(property="token", type="string", example="eyJ0eXAiOiJKV1QiLCJhbGc...")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=400,
+     *         description="Guest access expired",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="Guest access expired after 30 days")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
@@ -386,6 +583,42 @@ class UserController extends ApiController
 
     /**
      * Skip guest login and mark user as skipped
+     *
+     * @OA\Post(
+     *     path="/api/skip_guest_login",
+     *     tags={"Authentication"},
+     *     summary="Skip guest login",
+     *     description="Skip guest registration and mark as skipped (will not have plan purchase)",
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"device_unique_id"},
+     *             @OA\Property(property="device_unique_id", type="string", example="unique_device_123")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Skip successful",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Guest login successful"),
+     *             @OA\Property(property="data", type="object",
+     *                 @OA\Property(property="id", type="integer", example=2),
+     *                 @OA\Property(property="is_guest", type="integer", example=1),
+     *                 @OA\Property(property="is_plan_purchase", type="integer", example=0)
+     *             ),
+     *             @OA\Property(property="token", type="string", example="eyJ0eXAiOiJKV1QiLCJhbGc...")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Guest user not found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="No guest user found")
+     *         )
+     *     )
+     * )
      *
      * @param Request $request
      * @return void
@@ -424,11 +657,41 @@ class UserController extends ApiController
     /**
      * Logout user and remove device tokens
      *
+     * @OA\Post(
+     *     path="/api/logout",
+     *     tags={"Authentication"},
+     *     summary="User logout",
+     *     description="Logout user and remove device tokens",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"device_type","device_id"},
+     *             @OA\Property(property="device_type", type="string", enum={"ANDROID", "IOS"}, example="ANDROID"),
+     *             @OA\Property(property="device_id", type="string", example="device123"),
+     *             @OA\Property(property="from_all_device", type="integer", example=0, description="0=current device, 1=all devices")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Logout successful",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Logout successful")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="message", type="string", example="Unauthenticated")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Logout successful.","data":[]}'])]
-    #[QueryParameter(name: 'device_id', type: 'string', required: true)]
     public function logout(Request $request)
     {
         $data = $request->all();
@@ -455,12 +718,47 @@ class UserController extends ApiController
     /**
      * Send OTP to user's email and phone for password reset
      *
+     * @OA\Post(
+     *     path="/api/forgot",
+     *     tags={"Authentication"},
+     *     summary="Forgot password",
+     *     description="Send OTP to user's email and phone for password reset",
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"email"},
+     *             @OA\Property(property="email", type="string", format="email", example="user@example.com")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="OTP sent successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="OTP sent successfully"),
+     *             @OA\Property(property="data", type="object",
+     *                 @OA\Property(property="id", type="integer", example=1),
+     *                 @OA\Property(property="user_id", type="integer", example=1),
+     *                 @OA\Property(property="otp_code", type="string", example="123456"),
+     *                 @OA\Property(property="phone_code", type="string", example="+1"),
+     *                 @OA\Property(property="phone_number", type="string", example="1234567890")
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="User not found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="Email not found")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"OTP sent successfully.","data":[]}'])]
-    #[QueryParameter(name: 'email', type: 'string', required: true)]
-    public function forgot(Request $request)
+    public function sendOtp(Request $request)
     {
         $messsages = array(
             'email.required' => 'The email field is required.',
@@ -515,12 +813,42 @@ class UserController extends ApiController
     /**
      * Verify OTP code sent to user's phone
      *
+     * @OA\Post(
+     *     path="/api/otp_verify",
+     *     tags={"Authentication"},
+     *     summary="Verify OTP",
+     *     description="Verify OTP code sent to user's phone",
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"phone_code","phone_number","otp_code"},
+     *             @OA\Property(property="phone_code", type="string", example="+1"),
+     *             @OA\Property(property="phone_number", type="string", example="1234567890"),
+     *             @OA\Property(property="otp_code", type="string", example="123456")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="OTP verified successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="OTP verified successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=400,
+     *         description="Invalid OTP",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="Invalid OTP code")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"OTP verified.","data":[]}'])]
-    #[QueryParameter(name: 'email', type: 'string', required: true), QueryParameter(name: 'otp', type: 'string', required: true)]
-    public function otpVerify(Request $request)
+    public function verifyOtp(Request $request)
     {
         $messsages = array(
             'email.required' => 'The email field is required.',
@@ -548,11 +876,42 @@ class UserController extends ApiController
     /**
      * Reset user password after OTP verification
      *
+     * @OA\Post(
+     *     path="/api/reset_password",
+     *     tags={"Authentication"},
+     *     summary="Reset password",
+     *     description="Reset user password after OTP verification",
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"phone_code","phone_number","otp_code","password"},
+     *             @OA\Property(property="phone_code", type="string", example="+1"),
+     *             @OA\Property(property="phone_number", type="string", example="1234567890"),
+     *             @OA\Property(property="otp_code", type="string", example="123456"),
+     *             @OA\Property(property="password", type="string", format="password", example="newpassword123", description="Minimum 8 characters")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Password reset successful",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Password changed successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=400,
+     *         description="Invalid OTP or same password",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="Invalid OTP or password cannot be same as previous")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Password reset successful.","data":[]}'])]
-    #[QueryParameter(name: 'email', type: 'string', required: false), QueryParameter(name: 'phone_number', type: 'string', required: false), QueryParameter(name: 'password', type: 'string', required: true), QueryParameter(name: 'password_confirmation', type: 'string', required: true)]
     public function resetPassword(Request $request)
     {
         $messsages = array(
@@ -600,10 +959,50 @@ class UserController extends ApiController
     /**
      * Get user profile information
      *
+     * @OA\Get(
+     *     path="/api/get_profile",
+     *     tags={"Users"},
+     *     summary="Get user profile",
+     *     description="Get authenticated user profile information",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(
+     *         name="device_unique_id",
+     *         in="query",
+     *         description="Device unique identifier for guest check",
+     *         required=false,
+     *         @OA\Schema(type="string")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Profile retrieved successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Profile retrieved successfully"),
+     *             @OA\Property(property="data", type="object",
+     *                 @OA\Property(property="id", type="integer", example=1),
+     *                 @OA\Property(property="name", type="string", example="John Doe"),
+     *                 @OA\Property(property="email", type="string", example="user@example.com"),
+     *                 @OA\Property(property="phone_code", type="string", example="+1"),
+     *                 @OA\Property(property="phone_number", type="string", example="1234567890"),
+     *                 @OA\Property(property="profile_picture", type="string", example="https://cdn.example.com/users/profile.jpg"),
+     *                 @OA\Property(property="gender", type="string", example="male"),
+     *                 @OA\Property(property="is_plan_purchase", type="boolean", example=true),
+     *                 @OA\Property(property="is_guest", type="integer", example=0)
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="message", type="string", example="Unauthenticated")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Profile fetched.","data":{"user":{"id":1,"name":"User","email":"user@example.com"}}}'])]
     public function getProfile(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -629,10 +1028,33 @@ class UserController extends ApiController
     /**
      * Send email verification link to user
      *
+     * @OA\Post(
+     *     path="/api/send-verification-link",
+     *     tags={"Users"},
+     *     summary="Send verification link",
+     *     description="Send email verification link to authenticated user",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Response(
+     *         response=200,
+     *         description="Verification link sent successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Verification link sent successfully"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthenticated",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="message", type="string", example="Unauthenticated")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Verification link sent.","data":{}}'])]
     public function sendVerificationLink(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -655,11 +1077,64 @@ class UserController extends ApiController
     /**
      * Update user profile information including name, phone, and picture
      *
+     * @OA\Post(
+     *     path="/api/update_profile",
+     *     tags={"Users"},
+     *     summary="Update profile",
+     *     description="Update user profile information including name, phone, email, gender, and profile picture",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\MediaType(
+     *             mediaType="multipart/form-data",
+     *             @OA\Schema(
+     *                 required={"name","phone_code","phone_number","gender"},
+     *                 @OA\Property(property="name", type="string", example="John Doe"),
+     *                 @OA\Property(property="email", type="string", format="email", example="user@example.com"),
+     *                 @OA\Property(property="phone_code", type="string", example="+1"),
+     *                 @OA\Property(property="phone_number", type="string", example="1234567890"),
+     *                 @OA\Property(property="gender", type="string", enum={"male", "female"}, example="male"),
+     *                 @OA\Property(property="profile_picture", type="string", format="binary", description="Profile image file (jpeg,png,jpg,gif,svg)")
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Profile updated successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Profile updated successfully"),
+     *             @OA\Property(property="data", type="object",
+     *                 @OA\Property(property="id", type="integer", example=1),
+     *                 @OA\Property(property="name", type="string", example="John Doe"),
+     *                 @OA\Property(property="email", type="string", example="user@example.com"),
+     *                 @OA\Property(property="phone_code", type="string", example="+1"),
+     *                 @OA\Property(property="phone_number", type="string", example="1234567890"),
+     *                 @OA\Property(property="profile_picture", type="string", example="users/profile.jpg"),
+     *                 @OA\Property(property="is_plan_purchase", type="boolean", example=true)
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="message", type="string", example="Unauthenticated")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation error",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="Phone number already taken")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Profile updated.","data":{"user":{"id":1,"name":"Updated"}}}'])]
-    #[QueryParameter(name: 'name', type: 'string', required: false), QueryParameter(name: 'email', type: 'string', required: false), QueryParameter(name: 'profile_picture', type: 'file', required: false), QueryParameter(name: 'bio', type: 'string', required: false), QueryParameter(name: 'phone_number', type: 'string', required: false)]
     public function updateProfile(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -710,12 +1185,34 @@ class UserController extends ApiController
     /**
      * Remove user profile picture
      *
+     * @OA\Post(
+     *     path="/api/remove_profile",
+     *     tags={"Users"},
+     *     summary="Remove profile picture",
+     *     description="Remove the authenticated user's profile picture",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"status"},
+     *             @OA\Property(property="status", type="integer", example=1, description="1 to remove")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Profile picture removed successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Profile picture removed successfully"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Profile picture removed.","data":{"user":{"id":1}}}'])]
-    #[QueryParameter(name: 'status', type: 'int', required: true, description: '1=remove')]
-    public function removeProfile(Request $request)
+    public function removeProfilePicture(Request $request)
     {
         $validator = Validator::make($request->all(), [
             'status' => 'required',
@@ -746,9 +1243,7 @@ class UserController extends ApiController
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Permissions updated.","data":[]}'])]
-    #[QueryParameter(name: 'is_chat_notification', type: 'int', required: false), QueryParameter(name: 'is_group_notification', type: 'int', required: false), QueryParameter(name: 'is_other_notification', type: 'int', required: false)]
-    public function notificationPermissions(Request $request)
+    public function updateNotificationPermissions(Request $request)
     {
         $validator = Validator::make($request->all(), [
             'status' => 'required',
@@ -776,10 +1271,53 @@ class UserController extends ApiController
     /**
      * Get home screen data including banners, duas, anasheed, and streams
      *
+     * @OA\Post(
+     *     path="/api/home-data",
+     *     tags={"Users"},
+     *     summary="Get home data",
+     *     description="Get user home screen data including banners, duas, anasheed, chapters, athkar, reciters, reels, streams, and app version checks",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         @OA\JsonContent(
+     *             @OA\Property(property="iOSAppVersion", type="string", description="iOS app version"),
+     *             @OA\Property(property="androidAppVersion", type="string", description="Android app version"),
+     *             @OA\Property(property="device_unique_id", type="string", description="Device unique ID for guest check")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Home data retrieved successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string"),
+     *             @OA\Property(property="data", type="object",
+     *                 @OA\Property(property="forceUpdate", type="boolean"),
+     *                 @OA\Property(property="banners", type="array", @OA\Items(type="object")),
+     *                 @OA\Property(property="dua", type="array", @OA\Items(type="object")),
+     *                 @OA\Property(property="anasheed", type="array", @OA\Items(type="object")),
+     *                 @OA\Property(property="chapters", type="array", @OA\Items(type="object")),
+     *                 @OA\Property(property="athkar", type="array", @OA\Items(type="object")),
+     *                 @OA\Property(property="reciters", type="array", @OA\Items(type="object")),
+     *                 @OA\Property(property="reels", type="array", @OA\Items(type="object")),
+     *                 @OA\Property(property="streams", type="array", @OA\Items(type="object")),
+     *                 @OA\Property(property="admin_radio_url", type="string", nullable=true),
+     *                 @OA\Property(property="is_plan_purchase", type="boolean"),
+     *                 @OA\Property(property="guest_expire", type="string", example="false")
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthenticated",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="message", type="string", example="Unauthenticated")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Home data fetched.","data":{"banners":[],"dua":[],"anasheed":[],"streams":[]}}'])]
     public function userHomeData(Request $request)
     {
         $user_id = Auth::id();
@@ -894,6 +1432,28 @@ class UserController extends ApiController
         return $this->successResponse($data, __('api_common.user.home_data'));
     }
 
+    /**
+     * Get list of all radio channels
+     *
+     * @OA\Get(
+     *     path="/api/radio-channels",
+     *     tags={"Radio"},
+     *     summary="Get radio channels",
+     *     description="Get list of all radio channels",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Response(
+     *         response=200,
+     *         description="Radio channels retrieved successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string"),
+     *             @OA\Property(property="data", type="array", @OA\Items(type="object"))
+     *         )
+     *     )
+     * )
+     *
+     * @return \Illuminate\Http\JsonResponse
+     */
     public function radioChannels()
     {
         $channels = Channel::orderBy('id', 'desc')->get();
@@ -903,12 +1463,41 @@ class UserController extends ApiController
     /**
      * Update user profile visibility permissions
      *
+     * @OA\Post(
+     *     path="/api/profile_seen_permissions",
+     *     tags={"Users"},
+     *     summary="Update profile visibility",
+     *     description="Update profile visibility permissions",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"status"},
+     *             @OA\Property(property="status", type="integer", description="Visibility status (0=hidden, 1=visible)")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Profile visibility updated successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthenticated",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="message", type="string", example="Unauthenticated")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Permission updated.","data":{}}'])]
-    #[QueryParameter(name: 'status', type: 'int', required: true, description: '1=visible, 0=hidden')]
-    public function profileSeenPermissions(Request $request)
+
+    public function updateProfileVisibility(Request $request)
     {
         $validator = Validator::make($request->all(), [
             'status' => 'required',
@@ -935,12 +1524,40 @@ class UserController extends ApiController
     /**
      * Set user's default language preference
      *
+     * @OA\Post(
+     *     path="/api/update-lang",
+     *     tags={"Users"},
+     *     summary="Update user language",
+     *     description="Set the default language for the authenticated user",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"lang"},
+     *             @OA\Property(property="lang", type="string", description="Language code (en, ar, etc.)")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Language updated successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthenticated",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="message", type="string", example="Unauthenticated")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Language updated.","data":[]}'])]
-    #[QueryParameter(name: 'default_lang', type: 'string', required: true, description: 'ar, en, fr, ur, etc')]
-    public function defaultLangSet(Request $request)
+    public function setDefaultLanguage(Request $request)
     {
         $validator = Validator::make($request->all(), [
             'lang' => 'required'
@@ -962,11 +1579,53 @@ class UserController extends ApiController
     /**
      * Change user's password with old password verification
      *
+     * @OA\Post(
+     *     path="/api/change_password",
+     *     tags={"Users"},
+     *     summary="Change password",
+     *     description="Change user's password with old password verification",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"old_password","new_password"},
+     *             @OA\Property(property="old_password", type="string", format="password", example="oldpassword123"),
+     *             @OA\Property(property="new_password", type="string", format="password", example="newpassword123", description="Minimum 8 characters")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Password changed successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Password changed successfully"),
+     *             @OA\Property(property="data", type="object",
+     *                 @OA\Property(property="id", type="integer", example=1),
+     *                 @OA\Property(property="name", type="string", example="John Doe"),
+     *                 @OA\Property(property="email", type="string", example="user@example.com")
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=400,
+     *         description="Old password incorrect",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="Old password is incorrect")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="message", type="string", example="Unauthenticated")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Password changed.","data":[]}'])]
-    #[QueryParameter(name: 'old_password', type: 'string', required: true), QueryParameter(name: 'password', type: 'string', required: true), QueryParameter(name: 'password_confirmation', type: 'string', required: true)]
     public function changePassword(Request $request)
     {
         $messsages = array(
@@ -1012,7 +1671,7 @@ class UserController extends ApiController
     /**
      * Get password broker for reset operations
      *
-     * @return void
+     * @return \Illuminate\Contracts\Auth\PasswordBroker
      */
     public function broker()
     {
@@ -1022,9 +1681,39 @@ class UserController extends ApiController
     /**
      * Get list of all active countries
      *
+     * @OA\Post(
+     *     path="/api/country",
+     *     tags={"Users"},
+     *     summary="Get countries",
+     *     description="Get list of all active countries",
+     *     @OA\Response(
+     *         response=200,
+     *         description="Countries retrieved successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Countries retrieved successfully"),
+     *             @OA\Property(property="data", type="array",
+     *                 @OA\Items(
+     *                     @OA\Property(property="id", type="integer", example=1),
+     *                     @OA\Property(property="name", type="string", example="United States"),
+     *                     @OA\Property(property="phonecode", type="string", example="+1"),
+     *                     @OA\Property(property="sortname", type="string", example="US")
+     *                 )
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="No countries found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="No countries found")
+     *         )
+     *     )
+     * )
+     *
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Countries fetched.","data":[{"id":1,"name":"Country"}]}'])]
     public function getCountry()
     {
         try {
@@ -1049,11 +1738,46 @@ class UserController extends ApiController
     /**
      * Get regions by country code
      *
+     * @OA\Post(
+     *     path="/api/region",
+     *     tags={"Users"},
+     *     summary="Get regions",
+     *     description="Get list of regions by country phone code",
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"country_code"},
+     *             @OA\Property(property="country_code", type="string", example="+1", description="Country phone code")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Regions retrieved successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Regions retrieved successfully"),
+     *             @OA\Property(property="data", type="array",
+     *                 @OA\Items(
+     *                     @OA\Property(property="id", type="integer", example=1),
+     *                     @OA\Property(property="name", type="string", example="California"),
+     *                     @OA\Property(property="country_id", type="integer", example=1)
+     *                 )
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="No regions found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="No regions found")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Regions fetched.","data":[{"id":1,"name":"Region"}]}'])]
-    #[QueryParameter(name: 'country_id', type: 'int', required: true)]
     public function getRegion(Request $request)
     {
         $input = $request->all();
@@ -1087,11 +1811,46 @@ class UserController extends ApiController
     /**
      * Get cities by region ID
      *
+     * @OA\Post(
+     *     path="/api/city",
+     *     tags={"Users"},
+     *     summary="Get cities",
+     *     description="Get list of cities by region ID",
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"region_id"},
+     *             @OA\Property(property="region_id", type="integer", example=1)
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Cities retrieved successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Cities retrieved successfully"),
+     *             @OA\Property(property="data", type="array",
+     *                 @OA\Items(
+     *                     @OA\Property(property="id", type="integer", example=1),
+     *                     @OA\Property(property="name", type="string", example="Los Angeles"),
+     *                     @OA\Property(property="region_id", type="integer", example=1)
+     *                 )
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="No cities found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="No cities found")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Cities fetched.","data":[{"id":1,"name":"City"}]}'])]
-    #[QueryParameter(name: 'region_id', type: 'int', required: true)]
     public function getCity(Request $request)
     {
         $input = $request->all();
@@ -1124,11 +1883,48 @@ class UserController extends ApiController
     /**
      * Resend OTP to user's phone and email
      *
+     * @OA\Post(
+     *     path="/api/resend_otp",
+     *     tags={"Authentication"},
+     *     summary="Resend OTP",
+     *     description="Resend OTP code to user's phone and email",
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"phone_code","phone_number"},
+     *             @OA\Property(property="phone_code", type="string", example="+1"),
+     *             @OA\Property(property="phone_number", type="string", example="1234567890"),
+     *             @OA\Property(property="email", type="string", format="email", example="user@example.com"),
+     *             @OA\Property(property="username", type="string", example="johndoe")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="OTP resent successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="OTP resent successfully"),
+     *             @OA\Property(property="data", type="object",
+     *                 @OA\Property(property="id", type="integer", example=1),
+     *                 @OA\Property(property="phone_code", type="string", example="+1"),
+     *                 @OA\Property(property="phone_number", type="string", example="1234567890"),
+     *                 @OA\Property(property="otp_code", type="string", example="123456")
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation error",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="Validation failed")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"OTP resent.","data":[]}'])]
-    #[QueryParameter(name: 'phone_number', type: 'string', required: true), QueryParameter(name: 'country_code', type: 'string', required: true)]
     public function resendOtp(Request $request)
     {
         // $message = [
@@ -1173,12 +1969,45 @@ class UserController extends ApiController
     /**
      * Upload chat media (image, audio, video)
      *
+     * @OA\Post(
+     *     path="/api/add-chat-media",
+     *     tags={"Users"},
+     *     summary="Upload chat media",
+     *     description="Upload image, audio, or video for chat",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\MediaType(
+     *             mediaType="multipart/form-data",
+     *             @OA\Schema(
+     *                 @OA\Property(property="chat_media", type="string", format="binary", description="Media file (image/audio/video)")
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Media uploaded successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string"),
+     *             @OA\Property(property="data", type="object",
+     *                 @OA\Property(property="media_url", type="string")
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthenticated",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="message", type="string", example="Unauthenticated")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Media uploaded.","data":{"url":"media_url"}}'])]
-    #[QueryParameter(name: 'file', type: 'file', required: true), QueryParameter(name: 'type', type: 'string', required: true, description: 'image, audio, video')]
-    public function addChatMedia(Request $request)
+    public function uploadChatMedia(Request $request)
     {
         $input = $request->all();
         $thumbfilePath = '';
@@ -1228,11 +2057,6 @@ class UserController extends ApiController
                     $chat->file = $imagePath;
                     $chat->thumb = $thumbfilePath;
                     $chat->save();
-
-                    $this->data['file'] = $imagePath;
-                    $this->data['thumb'] = $thumbfilePath;
-                    $this->status = "true";
-                    $this->message = trans('api_common.chat.media_upload_success');
                 }
             } catch (\Exception $ex) {
                 $this->status = "false";
@@ -1295,12 +2119,32 @@ class UserController extends ApiController
      * Remove single or all user notifications
      * @deprecated This method has been moved to Modules\Notification\Http\Controllers\Api\NotificationController
      *
+     * @OA\Post(
+     *     path="/api/delete-notification",
+     *     tags={"Notifications"},
+     *     summary="Delete notifications (Deprecated)",
+     *     description="Delete single or all user notifications - deprecated, moved to NotificationController",
+     *     deprecated=true,
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         @OA\JsonContent(
+     *             @OA\Property(property="notification_id", type="integer", description="Notification ID (optional, omit to delete all)")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Notification deleted",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Notification removed.","data":[]}'])]
-    #[QueryParameter(name: 'notification_id', type: 'int', required: false, description: 'Omit to delete all')]
-    public function removeNotification(Request $request)
+    public function deleteNotification(Request $request)
     {
         $input = $request->all();
         $user_id = Auth::user()->id;
@@ -1326,12 +2170,31 @@ class UserController extends ApiController
      * Send push notification for chat messages
      * @deprecated This method has been moved to Modules\Notification\Http\Controllers\Api\NotificationController
      *
+     * @OA\Post(
+     *     path="/api/send-chat-notification",
+     *     tags={"Notifications"},
+     *     summary="Send chat notification (Deprecated)",
+     *     description="Send push notification for chat messages - deprecated, moved to NotificationController",
+     *     deprecated=true,
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"user_id","other_user_id"},
+     *             @OA\Property(property="user_id", type="integer", description="Sender user ID"),
+     *             @OA\Property(property="other_user_id", type="integer", description="Receiver user ID")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Notification sent"
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Notification sent.","data":[]}'])]
-    #[QueryParameter(name: 'other_user_id', type: 'int', required: true), QueryParameter(name: 'message', type: 'string', required: true)]
-    public function chatNotification(Request $request)
+    public function sendChatNotification(Request $request)
     {
         $other_user_id = $request->other_user_id;
         $msg_permission = User::select('message_permission')->find($other_user_id);
@@ -1350,10 +2213,22 @@ class UserController extends ApiController
 
     /**
      * Test function to send push notification message
+     * @internal For testing purposes only
+     *
+     * @OA\Get(
+     *     path="/api/send-test-message",
+     *     tags={"Testing"},
+     *     summary="Send test notification",
+     *     description="Test function to send push notification - for development/testing only",
+     *     deprecated=true,
+     *     @OA\Response(
+     *         response=200,
+     *         description="Test notification sent"
+     *     )
+     * )
      *
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Test message sent.","data":[]}'])]
     public function sendMessage()
     {
         $message = [
@@ -1371,12 +2246,30 @@ class UserController extends ApiController
     /**
      * Get user profile image by user ID
      *
+     * @OA\Get(
+     *     path="/api/user-image",
+     *     tags={"Users"},
+     *     summary="Get user profile image",
+     *     description="Retrieve user's profile image by user ID",
+     *     @OA\Parameter(
+     *         name="user_id",
+     *         in="query",
+     *         required=true,
+     *         @OA\Schema(type="integer", example=1)
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Image returned",
+     *         @OA\MediaType(
+     *             mediaType="image/jpeg"
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Image fetched.","data":{"image":"url"}}'])]
-    #[QueryParameter(name: 'user_id', type: 'int', required: true)]
-    public function getImage(Request $request)
+    public function getUserProfileImage(Request $request)
     {
         $input = $request->all();
         $user_id = $input['user_id'];
@@ -1420,11 +2313,40 @@ class UserController extends ApiController
     /**
      * Sync user contacts and find registered users
      *
+     * @OA\Post(
+     *     path="/api/sync-contacts",
+     *     tags={"Users"},
+     *     summary="Sync contacts",
+     *     description="Sync phone contacts and find registered users",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"contacts"},
+     *             @OA\Property(property="contacts", type="string", description="Comma-separated phone numbers")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Contacts synced successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string"),
+     *             @OA\Property(property="data", type="array", @OA\Items(type="object"))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthenticated",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="message", type="string", example="Unauthenticated")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Contacts synced.","data":{"registered_users":[],"unregistered_users":[]}}'])]
-    #[QueryParameter(name: 'contacts', type: 'array', required: true, description: 'Array of contact numbers to sync')]
     public function syncContacts(Request $request)
     {
         $input = $request->all();
@@ -1438,7 +2360,7 @@ class UserController extends ApiController
                 $contacts = explode(",", $input['contacts']);
                 $contacts = array_diff($contacts, [$user_no]);
                 //get blocked users
-                $users = \App\Models\UserBlock::blockedFriends($user_id);
+                $users = UserBlock::blockedFriends($user_id);
                 $members = User::selectRaw('users.*');
                 if (isset($input['group_id']) && $input['group_id'] > 0) {
                     $members = $members->selectRaw('(select COUNT(gm.id) from group_members gm where gm.user_id = users.id and group_id =' . $input['group_id'] . ') as is_member');
@@ -1473,12 +2395,54 @@ class UserController extends ApiController
     /**
      * Send friend request to another user
      *
+     * @OA\Post(
+     *     path="/api/add-friend",
+     *     tags={"Users"},
+     *     summary="Add friend",
+     *     description="Send a friend request to another user",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"user_id"},
+     *             @OA\Property(property="user_id", type="integer", example=5, description="ID of user to send friend request")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Friend request sent successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Friend request sent successfully"),
+     *             @OA\Property(property="data", type="object",
+     *                 @OA\Property(property="id", type="integer", example=5),
+     *                 @OA\Property(property="name", type="string", example="Friend Name"),
+     *                 @OA\Property(property="profile_picture", type="string", example="users/profile.jpg"),
+     *                 @OA\Property(property="is_friend", type="integer", example=2, description="0=not friend, 1=friends, 2=request sent, 3=request received")
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=400,
+     *         description="Request already sent or user blocked",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="Friend request already sent")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="message", type="string", example="Unauthenticated")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Friend request sent.","data":[]}'])]
-    #[QueryParameter(name: 'user_id', type: 'int', required: true, description: 'ID of user to send friend request to')]
-    public function addFriend(Request $request)
+    public function sendFriendRequest(Request $request)
     {
         $input = $request->all();
         $validator = Validator::make($input, [
@@ -1489,7 +2453,7 @@ class UserController extends ApiController
             $user_name  = Auth::user()->name;
             $friend_id = $input['user_id'];
             try {
-                $is_blocked = \App\Models\UserBlock::getIsBlocked($user_id, $friend_id);
+                $is_blocked = UserBlock::getIsBlocked($user_id, $friend_id);
                 if (empty($is_blocked)) {
                     $is_requested = \App\Models\Friend::where(function ($result) use ($user_id, $friend_id) {
                         $result->where('user_id', $user_id)
@@ -1537,12 +2501,41 @@ class UserController extends ApiController
     /**
      * Mark or unmark a user as favorite
      *
+     * @OA\Post(
+     *     path="/api/make-favorite",
+     *     tags={"Users"},
+     *     summary="Mark user as favorite",
+     *     description="Mark or unmark a user as favorite",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"user_id","status"},
+     *             @OA\Property(property="user_id", type="integer", description="User ID to mark as favorite"),
+     *             @OA\Property(property="status", type="integer", description="1 to mark, 0 to unmark")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Favorite status updated",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthenticated",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="message", type="string", example="Unauthenticated")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Favorite updated.","data":[]}'])]
-    #[QueryParameter(name: 'user_id', type: 'int', required: true, description: 'ID of user to mark as favorite'), QueryParameter(name: 'status', type: 'int', required: true, description: '1 to add, 0 to remove')]
-    public function makeFavorite(Request $request)
+    public function markFavorite(Request $request)
     {
         $input = $request->all();
         $validator = Validator::make($input, [
@@ -1581,12 +2574,55 @@ class UserController extends ApiController
     /**
      * Accept, decline, unfriend, or cancel friend request
      *
+     * @OA\Post(
+     *     path="/api/friend-request-accept-decline",
+     *     tags={"Users"},
+     *     summary="Accept/decline friend request",
+     *     description="Accept, decline, unfriend, or cancel friend request",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"user_id","status"},
+     *             @OA\Property(property="user_id", type="integer", example=5, description="ID of user"),
+     *             @OA\Property(property="status", type="integer", enum={1, 2, 3, 4}, example=1, description="1=accept, 2=decline, 3=unfriend, 4=cancel")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Action completed successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Friend request accepted"),
+     *             @OA\Property(property="data", type="object",
+     *                 @OA\Property(property="id", type="integer", example=5),
+     *                 @OA\Property(property="name", type="string", example="Friend Name"),
+     *                 @OA\Property(property="profile_picture", type="string", example="users/profile.jpg"),
+     *                 @OA\Property(property="is_friend", type="integer", example=1, description="0=not friend, 1=friends, 2=request sent, 3=request received")
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=400,
+     *         description="User blocked or request not found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="Friend request not found")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="message", type="string", example="Unauthenticated")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Request processed.","data":[]}'])]
-    #[QueryParameter(name: 'user_id', type: 'int', required: true, description: 'ID of user for friend request'), QueryParameter(name: 'status', type: 'int', required: true, description: '1=accept, 2=decline, 3=unfriend, 4=cancel')]
-    public function friendRequestAcceptDecline(Request $request)
+    public function respondFriendRequest(Request $request)
     {
         $input = $request->all();
         $validator = Validator::make($input, [
@@ -1607,7 +2643,7 @@ class UserController extends ApiController
                     })
                     ->first();
                 if (!empty($is_requested)) {
-                    $is_blocked = \App\Models\UserBlock::getIsBlocked($user_id, $friend_id);
+                    $is_blocked = UserBlock::getIsBlocked($user_id, $friend_id);
                     if (empty($is_blocked)) {
                         if ($input['status'] == 1) {
                             $is_requested->status = 1;
@@ -1657,12 +2693,41 @@ class UserController extends ApiController
     /**
      * Block or unblock another user
      *
+     * @OA\Post(
+     *     path="/api/user_block",
+     *     tags={"Users"},
+     *     summary="Block/unblock user",
+     *     description="Block or unblock another user",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"user_id","status"},
+     *             @OA\Property(property="user_id", type="integer", example=5, description="ID of user to block/unblock"),
+     *             @OA\Property(property="status", type="integer", enum={0, 1}, example=1, description="1=block, 0=unblock")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="User blocked/unblocked successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="User blocked successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="message", type="string", example="Unauthenticated")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"User blocked successfully.","data":[]}'])]
-    #[QueryParameter(name: 'user_id', type: 'int', required: true, description: 'ID of user to block/unblock'), QueryParameter(name: 'status', type: 'int', required: true, description: '1 to block, 0 to unblock')]
-    public function userBlock(Request $request)
+    public function blockUser(Request $request)
     {
         $input = $request->all();
         $user_id = Auth::user()->id;
@@ -1676,7 +2741,7 @@ class UserController extends ApiController
                     $other_id = $request->user_id;
                     $status = $request->status;
                     if ($status == 1) {
-                        $block = \App\Models\UserBlock::firstOrNew(['user_id' => $user_id, 'other_id' => $other_id]);
+                        $block = UserBlock::firstOrNew(['user_id' => $user_id, 'other_id' => $other_id]);
                         $block->user_id = $user_id;
                         $block->other_id = $other_id;
                         $block->save();
@@ -1684,7 +2749,7 @@ class UserController extends ApiController
                         $this->message = trans('api_common.user.user_block_success');
                         $this->data = [];
                     } else {
-                        $check = \App\Models\UserBlock::where(['user_id' => $user_id, 'other_id' => $other_id])->delete();
+                        $check = UserBlock::where(['user_id' => $user_id, 'other_id' => $other_id])->delete();
                         $this->status = "true";
                         $this->message = trans('api_common.user.user_unblock_success');
                         $this->data = [];
@@ -1702,10 +2767,49 @@ class UserController extends ApiController
     /**
      * Get list of users blocked by the authenticated user
      *
+     * @OA\Post(
+     *     path="/api/blocked-users",
+     *     tags={"Users"},
+     *     summary="Get blocked users",
+     *     description="Get paginated list of users blocked by the authenticated user",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=false,
+     *         @OA\JsonContent(
+     *             @OA\Property(property="page", type="integer", example=1, description="Page number for pagination")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Blocked users retrieved successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Blocked users retrieved successfully"),
+     *             @OA\Property(property="data", type="object",
+     *                 @OA\Property(property="data", type="array",
+     *                     @OA\Items(
+     *                         @OA\Property(property="id", type="integer", example=5),
+     *                         @OA\Property(property="name", type="string", example="Blocked User"),
+     *                         @OA\Property(property="profile_picture", type="string", example="users/profile.jpg")
+     *                     )
+     *                 ),
+     *                 @OA\Property(property="current_page", type="integer", example=1),
+     *                 @OA\Property(property="per_page", type="integer", example=10)
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="message", type="string", example="Unauthenticated")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Success.","data":{"current_page":1,"data":[{"id":1,"name":"User Name","profile_picture":"url"}]}}'])]
     public function blockedUsers(Request $request)
     {
         $input = $request->all();
@@ -1731,10 +2835,53 @@ class UserController extends ApiController
     /**
      * Get list of user's friends with last message
      *
+     * @OA\Post(
+     *     path="/api/my-friends",
+     *     tags={"Users"},
+     *     summary="Get friends list",
+     *     description="Get paginated list of user's friends with last message information",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=false,
+     *         @OA\JsonContent(
+     *             @OA\Property(property="page", type="integer", example=1, description="Page number, use -1 for all friends")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Friends retrieved successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Friends retrieved successfully"),
+     *             @OA\Property(property="data", type="object",
+     *                 @OA\Property(property="data", type="array",
+     *                     @OA\Items(
+     *                         @OA\Property(property="id", type="integer", example=5),
+     *                         @OA\Property(property="name", type="string", example="Friend Name"),
+     *                         @OA\Property(property="profile_picture", type="string", example="users/profile.jpg"),
+     *                         @OA\Property(property="last_message", type="object",
+     *                             @OA\Property(property="message", type="string", example="Hello"),
+     *                             @OA\Property(property="created_at", type="string", example="2026-01-20 10:00:00")
+     *                         )
+     *                     )
+     *                 ),
+     *                 @OA\Property(property="current_page", type="integer", example=1),
+     *                 @OA\Property(property="per_page", type="integer", example=10)
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="message", type="string", example="Unauthenticated")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Friends retrieved.","data":{"current_page":1,"data":[{"id":1,"name":"Friend Name","profile_picture":"url","last_message":"text"}]}}'])]
     public function myFriends(Request $request)
     {
         $input = $request->all();
@@ -1770,11 +2917,41 @@ class UserController extends ApiController
     /**
      * Update user's phone number after OTP verification
      *
+     * @OA\Post(
+     *     path="/api/update_phone_number",
+     *     tags={"Users"},
+     *     summary="Update phone number",
+     *     description="Update user's phone number after OTP verification",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"phone_code","phone_number","otp_code"},
+     *             @OA\Property(property="phone_code", type="string", description="Phone country code"),
+     *             @OA\Property(property="phone_number", type="string", description="New phone number"),
+     *             @OA\Property(property="otp_code", type="string", description="OTP verification code")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Phone number updated successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthenticated",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="message", type="string", example="Unauthenticated")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Phone number updated.","data":[]}'])]
-    #[QueryParameter(name: 'phone_number', type: 'string', required: true), QueryParameter(name: 'country_code', type: 'string', required: true)]
     public function updatePhoneNumber(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -1807,12 +2984,35 @@ class UserController extends ApiController
     /**
      * Check phone number availability and send OTP
      *
+     * @OA\Post(
+     *     path="/api/check_phone_number",
+     *     tags={"Users"},
+     *     summary="Check phone and send OTP",
+     *     description="Verify phone number availability and send OTP for phone number change",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"phone_code","phone_number"},
+     *             @OA\Property(property="phone_code", type="string", example="+1"),
+     *             @OA\Property(property="phone_number", type="string", example="1234567890")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="OTP sent successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="OTP sent"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"OTP sent to phone number.","data":{"otp_id":1,"phone_code":"+1","phone_number":"1234567890"}}'])]
-    #[QueryParameter(name: 'phone_code', type: 'string', required: true), QueryParameter(name: 'phone_number', type: 'string', required: true, description: 'Must be unique')]
-    public function checkPhoneNumber(Request $request)
+    public function sendOtpForPhoneChange(Request $request)
     {
         $validator = Validator::make($request->all(), [
             'phone_code' => 'required',
@@ -1854,7 +3054,7 @@ class UserController extends ApiController
         if ($this->validate($validator)) {
             try {
                 if ($this->validate($validator)) {
-                        $user = \App\Models\User::find($user_id);
+                        $user = User::find($user_id);
                         $user->station_id = $input['station_id'];
                         $user->save();
 
@@ -1875,11 +3075,32 @@ class UserController extends ApiController
     /**
      * Delete user account and remove all associated data
      *
+     * @OA\Post(
+     *     path="/api/delete_account",
+     *     tags={"Users"},
+     *     summary="Delete account",
+     *     description="Delete user account and remove all associated data (soft delete)",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Response(
+     *         response=200,
+     *         description="Account deleted successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Account deleted successfully")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthorized",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="message", type="string", example="Unauthenticated")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Account deleted successfully.","data":[]}'])]
-    #[QueryParameter(name: 'reason', type: 'string', required: false, description: 'Optional reason for account deletion')]
     public function deleteAccount(Request $request)
     {
         $user_data = User::where('id', Auth::user()->id)->first();

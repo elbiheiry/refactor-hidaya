@@ -111,10 +111,10 @@ class CityController extends Controller
             $data->name = $input['name'];
             $data->status = 1;
             $data->save();
-            $request->session()->flash('alert-success', trans("admin_lang.record_add_success"));
+            session()->flash('alert-success', trans("admin_lang.record_add_success"));
             return redirectRoute($this->pageUrl . '.index');
         } catch (ModelNotFoundException $e) {
-            $request->session()->flash('alert-danger', trans("admin_lang.something_went_wrong"));
+            session()->flash('alert-danger', trans("admin_lang.something_went_wrong"));
             return redirect()->back();
         }
     }
@@ -152,10 +152,10 @@ class CityController extends Controller
             $data->region_id = $input['region_id'];
             $data->name = $input['name'];
             $data->save();
-            $request->session()->flash('alert-success', trans("admin_lang.record_update_success"));
+            session()->flash('alert-success', trans("admin_lang.record_update_success"));
             return redirectRoute($this->pageUrl . '.index');
         } catch (ModelNotFoundException $e) {
-            $request->session()->flash('alert-danger', trans("admin_lang.something_went_wrong"));
+            session()->flash('alert-danger', trans("admin_lang.something_went_wrong"));
             return redirect()->back();
         }
     }

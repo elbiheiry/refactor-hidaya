@@ -2,13 +2,100 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
+use Modules\User\Entities\User;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Foundation\Bus\DispatchesJobs;
 use Illuminate\Foundation\Validation\ValidatesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Controller as BaseController;
 
+/**
+ * @OA\Info(
+ *      version="1.0.0",
+ *      title="Hidaya API Documentation",
+ *      description="Islamic content management platform API",
+ *      @OA\Contact(
+ *          email="support@hidaya.com"
+ *      ),
+ *      @OA\License(
+ *          name="Proprietary",
+ *          url="https://hidaya.com/license"
+ *      )
+ * )
+ *
+ * @OA\Server(
+ *      url="/",
+ *      description="API Server"
+ * )
+ *
+ * @OA\SecurityScheme(
+ *      securityScheme="bearerAuth",
+ *      type="http",
+ *      scheme="bearer",
+ *      bearerFormat="JWT",
+ *      description="Enter your bearer token in the format: Bearer {token}"
+ * )
+ *
+ * @OA\Tag(
+ *      name="Authentication",
+ *      description="User authentication endpoints"
+ * )
+ *
+ * @OA\Tag(
+ *      name="Users",
+ *      description="User management endpoints"
+ * )
+ *
+ * @OA\Tag(
+ *      name="Quran",
+ *      description="Quran chapters and verses"
+ * )
+ *
+ * @OA\Tag(
+ *      name="Music",
+ *      description="Islamic music and nasheed management"
+ * )
+ *
+ * @OA\Tag(
+ *      name="Dua",
+ *      description="Dua categories and supplications"
+ * )
+ *
+ * @OA\Tag(
+ *      name="Athkar",
+ *      description="Daily Athkar (remembrance)"
+ * )
+ *
+ * @OA\Tag(
+ *      name="Radio",
+ *      description="Islamic radio streams and playlists"
+ * )
+ *
+ * @OA\Tag(
+ *      name="Reels",
+ *      description="Short Islamic video content"
+ * )
+ *
+ * @OA\Tag(
+ *      name="Groups",
+ *      description="User groups and communities"
+ * )
+ *
+ * @OA\Tag(
+ *      name="Plans",
+ *      description="Subscription plans"
+ * )
+ *
+ * @OA\Tag(
+ *      name="Quiz",
+ *      description="Islamic knowledge quizzes"
+ * )
+ *
+ * @OA\Tag(
+ *      name="Common",
+ *      description="Common utilities and settings"
+ * )
+ */
 class ApiController extends BaseController
 {
     use AuthorizesRequests,

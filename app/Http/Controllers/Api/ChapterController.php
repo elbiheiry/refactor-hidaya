@@ -10,9 +10,8 @@ use Modules\Reciter\Entities\{Reciter, ReciterVerse, ReciterVerseFavourite, Reci
 use App\Models\{Bookmark, User, VerseAccuracy as ModelsVerseAccuracy};
 use Illuminate\Support\Facades\{App, Config, DB, Auth, Cache, Log};
 use Illuminate\Pagination\LengthAwarePaginator;
-use Dedoc\Scramble\Attributes\QueryParameter;
-use Dedoc\Scramble\Attributes\Response;
 use Modules\Reciter\Http\Resources\ReciterVerseResource as ResourcesReciterVerseResource;
+use Modules\User\Entities\User as EntitiesUser;
 
 class ChapterController extends ApiController
 {
@@ -31,11 +30,47 @@ class ChapterController extends ApiController
     /**
      * Get all chapters from database
      *
+     * @OA\Get(
+     *     path="/api/chapters",
+     *     tags={"Quran"},
+     *     summary="List Quran chapters",
+     *     description="Retrieve paginated list of Quran chapters (Surahs) with verse count. Supports filtering by for_kids, reciter_id, and quran streaming mode.",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(
+     *         name="for_kids",
+     *         in="query",
+     *         description="Filter chapters suitable for kids (0 or 1)",
+     *         required=false,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Parameter(
+     *         name="reciter_id",
+     *         in="query",
+     *         description="Filter chapters by specific reciter ID",
+     *         required=false,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Parameter(
+     *         name="is_quran_streaming",
+     *         in="query",
+     *         description="Filter for quran streaming mode",
+     *         required=false,
+     *         @OA\Schema(type="boolean")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Chapters retrieved successfully"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Chapters fetched successfully.","data":{"current_page":1,"data":[{"id":1,"title":"Al-Fatiha","image":"chapter.png","verses_count":7}],"total":114}}'])]
-    #[QueryParameter(name: 'for_kids', type: 'int', required: false, description: '1 for kids chapters, 0 for general chapters'), QueryParameter(name: 'is_quran_streaming', type: 'int', required: false), QueryParameter(name: 'reciter_id', type: 'int', required: false)]
     public function chapters(Request $request)
     {
         $input = $request->all();
@@ -80,11 +115,35 @@ class ChapterController extends ApiController
     /**
      * Get reciter chapter with verses and lyrics
      *
+     * @OA\Post(
+     *     path="/api/reciter_chapter",
+     *     tags={"Quran"},
+     *     summary="Get reciter chapters",
+     *     description="Retrieve reciter chapter with verses, lyrics, lyrics timing, favourites and bookmarks information",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"chapter_id", "reciter_id"},
+     *             @OA\Property(property="chapter_id", type="integer", description="ID of the chapter"),
+     *             @OA\Property(property="reciter_id", type="integer", description="ID of the reciter"),
+     *             @OA\Property(property="verse_id", type="integer", description="Optional verse ID for selecting specific verse")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Chapter retrieved successfully"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Chapter details fetched successfully.","data":{"id":1,"file":"chapter.mp3","chapter_id":1,"type":"audio","file_duration":"00:45:00","lyrics":"...","duration":"00:10:00","favourites":[1,2,3],"bookmarks":[1]}}'])]
-    #[QueryParameter(name: 'chapter_id', type: 'int', required: true), QueryParameter(name: 'reciter_id', type: 'int', required: true), QueryParameter(name: 'verse_id', type: 'int', required: false)]
     public function reciter_chapter(Request $request)
     {
         $input = $request->all();
@@ -176,11 +235,47 @@ class ChapterController extends ApiController
     /**
      * Get reciter chapter (optimized version with safer joins)
      *
+     * @OA\Get(
+     *     path="/api/reciter_chapter_copy",
+     *     tags={"Quran"},
+     *     summary="Copy reciter chapters",
+     *     description="Retrieve reciter chapter with optimized queries and safer joins. Includes verses, lyrics, lyrics timing, favourites and bookmarks.",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(
+     *         name="chapter_id",
+     *         in="query",
+     *         description="ID of the chapter",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Parameter(
+     *         name="reciter_id",
+     *         in="query",
+     *         description="ID of the reciter",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Parameter(
+     *         name="verse_id",
+     *         in="query",
+     *         description="Optional verse ID for selecting specific verse",
+     *         required=false,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Chapter retrieved successfully"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Chapter fetched successfully.","data":{"id":1,"file":"url","lyrics":"text","lyrics_time":[],"favourites":[],"bookmarks":[],"chapter":{"title":"Al-Fatiha"}}}'])]
-    #[QueryParameter(name: 'chapter_id', type: 'int', required: true), QueryParameter(name: 'reciter_id', type: 'int', required: true), QueryParameter(name: 'verse_id', type: 'int', required: false)]
     public function reciter_chapter_copy(Request $request)
     {
         $input = $request->all();
@@ -288,11 +383,35 @@ class ChapterController extends ApiController
     /**
      * Get verses with caching support
      *
+     * @OA\Post(
+     *     path="/api/verses",
+     *     tags={"Quran"},
+     *     summary="Get verses for a chapter",
+     *     description="Retrieve verses for a specific chapter and reciter with caching support. Supports keyword search across multiple languages.",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=false,
+     *         @OA\JsonContent(
+     *             @OA\Property(property="chapter_id", type="integer", description="ID of the chapter"),
+     *             @OA\Property(property="reciter_id", type="integer", description="ID of the reciter"),
+     *             @OA\Property(property="keyword", type="string", description="Search keyword in Arabic or other languages"),
+     *             @OA\Property(property="lang", type="string", description="Language code (ar, en, fr, ur, hi, id, ms, tr)")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Verses retrieved successfully"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Verses fetched successfully.","data":{"data":[{"id":1,"verse_id":1,"title":"In the name of Allah","file":"verse.mp3","type":"audio","chapter_id":1,"reciter_id":1}]}}'])]
-    #[QueryParameter(name: 'chapter_id', type: 'int', required: false), QueryParameter(name: 'reciter_id', type: 'int', required: false), QueryParameter(name: 'keyword', type: 'string', required: false), QueryParameter(name: 'lang', type: 'string', required: false)]
     public function verses(Request $request)
     {
         try {
@@ -346,11 +465,47 @@ class ChapterController extends ApiController
     /**
      * Get verses with resource collection (optimized version)
      *
+     * @OA\Get(
+     *     path="/api/verses-copy",
+     *     tags={"Quran"},
+     *     summary="Copy verses",
+     *     description="Retrieve verses with resource collection and optimized caching. Returns verses, reciter, and chapter information.",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(
+     *         name="chapter_id",
+     *         in="query",
+     *         description="ID of the chapter",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Parameter(
+     *         name="reciter_id",
+     *         in="query",
+     *         description="ID of the reciter",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Parameter(
+     *         name="lang",
+     *         in="query",
+     *         description="Language code (ar, en, fr, ur, hi, id, ms, tr)",
+     *         required=false,
+     *         @OA\Schema(type="string")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Verses retrieved successfully"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Verses fetched successfully.","data":[{"reciter_verse_id":1,"verse_id":1,"title":"Verse Title","file":"url","lyrics":"text"}]}'])]
-    #[QueryParameter(name: 'chapter_id', type: 'int', required: true), QueryParameter(name: 'reciter_id', type: 'int', required: true)]
     public function versesCopy(Request $request)
     {
         try {
@@ -408,11 +563,36 @@ class ChapterController extends ApiController
     /**
      * Mark or unmark reciter verse as favourite
      *
+     * @OA\Post(
+     *     path="/api/reciter-verse-favourite",
+     *     tags={"Quran"},
+     *     summary="Toggle verse favourite",
+     *     description="Add or remove verse from user's favourites. Can favourite entire chapter or individual verses.",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"status", "reciter_id"},
+     *             @OA\Property(property="status", type="integer", enum={0, 1}, description="0=remove from favourites, 1=add to favourites"),
+     *             @OA\Property(property="reciter_id", type="integer", description="ID of the reciter"),
+     *             @OA\Property(property="chapter_id", type="integer", description="ID of the chapter (for chapter-level favourite)"),
+     *             @OA\Property(property="verse_id", type="integer", description="ID of the verse (for verse-level favourite)")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Verse added to favourites"),
+     *             @OA\Property(property="data", type="array", @OA\Items())
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Verse marked as favourite.","data":[]}'])]
-    #[QueryParameter(name: 'status', type: 'int', required: true, description: '1 for favourite, 0 for unfavourite'), QueryParameter(name: 'reciter_id', type: 'int', required: true), QueryParameter(name: 'chapter_id', type: 'int', required: false), QueryParameter(name: 'verse_id', type: 'int', required: false)]
     public function reciterVerseFavourite(Request $request)
     {
         $input = $request->all();
@@ -485,10 +665,26 @@ class ChapterController extends ApiController
     /**
      * Get list of favourite verses grouped by chapter
      *
+     * @OA\Get(
+     *     path="/api/reciter-verse-favourite-list",
+     *     tags={"Quran"},
+     *     summary="Get favourite verses",
+     *     description="Retrieve paginated list of user's favourite verses grouped by chapter and reciter",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Favourite verses retrieved successfully"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Favourite verses list fetched successfully.","data":{"current_page":1,"data":[{"id":1,"title":"Al-Fatiha","reciter_title":"Sheikh Mishary","verses":[{"id":1,"title":"Verse 1","file":"verse.mp3"}]}]}}'])]
     public function reciterVerseFavouriteList(Request $request)
     {
         $input = $request->all();
@@ -529,11 +725,34 @@ class ChapterController extends ApiController
     /**
      * Get interactive verses for learning mode
      *
+     * @OA\Post(
+     *     path="/api/interactive-verses",
+     *     tags={"Quran"},
+     *     summary="Get interactive verses",
+     *     description="Retrieve paginated verses for interactive learning mode with chapter and reciter information. Only returns audio type verses.",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"chapter_id", "reciter_id"},
+     *             @OA\Property(property="chapter_id", type="integer", description="ID of the chapter"),
+     *             @OA\Property(property="reciter_id", type="integer", description="ID of the reciter")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Interactive verses retrieved successfully"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Verses fetched successfully.","data":{"current_page":1,"data":[{"reciter_verse_id":1,"verse_id":1,"title":"Verse Title","file":"url","chapter":{"title":"Chapter"},"reciter":{"title":"Reciter"}}]}}'])]
-    #[QueryParameter(name: 'chapter_id', type: 'int', required: true), QueryParameter(name: 'reciter_id', type: 'int', required: true)]
     public function interactiveVerses(Request $request)
     {
         $input = $request->all();
@@ -581,11 +800,33 @@ class ChapterController extends ApiController
     /**
      * Update user's current learning stage
      *
+     * @OA\Post(
+     *     path="/api/update-stage",
+     *     tags={"Quran"},
+     *     summary="Update user progress stage",
+     *     description="Update user's current learning progress including current chapter and group position",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"current_chapter_id", "current_group"},
+     *             @OA\Property(property="current_chapter_id", type="integer", description="ID of the current chapter user is learning"),
+     *             @OA\Property(property="current_group", type="integer", description="Current group/verse number in the chapter")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Stage updated successfully")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Stage updated successfully.","data":[]}'])]
-    #[QueryParameter(name: 'current_chapter_id', type: 'int', required: true), QueryParameter(name: 'current_group', type: 'int', required: true)]
     public function updateStage(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -593,7 +834,7 @@ class ChapterController extends ApiController
             'current_group' => 'required',
         ]);
         if ($this->validate($validator)) {
-            $user_data = User::where('id', Auth::user()->id)->first();
+            $user_data = EntitiesUser::where('id', Auth::user()->id)->first();
             if (!empty($user_data)) {
                 $user_data->current_chapter_id = $request['current_chapter_id'];
                 $user_data->current_group = $request['current_group'];
@@ -610,11 +851,35 @@ class ChapterController extends ApiController
     /**
      * Save verse recitation accuracy score
      *
+     * @OA\Post(
+     *     path="/api/save-accuracy",
+     *     tags={"Quran"},
+     *     summary="Save pronunciation accuracy",
+     *     description="Save user's pronunciation accuracy score for a specific verse with description/feedback",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"chapter_id", "verse_id", "accuracy", "description"},
+     *             @OA\Property(property="chapter_id", type="integer", description="ID of the chapter"),
+     *             @OA\Property(property="verse_id", type="integer", description="ID of the verse"),
+     *             @OA\Property(property="accuracy", type="number", format="float", description="Accuracy score (0-100)"),
+     *             @OA\Property(property="description", type="string", description="Description or feedback about the recitation")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Accuracy saved successfully")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Accuracy saved successfully.","data":[]}'])]
-    #[QueryParameter(name: 'chapter_id', type: 'int', required: true), QueryParameter(name: 'verse_id', type: 'int', required: true), QueryParameter(name: 'accuracy', type: 'string', required: true), QueryParameter(name: 'description', type: 'string', required: true)]
     public function saveAccuracy(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -641,11 +906,33 @@ class ChapterController extends ApiController
     /**
      * Search verses by keyword (Shazam-like feature)
      *
+     * @OA\Post(
+     *     path="/api/search-shazam",
+     *     tags={"Quran"},
+     *     summary="Search audio/Shazam",
+     *     description="Search for verses by keyword across multiple languages. Similar to Shazam feature for finding Quran verses.",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"keyword"},
+     *             @OA\Property(property="keyword", type="string", description="Search keyword in Arabic or any supported language")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Search results retrieved successfully"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Search successful.","data":{"current_page":1,"data":[{"id":1,"title":"Verse Title","description":"Verse text","chapter":{"title":"Chapter Name","image":"url"}}]}}'])]
-    #[QueryParameter(name: 'keyword', type: 'string', required: true)]
     public function searchShazam(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -692,11 +979,36 @@ class ChapterController extends ApiController
     /**
      * Mark or unmark chapter verse as favourite
      *
+     * @OA\Post(
+     *     path="/api/reciter_chapter_favourite",
+     *     tags={"Quran"},
+     *     summary="Toggle chapter favourite",
+     *     description="Add or remove chapter verse from user's favourites. Supports marking entire chapter (verse_number=-1) or specific verse.",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"status", "reciter_id", "chapter_id", "verse_number"},
+     *             @OA\Property(property="status", type="integer", enum={0, 1}, description="0=remove from favourites, 1=add to favourites"),
+     *             @OA\Property(property="reciter_id", type="integer", description="ID of the reciter"),
+     *             @OA\Property(property="chapter_id", type="integer", description="ID of the chapter"),
+     *             @OA\Property(property="verse_number", type="integer", description="Verse number (-1 for entire chapter, or specific verse number)")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Chapter added to favourites"),
+     *             @OA\Property(property="data", type="array", @OA\Items())
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Action completed successfully.","data":[]}'])]
-    #[QueryParameter(name: 'chapter_id', type: 'int', required: true), QueryParameter(name: 'reciter_id', type: 'int', required: true), QueryParameter(name: 'verse_number', type: 'int', required: true)]
     public function reciter_chapter_favourite(Request $request)
     {
         $input = $request->all();
@@ -761,11 +1073,26 @@ class ChapterController extends ApiController
     /**
      * Get list of favourite chapter verses
      *
+     * @OA\Get(
+     *     path="/api/reciter-chapter-favourite-list",
+     *     tags={"Quran"},
+     *     summary="Get favourite chapters",
+     *     description="Retrieve paginated list of user's favourite chapter verses with lyrics, timing, and verse details",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Favourite chapters retrieved successfully"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Favourites fetched successfully.","data":{"current_page":1,"data":[{"id":1,"chapter":{"title":"Chapter Name"},"reciter":{"title":"Reciter Name"},"verse_number":1}]}}'])]
-    #[QueryParameter(name: 'user_id', type: 'int', required: false, description: 'Optional user ID')]
     public function reciterChapterFavouriteList(Request $request)
     {
         $input = $request->all();
@@ -868,9 +1195,24 @@ class ChapterController extends ApiController
     /**
      * Generate verse numbers for all chapters
      *
+     * @OA\Post(
+     *     path="/api/generate-verse-number",
+     *     tags={"Quran"},
+     *     summary="Generate verse numbers",
+     *     description="Administrative function to generate and update verse numbers for all chapters in the database",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             type="string",
+     *             example="verse_number_generated"
+     *         )
+     *     )
+     * )
+     *
      * @return string
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Verse numbers generated successfully.","data":[]}'])]
     public function generate_verse_number()
     {
         $chapters = Chapter::with('verses')->orderBy('id', 'desc')->get();

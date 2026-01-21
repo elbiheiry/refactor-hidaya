@@ -1,7 +1,8 @@
 <?php
 
-namespace App\Models;
+namespace Modules\User\Entities;
 
+use App\Models\OauthAccessToken;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Laravel\Passport\HasApiTokens;

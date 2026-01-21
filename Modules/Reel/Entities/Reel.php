@@ -3,7 +3,7 @@
 namespace Modules\Reel\Entities;
 
 use Illuminate\Database\Eloquent\Model;
-use App\Models\User;
+use Modules\User\Entities\User;
 use Illuminate\Support\Facades\Auth as FacadesAuth;
 
 class Reel extends Model

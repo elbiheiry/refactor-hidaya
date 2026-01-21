@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Auth;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use App\Models\EmailChange;
-use App\Models\User;
+use Modules\User\Entities\User;
 use Modules\Location\Entities\City;
 use App\Models\UserType;
 use Auth;
@@ -29,7 +29,7 @@ class VerifyController extends Controller
 
         if( ! $confirmation_code)
         {
-            $request->session()->flash('alert-danger', ('Invalid URL or Code, Please try again with valid URL or Code'));
+            session()->flash('alert-danger', ('Invalid URL or Code, Please try again with valid URL or Code'));
             if($redirect_on_error == 'back'){
                 return back();
             }
@@ -39,7 +39,7 @@ class VerifyController extends Controller
         $email = EmailChange::whereRememberToken($confirmation_code)->first();
         if ( ! $email)
         {
-            $request->session()->flash('alert-danger', ('Invalid URL or Code, Please try again with valid URL or Code'));
+            session()->flash('alert-danger', ('Invalid URL or Code, Please try again with valid URL or Code'));
             if($redirect_on_error == 'back'){
                 return back();
             }
@@ -57,7 +57,7 @@ class VerifyController extends Controller
         }
         $user->save();
 
-        $request->session()->flash('alert-success', ('You have successfully verified your account.'));
+        session()->flash('alert-success', ('You have successfully verified your account.'));
 
         if(Auth::check()) {
             if(Auth::user()->role_id === '1') {

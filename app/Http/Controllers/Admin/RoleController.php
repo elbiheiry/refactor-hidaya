@@ -144,10 +144,10 @@ class RoleController extends Controller
                     $role->role_id = $role_id;
                     $role->save();
                 }
-                $request->session()->flash('alert-success', trans("admin_lang.record_add_success"));
+                session()->flash('alert-success', trans("admin_lang.record_add_success"));
                 return redirectRoute($this->pageUrl . '.index');
             } catch (ModelNotFoundException $e) {
-                $request->session()->flash('alert-danger', $message);
+                session()->flash('alert-danger', $message);
                 return redirect()->back();
             }
         }
@@ -236,11 +236,11 @@ class RoleController extends Controller
                         $role->save();
                     }
                 }
-                $request->session()->flash('alert-success', trans("admin_lang.record_update_success"));
+                session()->flash('alert-success', trans("admin_lang.record_update_success"));
                 return redirectRoute($this->pageUrl . '.index');
             } catch (ModelNotFoundException $e) {
                 $message = trans("admin_lang.record_update_failed");
-                $request->session()->flash('alert-danger', $message);
+                session()->flash('alert-danger', $message);
                 return redirect()->back();
             }
         }

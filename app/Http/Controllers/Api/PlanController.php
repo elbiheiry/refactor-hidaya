@@ -5,8 +5,6 @@ namespace App\Http\Controllers\Api;
 use App\Enums\{TransactionStatus, TransactionType};
 use App\Http\Controllers\ApiController;
 use App\Models\{Plan, PlanPurchase, Transaction};
-use Dedoc\Scramble\Attributes\QueryParameter;
-use Dedoc\Scramble\Attributes\Response;
 use Exception;
 use Illuminate\Http\{Request, JsonResponse};
 use Illuminate\Support\Facades\{App, Auth, Validator};
@@ -27,9 +25,25 @@ class PlanController extends ApiController
     /**
      * Get list of available subscription plans
      *
+     * @OA\Get(
+     *     path="/api/plans",
+     *     tags={"Plans"},
+     *     summary="Get subscription plans",
+     *     description="Retrieve list of available subscription plans with pricing",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Plans fetched successfully"),
+     *             @OA\Property(property="data", type="array", @OA\Items(type="object"))
+     *         )
+     *     )
+     * )
+     *
      * @return JsonResponse
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Plans fetched successfully.","data":[{"id":1,"title":"Monthly Plan","description":"1 Month Subscription","gcc_amount":"20","egypt_amount":"100","other_amount":"5","discount":"10","validity":1}]}'])]
     public function getPlanList()
     {
         $locale = app()->getLocale();
@@ -58,11 +72,38 @@ class PlanController extends ApiController
     /**
      * Purchase a subscription plan
      *
+     * @OA\Post(
+     *     path="/api/plan/purchase",
+     *     tags={"Plans"},
+     *     summary="Purchase a plan",
+     *     description="Purchase a subscription plan with receipt validation",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"plan_id", "transaction_id", "receipt", "device_type", "currency", "device_id", "payment_amount"},
+     *             @OA\Property(property="plan_id", type="integer", description="ID of the plan"),
+     *             @OA\Property(property="transaction_id", type="string", description="Transaction ID from payment provider"),
+     *             @OA\Property(property="receipt", type="string", description="Receipt data from store"),
+     *             @OA\Property(property="device_type", type="string", enum={"ios", "android"}, description="Device type"),
+     *             @OA\Property(property="currency", type="string", description="Currency code"),
+     *             @OA\Property(property="device_id", type="string", description="Device identifier"),
+     *             @OA\Property(property="payment_amount", type="number", description="Amount paid")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Plan purchased successfully")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Plan purchased successfully.","data":[]}'])]
-    #[QueryParameter(name: 'plan_id', type: 'int', required: true), QueryParameter(name: 'transaction_id', type: 'string', required: true), QueryParameter(name: 'receipt', type: 'string', required: true), QueryParameter(name: 'device_type', type: 'string', required: true, description: 'ios or android'), QueryParameter(name: 'currency', type: 'string', required: true), QueryParameter(name: 'device_id', type: 'string', required: true), QueryParameter(name: 'payment_amount', type: 'string', required: true)]
     public function purchasePlan(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -114,9 +155,25 @@ class PlanController extends ApiController
     /**
      * Get user's plan purchase history
      *
+     * @OA\Get(
+     *     path="/api/plan/history",
+     *     tags={"Plans"},
+     *     summary="Get purchase history",
+     *     description="Retrieve user's subscription plan purchase history",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="History fetched successfully"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     )
+     * )
+     *
      * @return JsonResponse
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"History fetched successfully.","data":{"current_page":1,"data":[{"id":1,"start_date":"2024-01-01","end_date":"2024-02-01","payment_status":1,"plan_info":{"title":"Monthly Plan"}}]}}'])]
     public function planHistory(): JsonResponse
     {
         $locale = App::getLocale();
@@ -140,11 +197,32 @@ class PlanController extends ApiController
     /**
      * Stop/cancel active subscription plan
      *
+     * @OA\Post(
+     *     path="/api/plan/stop",
+     *     tags={"Plans"},
+     *     summary="Stop subscription",
+     *     description="Cancel/stop an active subscription plan",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"plan_id"},
+     *             @OA\Property(property="plan_id", type="integer", description="ID of the plan to stop")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Plan stopped successfully")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Plan stopped successfully.","data":[]}'])]
-    #[QueryParameter(name: 'plan_id', type: 'int', required: true)]
     public function planStop(Request $request)
     {
         $input = $request->all();
@@ -180,9 +258,24 @@ class PlanController extends ApiController
     /**
      * Initiate a new transaction for plan purchase
      *
+     * @OA\Post(
+     *     path="/api/plan/initiate",
+     *     tags={"Plans"},
+     *     summary="Initiate transaction",
+     *     description="Create a new transaction for plan purchase",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     )
+     * )
+     *
      * @return JsonResponse
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Transaction initiated successfully.","data":{"id":1,"user_id":1,"plan_id":1,"status":"pending","type":"subscribe"}}'])]
     public function initiate(): JsonResponse
     {
         $transaction = Transaction::firstOrCreate([
@@ -199,9 +292,24 @@ class PlanController extends ApiController
     /**
      * Cancel auto-renewal for subscription
      *
+     * @OA\Post(
+     *     path="/api/plan/cancel",
+     *     tags={"Plans"},
+     *     summary="Cancel auto-renewal",
+     *     description="Disable auto-renewal for user's subscription",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Canceled Successfully!")
+     *         )
+     *     )
+     * )
+     *
      * @return JsonResponse
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Canceled Successfully!","data":[]}'])]
     public function cancel(): JsonResponse
     {
         PlanPurchase::query()

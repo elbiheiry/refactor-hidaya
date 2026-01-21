@@ -10,12 +10,11 @@ use App\Models\{Bookmark, MusicAlbum, Contact};
 use Modules\Quran\Entities\Chapter;
 use Modules\Video\Entities\Video;
 use Modules\Faq\Entities\Faq;
-use Dedoc\Scramble\Attributes\QueryParameter;
-use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Support\Facades\{App, Validator, Auth, Cache, DB, Mail, Config};
 use Modules\Athkar\Entities\AthkarCategory as EntitiesAthkarCategory;
 use Modules\Cms\Entities\Cms;
 use Modules\Dua\Entities\DuaCategory as EntitiesDuaCategory;
+use Modules\Music\Entities\MusicAlbum as EntitiesMusicAlbum;
 
 class CommonController extends ApiController
 {
@@ -31,19 +30,66 @@ class CommonController extends ApiController
             App::setLocale(getallheaders()['Lang']);
     }
 
-    /*
-     * @Param slug
-     * @Function used for get static pages
-     * @return json
-     */
-
     /**
+     * @OA\Post(
+     *     path="/api/pages/{slug}",
+     *     operationId="getPages",
+     *     tags={"Common"},
+     *     summary="Get page content by slug",
+     *     description="Retrieves static page content from CMS by slug identifier",
+     *     @OA\Parameter(
+     *         name="slug",
+     *         in="path",
+     *         required=true,
+     *         description="Page slug identifier",
+     *         @OA\Schema(type="string", example="about-us")
+     *     ),
+     *     @OA\Parameter(
+     *         name="lang",
+     *         in="header",
+     *         required=false,
+     *         description="Language code (ar, en, fr, ur, hi, id, ms, tr)",
+     *         @OA\Schema(type="string", default="en")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Page retrieved successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Page retrieved successfully"),
+     *             @OA\Property(property="data", type="object",
+     *                 @OA\Property(property="id", type="integer", example=1),
+     *                 @OA\Property(property="slug", type="string", example="about-us"),
+     *                 @OA\Property(property="title", type="string", example="About Us"),
+     *                 @OA\Property(property="content", type="string", example="Page content here...")
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="Page not found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Page not found"),
+     *             @OA\Property(property="data", type="array", @OA\Items())
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=500,
+     *         description="Server error",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="Something went wrong"),
+     *             @OA\Property(property="data", type="array", @OA\Items())
+     *         )
+     *     )
+     * )
+     *
      * Get static pages by slug
      *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Page fetched successfully.","data":{"id":1,"slug":"about-us","title":"About Us","content":"Page content"}}'])]
     public function getPages(Request $request, $slug)
     {
         try {
@@ -65,19 +111,61 @@ class CommonController extends ApiController
         $this->response();
     }
 
-    /*
-     * @Param Null
-     * @Function used for get Faq
-     * @return json
-     */
-
     /**
+     * @OA\Post(
+     *     path="/api/faq",
+     *     operationId="getFaq",
+     *     tags={"Common"},
+     *     summary="Get FAQ list",
+     *     description="Retrieves all frequently asked questions with localized content",
+     *     @OA\Parameter(
+     *         name="lang",
+     *         in="header",
+     *         required=false,
+     *         description="Language code (ar, en, fr, ur, hi, id, ms, tr)",
+     *         @OA\Schema(type="string", default="en")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="FAQs retrieved successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="FAQs retrieved successfully"),
+     *             @OA\Property(property="data", type="array",
+     *                 @OA\Items(
+     *                     @OA\Property(property="id", type="integer", example=1),
+     *                     @OA\Property(property="title", type="string", example="How to use the app?"),
+     *                     @OA\Property(property="ar_description", type="string", example="Arabic description"),
+     *                     @OA\Property(property="description", type="string", example="Localized description")
+     *                 )
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="No FAQs found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="FAQs not found"),
+     *             @OA\Property(property="data", type="array", @OA\Items())
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=500,
+     *         description="Server error",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="Something went wrong"),
+     *             @OA\Property(property="data", type="array", @OA\Items())
+     *         )
+     *     )
+     * )
+     *
      * Get all FAQs from database
      *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"FAQs fetched successfully.","data":[{"id":1,"question":"Question text","answer":"Answer text"}]}'])]
     public function getFaq(Request $request)
     {
         try {
@@ -109,13 +197,63 @@ class CommonController extends ApiController
     }
 
     /**
+     * @OA\Post(
+     *     path="/api/contact-us",
+     *     operationId="contactUs",
+     *     tags={"Common"},
+     *     summary="Submit contact form",
+     *     description="Submits a contact form and sends email notification to admin",
+     *     @OA\Parameter(
+     *         name="lang",
+     *         in="header",
+     *         required=false,
+     *         description="Language code (ar, en, fr, ur, hi, id, ms, tr)",
+     *         @OA\Schema(type="string", default="en")
+     *     ),
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"name", "email", "subject", "message"},
+     *             @OA\Property(property="name", type="string", example="John Doe"),
+     *             @OA\Property(property="email", type="string", format="email", example="john@example.com"),
+     *             @OA\Property(property="subject", type="string", example="General Inquiry"),
+     *             @OA\Property(property="message", type="string", example="I would like to know more about your services.")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Contact form submitted successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Contact form submitted successfully"),
+     *             @OA\Property(property="data", type="array", @OA\Items())
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation error",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="Validation failed"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=500,
+     *         description="Server error",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="Something went wrong"),
+     *             @OA\Property(property="data", type="array", @OA\Items())
+     *         )
+     *     )
+     * )
+     *
      * Submit contact us form
      *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Contact form submitted successfully.","data":[]}'])]
-    #[QueryParameter(name: 'name', type: 'string', required: true), QueryParameter(name: 'email', type: 'string', required: true), QueryParameter(name: 'subject', type: 'string', required: true), QueryParameter(name: 'message', type: 'string', required: true)]
     public function contactUs(Request $request)
     {
         $input = $request->all();
@@ -153,18 +291,47 @@ class CommonController extends ApiController
         $this->response();
     }
 
-    /*
-     * @author Rakesh Yadav
-     * @Param Null
-     * @Function used for get settings
-     * @return json
-     */
     /**
+     * @OA\Post(
+     *     path="/api/settings",
+     *     operationId="getSetting",
+     *     tags={"Common"},
+     *     summary="Get app settings",
+     *     description="Retrieves application configuration settings",
+     *     @OA\Parameter(
+     *         name="lang",
+     *         in="header",
+     *         required=false,
+     *         description="Language code (ar, en, fr, ur, hi, id, ms, tr)",
+     *         @OA\Schema(type="string", default="en")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Settings retrieved successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Settings retrieved successfully"),
+     *             @OA\Property(property="data", type="object",
+     *                 @OA\Property(property="verse_in_group", type="integer", example=10),
+     *                 @OA\Property(property="repeate_every_verse", type="integer", example=3)
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=500,
+     *         description="Server error",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="Something went wrong"),
+     *             @OA\Property(property="data", type="array", @OA\Items())
+     *         )
+     *     )
+     * )
+     *
      * Get application settings
      *
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Settings fetched successfully.","data":{"verse_in_group":5}}'])]
     public function getSetting()
     {
         try {
@@ -183,13 +350,88 @@ class CommonController extends ApiController
     }
 
     /**
+     * @OA\Post(
+     *     path="/api/videos",
+     *     operationId="getVideos",
+     *     tags={"Common"},
+     *     summary="Get video list",
+     *     description="Retrieves paginated list of videos filtered by music album or reciter",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(
+     *         name="lang",
+     *         in="header",
+     *         required=false,
+     *         description="Language code (ar, en, fr, ur, hi, id, ms, tr)",
+     *         @OA\Schema(type="string", default="en")
+     *     ),
+     *     @OA\RequestBody(
+     *         required=false,
+     *         @OA\JsonContent(
+     *             @OA\Property(property="music_album_id", type="integer", example=1, description="Filter by music album ID"),
+     *             @OA\Property(property="reciter_id", type="integer", example=5, description="Filter by reciter ID"),
+     *             @OA\Property(property="page", type="integer", example=1, description="Page number")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Videos retrieved successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Videos retrieved successfully"),
+     *             @OA\Property(property="data", type="object",
+     *                 @OA\Property(property="data", type="object",
+     *                     @OA\Property(property="current_page", type="integer", example=1),
+     *                     @OA\Property(property="data", type="array",
+     *                         @OA\Items(
+     *                             @OA\Property(property="id", type="integer", example=1),
+     *                             @OA\Property(property="title", type="string", example="Video Title"),
+     *                             @OA\Property(property="image", type="string", example="https://example.com/image.jpg"),
+     *                             @OA\Property(property="file", type="string", example="https://example.com/video.mp4"),
+     *                             @OA\Property(property="type", type="string", example="video"),
+     *                             @OA\Property(property="music_album_id", type="integer", example=1),
+     *                             @OA\Property(property="reciter_id", type="integer", example=5),
+     *                             @OA\Property(property="duration", type="integer", example=180)
+     *                         )
+     *                     ),
+     *                     @OA\Property(property="per_page", type="integer", example=10),
+     *                     @OA\Property(property="total", type="integer", example=50)
+     *                 )
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="No videos found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="Videos not found"),
+     *             @OA\Property(property="data", type="array", @OA\Items())
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthenticated",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="Unauthenticated")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=500,
+     *         description="Server error",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="Something went wrong"),
+     *             @OA\Property(property="data", type="string")
+     *         )
+     *     )
+     * )
+     *
      * Get videos by album or reciter
      *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Videos fetched successfully.","data":{"current_page":1,"data":[{"id":1,"title":"Video Title","file":"url","image":"thumbnail"}]}}'])]
-    #[QueryParameter(name: 'music_album_id', type: 'int', required: false), QueryParameter(name: 'reciter_id', type: 'int', required: false)]
     public function videos(Request $request)
     {
 
@@ -273,13 +515,86 @@ class CommonController extends ApiController
         return $verses = ReciterChapter::select('reciter_id')->where('chapter_id', $chapter_id)->where('status', 1)->pluck('reciter_id')->toArray() ?? 0;
     }
     /**
+     * @OA\Post(
+     *     path="/api/reciters",
+     *     operationId="getReciters",
+     *     tags={"Common"},
+     *     summary="Get reciters list",
+     *     description="Retrieves paginated list of reciters with optional chapter filter",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(
+     *         name="lang",
+     *         in="header",
+     *         required=false,
+     *         description="Language code (ar, en, fr, ur, hi, id, ms, tr)",
+     *         @OA\Schema(type="string", default="en")
+     *     ),
+     *     @OA\RequestBody(
+     *         required=false,
+     *         @OA\JsonContent(
+     *             @OA\Property(property="chapter_id", type="integer", example=1, description="Filter by chapter ID"),
+     *             @OA\Property(property="page", type="integer", example=1, description="Page number")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Reciters retrieved successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Reciters retrieved successfully"),
+     *             @OA\Property(property="data", type="object",
+     *                 @OA\Property(property="data", type="object",
+     *                     @OA\Property(property="current_page", type="integer", example=1),
+     *                     @OA\Property(property="data", type="array",
+     *                         @OA\Items(
+     *                             @OA\Property(property="id", type="integer", example=1),
+     *                             @OA\Property(property="title", type="string", example="Sheikh Abdul Basit"),
+     *                             @OA\Property(property="description", type="string", example="Famous Egyptian reciter"),
+     *                             @OA\Property(property="image", type="string", example="https://example.com/image.jpg"),
+     *                             @OA\Property(property="is_favourite", type="boolean", example=true),
+     *                             @OA\Property(property="verse_count", type="integer", example=45, description="Available when chapter_id is provided"),
+     *                             @OA\Property(property="favourite_verse_count", type="integer", example=10, description="Available when chapter_id is provided")
+     *                         )
+     *                     ),
+     *                     @OA\Property(property="per_page", type="integer", example=10),
+     *                     @OA\Property(property="total", type="integer", example=100)
+     *                 )
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="No reciters found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="Reciters not found"),
+     *             @OA\Property(property="data", type="array", @OA\Items())
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthenticated",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="Unauthenticated")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=500,
+     *         description="Server error",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="Something went wrong"),
+     *             @OA\Property(property="data", type="string")
+     *         )
+     *     )
+     * )
+     *
      * Get list of reciters with optional chapter filter
      *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Reciters fetched successfully.","data":{"data":{"current_page":1,"data":[{"id":1,"title":"Reciter Name","description":"Bio","image":"url","is_favourite":false}]}}}'])]
-    #[QueryParameter(name: 'chapter_id', type: 'int', required: false)]
     public function reciters(Request $request)
     {
 
@@ -335,13 +650,85 @@ class CommonController extends ApiController
     }
 
     /**
+     * @OA\Post(
+     *     path="/api/chapter-reciters",
+     *     operationId="getChapterReciters",
+     *     tags={"Quran"},
+     *     summary="Get chapter reciters",
+     *     description="Retrieves paginated list of favourite reciters with optional chapter filter for streaming",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(
+     *         name="lang",
+     *         in="header",
+     *         required=false,
+     *         description="Language code (ar, en, fr, ur, hi, id, ms, tr)",
+     *         @OA\Schema(type="string", default="en")
+     *     ),
+     *     @OA\RequestBody(
+     *         required=false,
+     *         @OA\JsonContent(
+     *             @OA\Property(property="chapter_id", type="integer", example=1, description="Filter by chapter ID"),
+     *             @OA\Property(property="page", type="integer", example=1, description="Page number")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Chapter reciters retrieved successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Reciters retrieved successfully"),
+     *             @OA\Property(property="data", type="object",
+     *                 @OA\Property(property="data", type="object",
+     *                     @OA\Property(property="current_page", type="integer", example=1),
+     *                     @OA\Property(property="data", type="array",
+     *                         @OA\Items(
+     *                             @OA\Property(property="id", type="integer", example=1),
+     *                             @OA\Property(property="title", type="string", example="Sheikh Abdul Basit"),
+     *                             @OA\Property(property="description", type="string", example="Famous Egyptian reciter"),
+     *                             @OA\Property(property="image", type="string", example="https://example.com/image.jpg"),
+     *                             @OA\Property(property="is_favourite", type="boolean", example=true),
+     *                             @OA\Property(property="status", type="integer", example=1)
+     *                         )
+     *                     ),
+     *                     @OA\Property(property="per_page", type="integer", example=10),
+     *                     @OA\Property(property="total", type="integer", example=50)
+     *                 )
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="No reciters found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="Reciters not found"),
+     *             @OA\Property(property="data", type="array", @OA\Items())
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthenticated",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="Unauthenticated")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=500,
+     *         description="Server error",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="Something went wrong"),
+     *             @OA\Property(property="data", type="string")
+     *         )
+     *     )
+     * )
+     *
      * Get favourite chapter reciters
      *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Reciters fetched successfully.","data":{"current_page":1,"data":[{"id":1,"title":"Reciter Name","image":"url"}]}}'])]
-    #[QueryParameter(name: 'chapter_id', type: 'int', required: true)]
     public function chapterReciters(Request $request)
     {
         $input = $request->all();
@@ -388,13 +775,73 @@ class CommonController extends ApiController
     }
 
     /**
+     * @OA\Post(
+     *     path="/api/reciter-follower",
+     *     operationId="reciterFollower",
+     *     tags={"Common"},
+     *     summary="Follow/unfollow reciter",
+     *     description="Toggle follow status for a reciter (follow if not following, unfollow if already following)",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(
+     *         name="lang",
+     *         in="header",
+     *         required=false,
+     *         description="Language code (ar, en, fr, ur, hi, id, ms, tr)",
+     *         @OA\Schema(type="string", default="en")
+     *     ),
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"reciter_id"},
+     *             @OA\Property(property="reciter_id", type="integer", example=5, description="Reciter ID to follow/unfollow")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Reciter followed/unfollowed successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Reciter followed successfully"),
+     *             @OA\Property(property="data", type="object",
+     *                 @OA\Property(property="id", type="integer", example=1),
+     *                 @OA\Property(property="user_id", type="integer", example=10),
+     *                 @OA\Property(property="reciter_id", type="integer", example=5)
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation error",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="Validation failed"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthenticated",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="Unauthenticated")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=500,
+     *         description="Server error",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="Something went wrong"),
+     *             @OA\Property(property="data", type="array", @OA\Items())
+     *         )
+     *     )
+     * )
+     *
      * Follow or unfollow a reciter
      *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Action completed successfully.","data":{"id":1,"user_id":1,"reciter_id":1}}'])]
-    #[QueryParameter(name: 'reciter_id', type: 'int', required: true)]
     public function reciter_follower(Request $request)
     {
         $input = $request->all();
@@ -430,12 +877,75 @@ class CommonController extends ApiController
         $this->response();
     }
     /**
+     * @OA\Get(
+     *     path="/api/reciter-follower-list",
+     *     operationId="reciterFollowerList",
+     *     tags={"Common"},
+     *     summary="Get followed reciters",
+     *     description="Retrieves list of reciters that the authenticated user is following",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(
+     *         name="lang",
+     *         in="header",
+     *         required=false,
+     *         description="Language code (ar, en, fr, ur, hi, id, ms, tr)",
+     *         @OA\Schema(type="string", default="en")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Followed reciters retrieved successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Followed reciters retrieved successfully"),
+     *             @OA\Property(property="data", type="array",
+     *                 @OA\Items(
+     *                     @OA\Property(property="id", type="integer", example=1),
+     *                     @OA\Property(property="user_id", type="integer", example=10),
+     *                     @OA\Property(property="reciter_id", type="integer", example=5),
+     *                     @OA\Property(property="reciter", type="object",
+     *                         @OA\Property(property="id", type="integer", example=5),
+     *                         @OA\Property(property="title", type="string", example="Sheikh Abdul Basit"),
+     *                         @OA\Property(property="description", type="string", example="Famous Egyptian reciter"),
+     *                         @OA\Property(property="image", type="string", example="https://example.com/image.jpg"),
+     *                         @OA\Property(property="is_favourite", type="boolean", example=true)
+     *                     )
+     *                 )
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="No followed reciters",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="No followed reciters found"),
+     *             @OA\Property(property="data", type="array", @OA\Items())
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthenticated",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="Unauthenticated")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=500,
+     *         description="Server error",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="Something went wrong"),
+     *             @OA\Property(property="data", type="array", @OA\Items())
+     *         )
+     *     )
+     * )
+     *
      * Get list of followed reciters
      *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Follower list fetched successfully.","data":[{"id":1,"reciter":{"title":"Reciter Name","image":"url"}}]}'])]
     public function reciter_follower_list(Request $request)
     {
         $input = $request->all();
@@ -470,13 +980,72 @@ class CommonController extends ApiController
     }
 
     /**
+     * @OA\Post(
+     *     path="/api/bookmark",
+     *     operationId="bookmark",
+     *     tags={"Common"},
+     *     summary="Add/remove bookmark",
+     *     description="Add or remove bookmark for a specific chapter verse by reciter",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(
+     *         name="lang",
+     *         in="header",
+     *         required=false,
+     *         description="Language code (ar, en, fr, ur, hi, id, ms, tr)",
+     *         @OA\Schema(type="string", default="en")
+     *     ),
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"reciter_id", "chapter_id", "verse_number"},
+     *             @OA\Property(property="reciter_id", type="integer", example=5, description="Reciter ID"),
+     *             @OA\Property(property="chapter_id", type="integer", example=1, description="Chapter ID"),
+     *             @OA\Property(property="verse_number", type="integer", example=10, description="Verse number (use -1 to delete all bookmarks for chapter)"),
+     *             @OA\Property(property="status", type="integer", example=1, description="1 to add bookmark, 0 to remove")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Bookmark added/removed successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Bookmark added successfully"),
+     *             @OA\Property(property="data", type="array", @OA\Items())
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation error",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="Validation failed"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthenticated",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="Unauthenticated")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=500,
+     *         description="Server error",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="Something went wrong"),
+     *             @OA\Property(property="data", type="array", @OA\Items())
+     *         )
+     *     )
+     * )
+     *
      * Add or remove bookmark for chapter verse
      *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Bookmark action completed.","data":[]}'])]
-    #[QueryParameter(name: 'reciter_id', type: 'int', required: true), QueryParameter(name: 'chapter_id', type: 'int', required: true), QueryParameter(name: 'verse_number', type: 'int', required: true), QueryParameter(name: 'status', type: 'int', required: true, description: '1=add, 0=remove')]
     public function bookmark(Request $request)
     {
         $user = Auth::user();
@@ -527,13 +1096,93 @@ class CommonController extends ApiController
     }
 
     /**
+     * @OA\Post(
+     *     path="/api/search",
+     *     operationId="search",
+     *     tags={"Common"},
+     *     summary="Global search",
+     *     description="Universal search across different content types: QURAN, DUA, ATHKAR, RECITER, ANASHEED",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(
+     *         name="lang",
+     *         in="header",
+     *         required=false,
+     *         description="Language code (ar, en, fr, ur, hi, id, ms, tr)",
+     *         @OA\Schema(type="string", default="en")
+     *     ),
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"type", "keyword"},
+     *             @OA\Property(property="type", type="string", enum={"QURAN", "DUA", "ATHKAR", "RECITER", "ANASHEED"}, example="QURAN", description="Content type to search"),
+     *             @OA\Property(property="keyword", type="string", example="الله", description="Search keyword"),
+     *             @OA\Property(property="sub_type", type="string", enum={"CHAPTER", "TOPIC"}, example="CHAPTER", description="Sub-type for QURAN search"),
+     *             @OA\Property(property="page", type="integer", example=1, description="Page number")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Search results retrieved successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Search results retrieved successfully"),
+     *             @OA\Property(property="data", type="object",
+     *                 @OA\Property(property="current_page", type="integer", example=1),
+     *                 @OA\Property(property="data", type="array",
+     *                     @OA\Items(
+     *                         @OA\Property(property="id", type="integer", example=1),
+     *                         @OA\Property(property="title", type="string", example="Al-Fatiha"),
+     *                         @OA\Property(property="image", type="string", example="https://example.com/image.jpg"),
+     *                         @OA\Property(property="description", type="string", example="Description text")
+     *                     )
+     *                 ),
+     *                 @OA\Property(property="per_page", type="integer", example=10),
+     *                 @OA\Property(property="total", type="integer", example=50)
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=404,
+     *         description="No results found",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="No results found"),
+     *             @OA\Property(property="data", type="array", @OA\Items())
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation error",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="Validation failed"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=401,
+     *         description="Unauthenticated",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="Unauthenticated")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=500,
+     *         description="Server error",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="Something went wrong"),
+     *             @OA\Property(property="data", type="string")
+     *         )
+     *     )
+     * )
+     *
      * Universal search across different content types
      *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Search successful.","data":{"verses":[],"chapters":[],"duas":[],"athkars":[],"albums":[]}}'])]
-    #[QueryParameter(name: 'keyword', type: 'string', required: true), QueryParameter(name: 'type', type: 'string', required: false, description: 'Filter by type: verses, chapters, duas, athkars, albums')]
     public function search(Request $request)
     {
         $input = $request->all();
@@ -616,7 +1265,7 @@ class CommonController extends ApiController
                         break;
                     case 'ANASHEED':
                         $select_fields = "music_album.id,music_album." . $locale . "_title as title,music_album.image";
-                        $data = MusicAlbum::selectRaw($select_fields)->leftJoin('songs', 'music_album.id', '=', 'songs.music_album_id')->where('music_album.status', 1)->has('songs');
+                        $data = EntitiesMusicAlbum::selectRaw($select_fields)->leftJoin('songs', 'music_album.id', '=', 'songs.music_album_id')->where('music_album.status', 1)->has('songs');
                         if ($request->keyword) {
                             $search = normalizedArabic($request->keyword);
                             $data->where(function ($query) use ($search) {

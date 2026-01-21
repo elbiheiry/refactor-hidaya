@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller as BaseController;
 use Illuminate\Foundation\Validation\ValidatesRequests;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
-use App\Models\User;
+use Modules\User\Entities\User;
 use App\CustomClasses\EmailProvider;
 use Illuminate\Support\Facades\Auth;
 
@@ -38,20 +38,20 @@ class Controller extends BaseController
         }
 
         if (!$user_id) {
-            $request->session()->flash('alert-danger', ('Something went wrong. Please try again.'));
+            session()->flash('alert-danger', ('Something went wrong. Please try again.'));
             return $redirect_to;
         }
 
         $user_id = decrypt($user_id);
         if (!$user_id) {
-            $request->session()->flash('alert-danger', ('Something went wrong. Please try again.'));
+            session()->flash('alert-danger', ('Something went wrong. Please try again.'));
             return $redirect_to;
         }
 
         $user = User::find($user_id);
 
         if (!$user) {
-            $request->session()->flash('alert-danger', ('Something went wrong. Please try again.'));
+            session()->flash('alert-danger', ('Something went wrong. Please try again.'));
             return $redirect_to;
         }
 
@@ -91,7 +91,7 @@ class Controller extends BaseController
 
         //Common::sendVerificationEmail($slug, $latest_email->remember_token, $latest_email->email, $this->user->first_name);
 
-        $request->session()->flash('alert-success', ('Confirmation email has been sent again. Please verify your account.'));
+        session()->flash('alert-success', ('Confirmation email has been sent again. Please verify your account.'));
 
         return back();
     }

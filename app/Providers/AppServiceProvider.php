@@ -2,14 +2,9 @@
 
 namespace App\Providers;
 
-use Dedoc\Scramble\Scramble;
-use Dedoc\Scramble\Support\Generator\OpenApi;
-use Dedoc\Scramble\Support\Generator\SecurityScheme;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Routing\Route;
-use Illuminate\Support\Str;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -38,17 +33,6 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register()
     {
-        Scramble::configure()
-            ->routes(function (Route $route) {
-                // Include routes that start with 'api/' or any other custom logic
-                return Str::startsWith($route->uri, 'api/') || Str::startsWith($route->uri, 'your-custom-prefix/');
-            });
-
-        Scramble::configure()
-            ->withDocumentTransformers(function (OpenApi $openApi) {
-                $openApi->secure(
-                    SecurityScheme::http('bearer')
-                );
-            });
+        //
     }
 }

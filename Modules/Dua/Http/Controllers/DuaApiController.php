@@ -6,8 +6,6 @@ use App\Http\Controllers\ApiController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{Auth, App, Validator};
 use Modules\Dua\Entities\{DuaCategory, DuaSubcategory, DuaSubcategoryFavourite};
-use Dedoc\Scramble\Attributes\QueryParameter;
-use Dedoc\Scramble\Attributes\Response;
 
 
 class DuaApiController extends ApiController
@@ -22,13 +20,33 @@ class DuaApiController extends ApiController
     }
 
     /**
-     * Get all dua categories from database
+     * Get all Dua categories
+     *
+     * @OA\Post(
+     *     path="/api/dua-category",
+     *     tags={"Dua"},
+     *     summary="Get all Dua categories",
+     *     description="Retrieve paginated list of Dua categories with favorites and subcategory counts",
+     *     @OA\RequestBody(
+     *         required=false,
+     *         @OA\JsonContent(
+     *             @OA\Property(property="for_kids", type="integer", example=0, description="Filter for kids content (0 or 1)")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Dua categories retrieved successfully"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     )
+     * )
      *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Dua categories fetched successfully.","data":{"current_page":1,"data":[{"id":1,"title":"Morning Duas","image":"dua.png","favorite_count":5,"subcategory_count":10}],"total":20}}'])]
-    #[QueryParameter(name: 'for_kids', type: 'int', required: false, description: '1 for kids duas, 0 for general duas')]
     public function getDuaCategory(Request $request)
     {
         $input = $request->all();
@@ -57,13 +75,35 @@ class DuaApiController extends ApiController
         $this->response();
     }
     /**
-     * Get dua sub categories
+     * Get Dua subcategories
+     *
+     * @OA\Post(
+     *     path="/api/dua-sub-category",
+     *     tags={"Dua"},
+     *     summary="Get Dua subcategories",
+     *     description="Retrieve Dua subcategories by category ID or keyword search",
+     *     @OA\RequestBody(
+     *         required=false,
+     *         @OA\JsonContent(
+     *             @OA\Property(property="dua_category_id", type="integer", example=1),
+     *             @OA\Property(property="keyword", type="string", example="travel"),
+     *             @OA\Property(property="reciter_id", type="integer", example=1)
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Dua subcategories retrieved successfully"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     )
+     * )
      *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Dua subcategories fetched successfully.","data":{"current_page":1,"data":[{"id":1,"title":"Dua for guidance","ar_description":"...","description":"...","type":"text","audio":"dua.mp3"}],"total":10}}'])]
-    #[QueryParameter(name: 'dua_category_id', type: 'int', required: false), QueryParameter(name: 'keyword', type: 'string', required: false), QueryParameter(name: 'reciter_id', type: 'int', required: false)]
     public function getDuaSubCategory(Request $request)
     {
         $input = $request->all();
@@ -117,13 +157,36 @@ class DuaApiController extends ApiController
         $this->response();
     }
     /**
-     * Mark or unmark dua subcategory as favourite
+     * Mark/unmark Dua subcategory as favourite
+     *
+     * @OA\Post(
+     *     path="/api/dua-subcategory-favourite",
+     *     tags={"Dua"},
+     *     summary="Toggle Dua subcategory favourite",
+     *     description="Mark or unmark a Dua subcategory as favourite",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"status"},
+     *             @OA\Property(property="status", type="integer", example=1, description="1 to favorite, 0 to unfavorite"),
+     *             @OA\Property(property="dua_id", type="integer", example=1, description="Category ID to favorite all subcategories"),
+     *             @OA\Property(property="sub_dua_id", type="integer", example=5, description="Specific subcategory ID")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Marked as favourite")
+     *         )
+     *     )
+     * )
      *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Dua marked as favourite.","data":[]}'])]
-    #[QueryParameter(name: 'status', type: 'int', required: true, description: '1 for favourite, 0 for unfavourite'), QueryParameter(name: 'dua_id', type: 'int', required: false), QueryParameter(name: 'sub_dua_id', type: 'int', required: false)]
     public function dua_subcategory_favourite(Request $request)
     {
         $input = $request->all();
@@ -188,12 +251,28 @@ class DuaApiController extends ApiController
         $this->response();
     }
     /**
-     * Get list of favourite dua subcategories
+     * Get user's favourite Dua list
+     *
+     * @OA\Get(
+     *     path="/api/dua-subcategory-favourite-list",
+     *     tags={"Dua"},
+     *     summary="Get favourite Dua list",
+     *     description="Retrieve user's favourite Dua categories with subcategories",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Favourite list retrieved successfully"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     )
+     * )
      *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Favourite duas list fetched successfully.","data":{"current_page":1,"data":[{"id":1,"title":"Morning Duas","sub_dua":[{"id":1,"title":"Dua for guidance","ar_description":"...","description":"...","audio":"dua.mp3","duration":"00:02:00"}]}]}}'])]
     public function dua_subcategory_favourite_list(Request $request)
     {
         $input = $request->all();

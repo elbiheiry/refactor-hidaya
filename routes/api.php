@@ -25,47 +25,16 @@ use Illuminate\Support\Facades\Route;
 
 Route::group(['namespace' => 'Api', 'middleware' => ['Apis']], function () {
 
-    Route::post('userCheck', 'UserController@userCheck');
-    Route::post('userSocial', 'UserController@userSocial');
-    Route::post('signup', 'UserController@signup');
-    Route::post('login', 'UserController@login');
-    Route::post('guest_login', 'UserController@guestLogin');
-    Route::post('skip_guest_login', 'UserController@skipGuestLogin');
-    Route::post('forgot', 'UserController@forgot');
-    Route::post('otp_verify', 'UserController@otpVerify');
-    Route::post('reset_password', 'UserController@resetPassword');
-    Route::post('country', 'UserController@getCountry')->name('country');
-    Route::post('region', 'UserController@getRegion')->name('region');
-    Route::post('city', 'UserController@getCity')->name('city');
     Route::get('/api-log', 'ApiLogController@get');
-    Route::post('resend_otp', 'UserController@resendOtp');
     // Notification routes moved to Notification module
     Route::post('settings', 'CommonController@getSetting');
 
-    /* chat */
-    Route::post('user-online-offline', 'UserController@userOnlineOffline');
-    Route::post('user_block', 'UserController@userBlock');
-    Route::post('check_user_block', 'UserController@checkUserBlock');
-    Route::post('user-report', 'UserController@userReport');
     Route::post('pages/{slug}', 'CommonController@getPages');
     Route::post('faq', 'CommonController@getFaq');
-    Route::get('user-image', 'UserController@getImage');
     Route::get('group-image', 'GroupController@getImage');
-
-    Route::get('send-message', 'UserController@sendMessage');
 });
 
 Route::group(['namespace' => 'Api', 'middleware' => ['Apis', 'auth:api']], function ($request) {
-
-    Route::post('logout', 'UserController@logout');
-    Route::any('get_profile', 'UserController@getProfile');
-    Route::any('send-verification-link', 'UserController@sendVerificationLink');
-    Route::post('change_password', 'UserController@changePassword');
-    Route::post('update_profile', 'UserController@updateProfile');
-    Route::post('remove_profile', 'UserController@removeProfile');
-    // Notification routes moved to Notification module
-    Route::post('profile_seen_permissions', 'UserController@profileSeenPermissions');
-    Route::post('update-lang', 'UserController@defaultLangSet');
 
     Route::post('plans-cancel', [PlanController::class, 'cancel']);
     Route::post('plans-initiate', [PlanController::class, 'initiate']);
@@ -73,28 +42,6 @@ Route::group(['namespace' => 'Api', 'middleware' => ['Apis', 'auth:api']], funct
     Route::post('plans-purchase', 'PlanController@purchasePlan');
     Route::post('plans-history', 'PlanController@planHistory');
     Route::post('stop-paln', 'PlanController@planStop');
-
-    Route::post('check_phone_number', 'UserController@checkPhoneNumber');
-    Route::post('update_phone_number', 'UserController@updatePhoneNumber');
-
-    Route::post('home-data', 'UserController@userHomeData');
-    Route::get('radio-channels', 'UserController@radioChannels');
-
-    /* api */
-    Route::post('add-chat-media', 'UserController@addChatMedia');
-
-    // Notification routes moved to Notification module
-
-    Route::post('sync-contacts', 'UserController@syncContacts');
-    Route::post('delete_account', 'UserController@deleteAccount');
-
-    /* friends and chat*/
-    Route::post('add-friend', 'UserController@addFriend');
-    Route::post('friend-request-accept-decline', 'UserController@friendRequestAcceptDecline');
-    Route::post('user-block', 'UserController@userBlock');
-    Route::post('blocked-users', 'UserController@blockedUsers');
-    Route::post('my-friends', 'UserController@myFriends');
-    Route::post('make-favorite', 'UserController@makeFavorite');
 
     //Group apis
     Route::post('/add-group', 'GroupController@create');
@@ -108,8 +55,6 @@ Route::group(['namespace' => 'Api', 'middleware' => ['Apis', 'auth:api']], funct
     Route::post('/group-request-accept-decline', 'GroupController@groupRequestAcceptDecline');
 
     // Route::post('/generate-twilio-token', 'TwilioController@generateToken');
-
-    Route::post('/upload-audio', 'UserController@uploadAudio');
 
     // Music routes moved to Music module
 
@@ -141,8 +86,6 @@ Route::group(['namespace' => 'Api', 'middleware' => ['Apis', 'auth:api']], funct
     Route::post('get-question', 'QuizController@getQuestion');
     Route::post('quiz-answer', 'QuizController@quizAnswer');
     Route::post('get-leaderboard', 'QuizController@getLeaderboard');
-
-    Route::post('set-station', 'UserController@setStation');
 
     Route::post('contact-us', 'CommonController@contactUs');
 

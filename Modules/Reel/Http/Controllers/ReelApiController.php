@@ -4,8 +4,6 @@ namespace Modules\Reel\Http\Controllers;
 
 use App\Http\Controllers\ApiController;
 use Modules\Reel\Entities\{Reel, ReelComment, ReelCommentReport, ReelLike, ReelReport, ReelView};
-use Dedoc\Scramble\Attributes\QueryParameter;
-use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{App, Auth, Storage, Validator};
 
@@ -23,11 +21,33 @@ class ReelApiController extends ApiController
     /**
      * Get list of reels with likes, dislikes, and views
      *
+     * @OA\Get(
+     *     path="/api/reels/list",
+     *     tags={"Reels"},
+     *     summary="Get list of reels",
+     *     description="Retrieve paginated list of reels with likes, dislikes, views, and comments count",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(
+     *         name="user_id",
+     *         in="query",
+     *         description="Filter reels by specific user ID",
+     *         required=false,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Reels fetched successfully"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Reels fetched successfully.","data":{"current_page":1,"data":[{"id":1,"video":"url","image":"url","description":"text","user":{"name":"User Name"},"likes_count":10,"dislikes_count":2,"views_count":100,"comments_count":5}]}}'])]
-    #[QueryParameter(name: 'user_id', type: 'int', required: false, description: 'Filter by user ID')]
     public function listReel(Request $request)
     {
         try {
@@ -56,11 +76,34 @@ class ReelApiController extends ApiController
 
     /**
      * Get specific reel details
-     * @param Request $request
+     *
+     * @OA\Get(
+     *     path="/api/reels/details",
+     *     tags={"Reels"},
+     *     summary="Get specific reel details",
+     *     description="Retrieve detailed information about a specific reel",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(
+     *         name="reel_id",
+     *         in="query",
+     *         description="Base64 encoded reel ID",
+     *         required=true,
+     *         @OA\Schema(type="string")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Reel details fetched successfully"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     )
+     * )
      * 
+     * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Reel details fetched successfully.","data":[{"id":1,"video":"url","image":"url","description":"text","user":{"name":"User Name"},"likes_count":10,"dislikes_count":2,"views_count":100,"comments_count":5}}]'])]
     public function reelDetails(Request $request)
     {
         try {
@@ -86,11 +129,36 @@ class ReelApiController extends ApiController
     /**
      * Upload and add a new reel
      *
+     * @OA\Post(
+     *     path="/api/reels/add",
+     *     tags={"Reels"},
+     *     summary="Upload a new reel",
+     *     description="Upload a video reel with optional description",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\MediaType(
+     *             mediaType="multipart/form-data",
+     *             @OA\Schema(
+     *                 required={"video"},
+     *                 @OA\Property(property="video", type="string", format="binary", description="Video file (mp4, mov)"),
+     *                 @OA\Property(property="description", type="string", description="Optional reel description")
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Reel added successfully")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Reel added successfully.","data":[]}'])]
-    #[QueryParameter(name: 'video', type: 'file', required: true, description: 'Video file (mp4, mov)'), QueryParameter(name: 'description', type: 'string', required: false, description: 'Reel description')]
     public function addReel(Request $request)
     {
         $request->validate([
@@ -113,11 +181,32 @@ class ReelApiController extends ApiController
     /**
      * Delete a reel and its associated data
      *
+     * @OA\Post(
+     *     path="/api/reels/delete",
+     *     tags={"Reels"},
+     *     summary="Delete a reel",
+     *     description="Delete a reel and all associated comments, likes, and views",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"reel_id"},
+     *             @OA\Property(property="reel_id", type="integer", description="ID of the reel to delete")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Reel deleted successfully")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Reel deleted successfully.","data":[]}'])]
-    #[QueryParameter(name: 'reel_id', type: 'int', required: true)]
     public function deleteReel(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -144,11 +233,35 @@ class ReelApiController extends ApiController
     /**
      * Like or dislike a reel
      *
+     * @OA\Post(
+     *     path="/api/reels/like-dislike",
+     *     tags={"Reels"},
+     *     summary="Like or dislike a reel",
+     *     description="Add or remove like/dislike from a reel",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"reel_id", "type", "status"},
+     *             @OA\Property(property="reel_id", type="integer", description="ID of the reel"),
+     *             @OA\Property(property="type", type="string", enum={"LIKE", "DISLIKE"}, description="Type of action"),
+     *             @OA\Property(property="status", type="integer", enum={0, 1}, description="0=remove, 1=add")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Action completed successfully"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Action completed successfully.","data":{"id":1,"likes_count":10,"dislikes_count":2,"is_like_count":1,"is_dislike_count":0}}'])]
-    #[QueryParameter(name: 'reel_id', type: 'int', required: true), QueryParameter(name: 'type', type: 'string', required: true, description: 'LIKE or DISLIKE'), QueryParameter(name: 'status', type: 'int', required: true, description: '0 to remove, 1 to add')]
     public function reelLikeDislike(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -188,11 +301,34 @@ class ReelApiController extends ApiController
     /**
      * Add comment to a reel
      *
+     * @OA\Post(
+     *     path="/api/reels/comment/add",
+     *     tags={"Reels"},
+     *     summary="Add comment to reel",
+     *     description="Post a comment on a reel",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"reel_id", "comment"},
+     *             @OA\Property(property="reel_id", type="integer", description="ID of the reel"),
+     *             @OA\Property(property="comment", type="string", description="Comment text")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Comment added successfully"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Comment added successfully.","data":{"id":1,"comment":"Nice video","user":{"name":"User Name"}}}'])]
-    #[QueryParameter(name: 'reel_id', type: 'int', required: true), QueryParameter(name: 'comment', type: 'string', required: true)]
     public function addComment(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -223,11 +359,33 @@ class ReelApiController extends ApiController
     /**
      * Get list of comments for a reel
      *
+     * @OA\Get(
+     *     path="/api/reels/comment/list",
+     *     tags={"Reels"},
+     *     summary="Get reel comments",
+     *     description="Retrieve paginated list of comments for a specific reel",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(
+     *         name="reel_id",
+     *         in="query",
+     *         description="ID of the reel",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Comments fetched successfully"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Comments fetched successfully.","data":{"current_page":1,"data":[{"id":1,"comment":"Nice video","user":{"name":"User Name"}}]}}'])]
-    #[QueryParameter(name: 'reel_id', type: 'int', required: true)]
     public function listComment(Request $request)
     {
         try {
@@ -253,11 +411,32 @@ class ReelApiController extends ApiController
     /**
      * Delete a comment from reel
      *
+     * @OA\Post(
+     *     path="/api/reels/comment/delete",
+     *     tags={"Reels"},
+     *     summary="Delete a comment",
+     *     description="Remove a comment from a reel",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"comment_id"},
+     *             @OA\Property(property="comment_id", type="integer", description="ID of the comment to delete")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Comment deleted successfully")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Comment deleted successfully.","data":[]}'])]
-    #[QueryParameter(name: 'comment_id', type: 'int', required: true)]
     public function deleteComment(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -281,11 +460,32 @@ class ReelApiController extends ApiController
     /**
      * Add view count to a reel
      *
+     * @OA\Post(
+     *     path="/api/reels/view",
+     *     tags={"Reels"},
+     *     summary="Add view to reel",
+     *     description="Increment view count for a reel",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"reel_id"},
+     *             @OA\Property(property="reel_id", type="integer", description="ID of the reel")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="View added successfully")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"View added successfully.","data":[]}'])]
-    #[QueryParameter(name: 'reel_id', type: 'int', required: true)]
     public function addView(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -317,11 +517,33 @@ class ReelApiController extends ApiController
     /**
      * Report a reel for inappropriate content
      *
+     * @OA\Post(
+     *     path="/api/reels/report",
+     *     tags={"Reels"},
+     *     summary="Report a reel",
+     *     description="Report a reel for inappropriate or offensive content",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"reel_id"},
+     *             @OA\Property(property="reel_id", type="integer", description="ID of the reel to report"),
+     *             @OA\Property(property="message", type="string", description="Optional report message")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Reel reported successfully")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Reel reported successfully.","data":[]}'])]
-    #[QueryParameter(name: 'reel_id', type: 'int', required: true), QueryParameter(name: 'message', type: 'string', required: false, description: 'Report reason')]
     public function reportReel(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -355,11 +577,34 @@ class ReelApiController extends ApiController
     /**
      * Report a reel comment for inappropriate content
      *
+     * @OA\Post(
+     *     path="/api/reels/comment/report",
+     *     tags={"Reels"},
+     *     summary="Report a reel comment",
+     *     description="Report a comment for inappropriate or offensive content",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"reel_id", "reel_comment_id"},
+     *             @OA\Property(property="reel_id", type="integer", description="ID of the reel"),
+     *             @OA\Property(property="reel_comment_id", type="integer", description="ID of the comment to report"),
+     *             @OA\Property(property="message", type="string", description="Optional report message")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Comment reported successfully")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Comment reported successfully.","data":[]}'])]
-    #[QueryParameter(name: 'reel_id', type: 'int', required: true), QueryParameter(name: 'reel_comment_id', type: 'int', required: true), QueryParameter(name: 'message', type: 'string', required: false, description: 'Report reason')]
     public function reportReelComment(Request $request)
     {
         $validator = Validator::make($request->all(), [

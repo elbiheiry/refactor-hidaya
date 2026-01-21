@@ -8,7 +8,8 @@ use Illuminate\Foundation\Auth\AuthenticatesUsers;
 use Auth;
 use Carbon\Carbon;
 
-class LoginController extends Controller {
+class LoginController extends Controller
+{
     /*
       |--------------------------------------------------------------------------
       | Login Controller
@@ -20,7 +21,7 @@ class LoginController extends Controller {
       |
      */
 
-use AuthenticatesUsers;
+    use AuthenticatesUsers;
 
     /**
      * Where to redirect users after login.
@@ -34,7 +35,8 @@ use AuthenticatesUsers;
      *
      * @return void
      */
-    public function __construct() {
+    public function __construct()
+    {
         $this->middleware('guest')->except('logout');
     }
 
@@ -44,7 +46,8 @@ use AuthenticatesUsers;
      * @param  \Illuminate\Http\Request  $request
      * @return array
      */
-    protected function credentials(Request $request) {
+    protected function credentials(Request $request)
+    {
         $field = filter_var($request->get($this->username()), FILTER_VALIDATE_EMAIL) ? $this->username() : 'username';
 
         return [
@@ -60,28 +63,29 @@ use AuthenticatesUsers;
      * @param  mixed  $user
      * @return mixed
      */
-    protected function authenticated(Request $request, $user) {
+    protected function authenticated(Request $request, $user)
+    {
 
-        if ( $user->role_id == '4' ) {
+        if ($user->role_id == '4') {
             Auth::logout();
-            $request->session()->flash('alert-danger', 'Invalid Credentials ');
+            session()->flash('alert-danger', 'Invalid Credentials ');
             return back();
         }
         if ($user->role_id == '2' && $user->is_sub_admin != 1) {
             Auth::logout();
-            $request->session()->flash('alert-danger', 'Invalid Credentials ');
+            session()->flash('alert-danger', 'Invalid Credentials ');
             return back();
         }
         if ($user->status == '2') {
             Auth::logout();
-            $request->session()->flash('alert-danger', 'Your account is Inactive. Please contact to Administrator');
+            session()->flash('alert-danger', 'Your account is Inactive. Please contact to Administrator');
 
             return back();
         }
 
         if ($user->status == '3') {
             Auth::logout();
-            $request->session()->flash('alert-danger', 'Your account is Blocked. Please contact to Administrator');
+            session()->flash('alert-danger', 'Your account is Blocked. Please contact to Administrator');
 
             return back();
         }
@@ -90,7 +94,7 @@ use AuthenticatesUsers;
             if ($user->email_info) {
                 if ($user->email_info->status == '0') {
                     Auth::logout();
-                    $request->session()->flash('alert-danger', 'Your account is not active. Please activate your account first. If you did not receive confirmation email then click <a href="' . (route('resendverification', encrypt($user->id))) . '">here</a> to resend.');
+                    session()->flash('alert-danger', 'Your account is not active. Please activate your account first. If you did not receive confirmation email then click <a href="' . (route('resendverification', encrypt($user->id))) . '">here</a> to resend.');
 
                     return back();
                 }
@@ -121,7 +125,5 @@ use AuthenticatesUsers;
                 return redirectUser('dashboard');
             }
         }
-
     }
-
 }

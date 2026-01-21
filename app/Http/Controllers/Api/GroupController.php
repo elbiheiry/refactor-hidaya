@@ -2,11 +2,10 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Models\{User, Group, GroupMember};
+use Modules\User\Entities\{User, UserBlock};
+use App\Models\{Group, GroupMember};
 use Modules\Notification\Entities\Notification;
 use App\Http\Controllers\ApiController;
-use Dedoc\Scramble\Attributes\QueryParameter;
-use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{Input, Validator, Auth};
 
@@ -16,11 +15,38 @@ class GroupController extends ApiController
     /**
      * Create a new group
      *
+     * @OA\Post(
+     *     path="/api/group/create",
+     *     tags={"Groups"},
+     *     summary="Create a new group",
+     *     description="Create a new group with members and send notifications",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\MediaType(
+     *             mediaType="multipart/form-data",
+     *             @OA\Schema(
+     *                 required={"group_name"},
+     *                 @OA\Property(property="group_name", type="string", description="Name of the group"),
+     *                 @OA\Property(property="image", type="string", format="binary", description="Optional group image"),
+     *                 @OA\Property(property="members", type="string", description="Comma-separated user IDs")
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Group created successfully"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Group created successfully","data":{"id":1,"group_name":"Group Name","admin":1,"members":[]}}'])]
-    #[QueryParameter(name: 'group_name', type: 'string', required: true), QueryParameter(name: 'image', type: 'file', required: false, description: 'Group image'), QueryParameter(name: 'members', type: 'string', required: false, description: 'Comma-separated user IDs')]
     public function create(Request $request)
     {
         $input = $request->all();
@@ -101,11 +127,33 @@ class GroupController extends ApiController
     /**
      * Get group details with members
      *
+     * @OA\Get(
+     *     path="/api/group/detail",
+     *     tags={"Groups"},
+     *     summary="Get group details",
+     *     description="Retrieve detailed information about a specific group including members",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(
+     *         name="group_id",
+     *         in="query",
+     *         description="ID of the group",
+     *         required=true,
+     *         @OA\Schema(type="integer")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Group details get successfully"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Group details get successfully","data":{"id":1,"group_name":"Group Name","members":[]}}'])]
-    #[QueryParameter(name: 'group_id', type: 'int', required: true)]
     function groupDetail(Request $request)
     {
         $input = $request->all();
@@ -157,16 +205,26 @@ class GroupController extends ApiController
     /**
      * Get list of user's groups
      *
-     * @param Request $request
-     * @return void
-     */
-    /**
-     * Get list of user's groups
+     * @OA\Get(
+     *     path="/api/group/my-groups",
+     *     tags={"Groups"},
+     *     summary="Get user's groups",
+     *     description="Retrieve paginated list of groups user is a member of",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Group list get successfully"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     )
+     * )
      *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Group list get successfully","data":{"current_page":1,"data":[{"id":1,"group_name":"Group Name","members_count":5,"last_message":{}}]}}'])]
     function myGroup(Request $request)
     {
         try {
@@ -179,8 +237,8 @@ class GroupController extends ApiController
                 
                 $groupmembers->map(function($qa) {
                     $other_id = $qa['user_id'];
-                    $qa->is_block_byme = \App\Models\UserBlock::is_block_byme(Auth::user()->id, $other_id);
-                    $qa->is_block = \App\Models\UserBlock::is_block(Auth::user()->id, $other_id);
+                    $qa->is_block_byme = UserBlock::is_block_byme(Auth::user()->id, $other_id);
+                    $qa->is_block = UserBlock::is_block(Auth::user()->id, $other_id);
                 });
                 $group->members = $groupmembers;
                 return $group;
@@ -189,8 +247,8 @@ class GroupController extends ApiController
                 foreach ($groups as $i => $members) {
                     foreach ($groups[$i]->members as $j => $member) {
                         $other_id = $groups[$i]->members[$j]->user_id;
-                        $groups[$i]->members[$j]->is_block_byme = \App\Models\UserBlock::is_block_byme(Auth::user()->id, $other_id);
-                        $groups[$i]->members[$j]->is_block = \App\Models\UserBlock::is_block(Auth::user()->id, $other_id);
+                        $groups[$i]->members[$j]->is_block_byme = UserBlock::is_block_byme(Auth::user()->id, $other_id);
+                        $groups[$i]->members[$j]->is_block = UserBlock::is_block(Auth::user()->id, $other_id);
                     }
                     if (empty($members->lastMessages)) {
                         $groups[$i]->last_message = new \stdClass();
@@ -219,11 +277,32 @@ class GroupController extends ApiController
     /**
      * Delete a group and all its members
      *
+     * @OA\Post(
+     *     path="/api/group/delete",
+     *     tags={"Groups"},
+     *     summary="Delete a group",
+     *     description="Delete a group and remove all its members",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"group_id"},
+     *             @OA\Property(property="group_id", type="integer", description="ID of the group to delete")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Group deleted successfully")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Group deleted successfully","data":[]}'])]
-    #[QueryParameter(name: 'group_id', type: 'int', required: true)]
     function delete(Request $request)
     {
         $input = $request->all();
@@ -250,11 +329,38 @@ class GroupController extends ApiController
     /**
      * Edit group name and image
      *
+     * @OA\Post(
+     *     path="/api/group/edit",
+     *     tags={"Groups"},
+     *     summary="Edit group details",
+     *     description="Update group name and/or image",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\MediaType(
+     *             mediaType="multipart/form-data",
+     *             @OA\Schema(
+     *                 required={"group_id"},
+     *                 @OA\Property(property="group_id", type="integer", description="ID of the group"),
+     *                 @OA\Property(property="group_name", type="string", description="New group name"),
+     *                 @OA\Property(property="image", type="string", format="binary", description="New group image")
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Group updated successfully"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Group updated successfully","data":{"id":1,"group_name":"Updated Name"}}'])]
-    #[QueryParameter(name: 'group_id', type: 'int', required: true), QueryParameter(name: 'group_name', type: 'string', required: false), QueryParameter(name: 'image', type: 'file', required: false)]
     function editGroup(Request $request)
     {
         $input = $request->all();
@@ -299,11 +405,34 @@ class GroupController extends ApiController
     /**
      * Add members to a group
      *
+     * @OA\Post(
+     *     path="/api/group/add-members",
+     *     tags={"Groups"},
+     *     summary="Add members to group",
+     *     description="Add new members to an existing group",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"group_id", "members"},
+     *             @OA\Property(property="group_id", type="integer", description="ID of the group"),
+     *             @OA\Property(property="members", type="string", description="Comma-separated user IDs")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Group member(s) added successfully"),
+     *             @OA\Property(property="data", type="object")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Group member(s) added successfully","data":{"id":1,"members":[]}}'])]
-    #[QueryParameter(name: 'group_id', type: 'int', required: true), QueryParameter(name: 'members', type: 'string', required: true, description: 'Comma-separated user IDs')]
     function addMembers(Request $request)
     {
         $input = $request->all();
@@ -373,11 +502,33 @@ class GroupController extends ApiController
     /**
      * Remove a member from group
      *
+     * @OA\Post(
+     *     path="/api/group/delete-member",
+     *     tags={"Groups"},
+     *     summary="Remove member from group",
+     *     description="Remove a member from an existing group",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"group_id", "members"},
+     *             @OA\Property(property="group_id", type="integer", description="ID of the group"),
+     *             @OA\Property(property="members", type="integer", description="User ID to remove")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Group member deleted successfully")
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Group member deleted successfully","data":{"id":1,"members":[]}}'])]
-    #[QueryParameter(name: 'group_id', type: 'int', required: true), QueryParameter(name: 'members', type: 'int', required: true, description: 'User ID to remove')]
     function deleteMember(Request $request)
     {
         $input = $request->all();
@@ -432,11 +583,33 @@ class GroupController extends ApiController
     /**
      * Search groups by keyword
      *
+     * @OA\Get(
+     *     path="/api/group/search",
+     *     tags={"Groups"},
+     *     summary="Search groups",
+     *     description="Search for groups by keyword",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(
+     *         name="keyword",
+     *         in="query",
+     *         description="Search keyword",
+     *         required=true,
+     *         @OA\Schema(type="string")
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Group get successfully"),
+     *             @OA\Property(property="data", type="array", @OA\Items(type="object"))
+     *         )
+     *     )
+     * )
+     *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Group get successfully","data":[{"id":1,"group_name":"Group Name","is_member":true,"members":[]}]}'])]
-    #[QueryParameter(name: 'keyword', type: 'string', required: true)]
     function searchGroup(Request $request)
     {
         $input = $request->all();
@@ -461,8 +634,8 @@ class GroupController extends ApiController
                             ->get();
                         $groupmembers->map(function ($qa) {
                             $other_id = $qa['user_id'];
-                            $qa->is_block_byme = \App\Models\UserBlock::is_block_byme(Auth::user()->id, $other_id);
-                            $qa->is_block = \App\Models\UserBlock::is_block(Auth::user()->id, $other_id);
+                            $qa->is_block_byme = UserBlock::is_block_byme(Auth::user()->id, $other_id);
+                            $qa->is_block = UserBlock::is_block(Auth::user()->id, $other_id);
                         });
                         $group->members = $groupmembers;
                         return $group;
@@ -485,19 +658,35 @@ class GroupController extends ApiController
     }
 
     /**
-     * @author Rakesh Yadav
-     * @param Request $request
-     * @function used for respond group request
-     *
-     */
-    /**
      * Accept or decline group join request
+     *
+     * @OA\Post(
+     *     path="/api/group/request-action",
+     *     tags={"Groups"},
+     *     summary="Accept/decline group request",
+     *     description="Accept or decline a group join request",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"group_id", "status"},
+     *             @OA\Property(property="group_id", type="integer", description="ID of the group"),
+     *             @OA\Property(property="status", type="string", enum={"ACCEPT", "DECLINE"}, description="Action to perform")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Successful operation",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Request processed successfully")
+     *         )
+     *     )
+     * )
      *
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Request processed successfully","data":[]}'])]
-    #[QueryParameter(name: 'group_id', type: 'int', required: true), QueryParameter(name: 'status', type: 'int', required: true, description: '1=Accept, 2=Block, 3=Decline')]
     public function groupRequestAcceptDecline(Request $request)
     {
         $input = $request->all();
@@ -558,8 +747,6 @@ class GroupController extends ApiController
      * @param Request $request
      * @return void
      */
-    #[Response(200, 'Successful operation', 'application/json', 'object', 'json', ['{"status":"true","message":"Image fetched successfully","data":{"image":"url"}}'])]
-    #[QueryParameter(name: 'group_id', type: 'int', required: true)]
     public function getImage(Request $request)
     {
         $input = $request->all();
