@@ -57,21 +57,7 @@ Route::group(['namespace' => 'Api', 'middleware' => ['Apis', 'auth:api']], funct
     // Route::post('/generate-twilio-token', 'TwilioController@generateToken');
 
     // Music routes moved to Music module
-
-    Route::any('chapters', 'ChapterController@chapters');
-    Route::post('reciter_chapter', 'ChapterController@reciter_chapter');
-    Route::get('reciter_chapter_copy', 'ChapterController@reciter_chapter_copy');
-    Route::post('reciter_chapter_favourite', 'ChapterController@reciter_chapter_favourite');
-    Route::any('reciter-chapter-favourite-list', 'ChapterController@reciterChapterFavouriteList');
-    Route::post('verses', 'ChapterController@verses');
-    Route::get('verses-copy', 'ChapterController@versesCopy');
-    Route::post('reciter-verse-favourite', 'ChapterController@reciterVerseFavourite');
-    Route::any('reciter-verse-favourite-list', 'ChapterController@reciterVerseFavouriteList');
-    Route::post('interactive-verses', 'ChapterController@interactiveVerses');
-    Route::post('update-stage', 'ChapterController@updateStage');
-    Route::post('save-accuracy', 'ChapterController@saveAccuracy');
-    Route::post('search-shazam', 'ChapterController@searchShazam');
-    Route::post('generate-verse-number', 'ChapterController@generate_verse_number');
+    // Chapter & Verse routes moved to Quran module
 
     Route::post('reciters', 'CommonController@reciters');
     Route::post('chapter-reciters', 'CommonController@chapterReciters');
@@ -81,11 +67,6 @@ Route::group(['namespace' => 'Api', 'middleware' => ['Apis', 'auth:api']], funct
     Route::post('bookmark', 'CommonController@bookmark');
 
     Route::post('search', 'CommonController@search');
-
-    Route::post('get-quiz', 'QuizController@getQuiz');
-    Route::post('get-question', 'QuizController@getQuestion');
-    Route::post('quiz-answer', 'QuizController@quizAnswer');
-    Route::post('get-leaderboard', 'QuizController@getLeaderboard');
 
     Route::post('contact-us', 'CommonController@contactUs');
 

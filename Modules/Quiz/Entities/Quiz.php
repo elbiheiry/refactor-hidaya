@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Models;
+namespace Modules\Quiz\Entities;
 
 use Illuminate\Database\Eloquent\Model;
 use Auth;
@@ -9,7 +9,18 @@ class Quiz extends Model
 {
     protected $guarded = [];
     protected $fillable = [
-        'en_title', 'ar_title', 'fr_title', 'ur_title', 'hi_title', 'id_title', 'ms_title', 'tr_title', 'image', 'status', 'type', 'duration'
+        'en_title',
+        'ar_title',
+        'fr_title',
+        'ur_title',
+        'hi_title',
+        'id_title',
+        'ms_title',
+        'tr_title',
+        'image',
+        'status',
+        'type',
+        'duration'
     ];
     //protected $appends = ['is_following','no_of_following'];
 
@@ -36,7 +47,7 @@ class Quiz extends Model
     }
     public function question()
     {
-        return $this->hasMany('App\Models\Question', 'quiz_id')->where('status', 1);
+        return $this->hasMany('Modules\Quiz\Entities\Question', 'quiz_id')->where('status', 1);
     }
     /*public function getIsFollowingAttribute()
     {
