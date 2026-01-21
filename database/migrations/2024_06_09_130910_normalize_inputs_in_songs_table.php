@@ -3,6 +3,7 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
 {
@@ -12,8 +13,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('songs', function (Blueprint $table) {
-            $table->string('search_title')->nullable()->after('ar_title')->fulltext();
+            $table->string('search_title')->nullable()->after('ar_title');
         });
+
+        // Add fulltext index only for MySQL
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement('ALTER TABLE songs ADD FULLTEXT KEY search_title_fulltext (search_title)');
+        }
     }
 
     /**
@@ -22,7 +28,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('songs', function (Blueprint $table) {
-            //
+            $table->dropColumn('search_title');
         });
     }
 };
