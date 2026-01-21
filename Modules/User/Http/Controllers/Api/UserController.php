@@ -11,11 +11,15 @@ use Modules\User\Entities\{
     UserBlock,
     UserDevices,
 };
-use App\Models\{
+use Modules\Common\Entities\{
+    ConversationMedia,
+    Favorite,
+    Friend,
     Stream,
     GuestLogin,
-    PlanPurchase,
+    Message,
 };
+use Modules\Subscription\Entities\PlanPurchase;
 use Modules\Music\Entities\MusicAlbum;
 use Modules\Notification\Entities\Notification;
 use Modules\Notification\Lib\PushNotification;
@@ -2012,7 +2016,7 @@ class UserController extends ApiController
         $input = $request->all();
         $thumbfilePath = '';
 
-        $chat = new \App\Models\ConversationMedia();
+        $chat = new ConversationMedia();
         $userid = Auth::user()->id;
         $contentType = $request->content_type;
 
@@ -2375,7 +2379,7 @@ class UserController extends ApiController
                 if (!empty($members)) {
                     foreach ($members as $k => $member) {
                         $friend_id = $member->id;
-                        $members[$k]->is_friend = \App\Models\Friend::getFriendStatus($user_id, $friend_id);
+                        $members[$k]->is_friend = Friend::getFriendStatus($user_id, $friend_id);
                         $contacts = array_diff($contacts, [$member->phone_code . $member->phone_number]);
                     }
                 }
@@ -2455,7 +2459,7 @@ class UserController extends ApiController
             try {
                 $is_blocked = UserBlock::getIsBlocked($user_id, $friend_id);
                 if (empty($is_blocked)) {
-                    $is_requested = \App\Models\Friend::where(function ($result) use ($user_id, $friend_id) {
+                    $is_requested = Friend::where(function ($result) use ($user_id, $friend_id) {
                         $result->where('user_id', $user_id)
                             ->where('friend_id', $friend_id);
                     })
@@ -2469,7 +2473,7 @@ class UserController extends ApiController
                         $this->message = trans('api_common.user.request_already_sent');
                         $this->data = [];
                     } else {
-                        $friend = new \App\Models\Friend();
+                        $friend = new Friend();
                         $friend->user_id = $user_id;
                         $friend->friend_id = $friend_id;
                         $friend->save();
@@ -2478,7 +2482,7 @@ class UserController extends ApiController
                         $this->status = "true";
                         $this->message = trans('api_common.user.request_sent');
                         $profile = User::getBasicInfo($friend_id);
-                        $profile->is_friend = \App\Models\Friend::getFriendStatus($user_id, $friend_id);
+                        $profile->is_friend = Friend::getFriendStatus($user_id, $friend_id);
                         $this->data = $profile;
                     }
                 } elseif ($is_blocked->user_id == $user_id) {
@@ -2548,9 +2552,9 @@ class UserController extends ApiController
             $friend_id = $input['user_id'];
             try {
                 if ($input['status'] == 1) {
-                    $favorite = \App\Models\Favorite::where('user_id', $user_id)->first();
+                    $favorite = Favorite::where('user_id', $user_id)->first();
                     if (empty($favorite)) {
-                        $favorite = new \App\Models\Favorite();
+                        $favorite = new Favorite();
                     }
                     $favorite->user_id = $user_id;
                     $favorite->friend_id = $friend_id;
@@ -2558,7 +2562,7 @@ class UserController extends ApiController
                     $this->status = "true";
                     $this->message = trans('api_common.user.favorite');
                 } else {
-                    \App\Models\Favorite::where('user_id', $user_id)->delete();
+                    Favorite::where('user_id', $user_id)->delete();
                     $this->status = "true";
                     $this->message = trans('api_common.user.unfavorite');
                 }
@@ -2633,7 +2637,7 @@ class UserController extends ApiController
             $user_id  = Auth::user()->id;
             $friend_id = $input['user_id'];
             try {
-                $is_requested = \App\Models\Friend::where(function ($result) use ($user_id, $friend_id) {
+                $is_requested = Friend::where(function ($result) use ($user_id, $friend_id) {
                     $result->where('user_id', $user_id)
                         ->where('friend_id', $friend_id);
                 })
@@ -2665,7 +2669,7 @@ class UserController extends ApiController
                         }
                         $profile = User::getBasicInfo($friend_id);
                         $profile->makeHidden(['allergies', 'total_order', 'total_booking', 'total_calories', 'today_calories', 'weeks', 'weeks_array', 'restaurant', 'restaurant_array', 'cuisine', 'cuisine_array', 'food_types', 'food_types_array', 'service', 'service_array', 'park', 'park_array', 'payment', 'payment_array', 'rating']);
-                        $profile->is_friend = \App\Models\Friend::getFriendStatus($user_id, $friend_id);
+                        $profile->is_friend = Friend::getFriendStatus($user_id, $friend_id);
                         $this->data = $profile;
                     } elseif ($is_blocked->user_id == $user_id) {
                         $this->status = "false";
@@ -2890,10 +2894,10 @@ class UserController extends ApiController
         if (isset($request->page) && $request->page == -1) {
             $perPage = 999999;
         }
-        $friends = \App\Models\Friend::getFriends()->paginate($perPage);
+        $friends = Friend::getFriends()->paginate($perPage);
         foreach ($friends as $k => $friend) {
             $friends[$k]->profile_picture = file_checker($friend->profile_picture, 'avatar');
-            $friends[$k]->last_message = \App\Models\Message::getLastMessage($friend->id, Auth::user()->id);
+            $friends[$k]->last_message = Message::getLastMessage($friend->id, Auth::user()->id);
         }
         if (isset($friends[0])) {
             $this->status = "true";

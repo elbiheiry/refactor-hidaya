@@ -3,7 +3,7 @@
 namespace Modules\User\Http\Middleware;
 
 use Closure;
-use App\Models\ApiLogs;
+use Modules\Common\Entities\ApiLogs;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;

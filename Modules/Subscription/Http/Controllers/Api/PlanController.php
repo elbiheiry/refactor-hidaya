@@ -5,7 +5,7 @@ namespace Modules\Subscription\Http\Controllers\Api;
 use App\Enums\{TransactionStatus, TransactionType};
 use App\Http\Controllers\ApiController;
 use Modules\Subscription\Entities\{Plan, PlanPurchase};
-use App\Models\Transaction;
+use Modules\Common\Entities\Transaction;
 use Exception;
 use Illuminate\Http\{Request, JsonResponse};
 use Illuminate\Support\Facades\{App, Auth, Validator};

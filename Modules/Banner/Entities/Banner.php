@@ -2,7 +2,7 @@
 
 namespace Modules\Banner\Entities;
 
-use App\Models\MobileScreen;
+use Modules\Common\Entities\MobileScreen;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 

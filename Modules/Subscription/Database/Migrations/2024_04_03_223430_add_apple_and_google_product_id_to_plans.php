@@ -1,6 +1,6 @@
 <?php
 
-use App\Models\Plan;
+use Modules\Subscription\Entities\Plan;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -23,7 +23,7 @@ return new class extends Migration
             'Half Yearly' => ['apple' => 'HidayaSixMonthsPremium', 'google' => 'halfyear'],
             'Yearly' => ['apple' => 'HidayaTwelveMonthsPremium', 'google' => 'year'],
         ])
-            ->each(fn ($ids, $title) => Plan::whereEnTitle($title)->update([
+            ->each(fn($ids, $title) => Plan::whereEnTitle($title)->update([
                 'apple_product_id' => $ids['apple'],
                 'google_product_id' => $ids['google'],
             ]));

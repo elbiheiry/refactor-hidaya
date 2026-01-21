@@ -4,7 +4,7 @@ namespace Modules\Subscription\Listeners\GooglePlay;
 
 use Modules\Subscription\Entities\Plan;
 use Modules\Subscription\Entities\PlanPurchase;
-use App\Models\Transaction;
+use Modules\Common\Entities\Transaction;
 use Imdhemy\Purchases\Events\GooglePlay\SubscriptionCanceled;
 use Throwable;
 

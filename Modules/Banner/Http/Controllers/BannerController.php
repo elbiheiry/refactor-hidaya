@@ -3,7 +3,7 @@
 namespace Modules\Banner\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Models\MobileScreen;
+use Modules\Common\Entities\MobileScreen;
 use Modules\Banner\Entities\Banner;
 use Modules\Banner\Http\Requests\BannerRequest;
 use Illuminate\View\View;

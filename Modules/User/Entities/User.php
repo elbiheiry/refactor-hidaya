@@ -2,13 +2,12 @@
 
 namespace Modules\User\Entities;
 
-use App\Models\OauthAccessToken;
+use Modules\Common\Entities\OauthAccessToken;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Laravel\Passport\HasApiTokens;
 use DB;
 use Auth;
-use App\Models\Review;
 use Illuminate\Auth\Passwords\CanResetPassword;
 
 class User extends Authenticatable

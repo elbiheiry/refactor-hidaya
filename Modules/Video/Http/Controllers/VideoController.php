@@ -3,7 +3,8 @@
 namespace Modules\Video\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Models\{Reciter, MusicAlbum};
+use Modules\Reciter\Entities\Reciter;
+use Modules\Music\Entities\MusicAlbum;
 use Modules\Video\Entities\Video;
 use Modules\Video\Http\Requests\VideoRequest;
 use Illuminate\Database\Eloquent\ModelNotFoundException;

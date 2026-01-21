@@ -3,7 +3,8 @@
 namespace Modules\User\Http\Controllers\Admin;
 
 use Modules\User\Entities\{User, UserDevices};
-use App\Models\{Role, PlanPurchase};
+use Modules\Common\Entities\Role;
+use Modules\Subscription\Entities\PlanPurchase;
 use Modules\Location\Entities\Country;
 use Illuminate\Support\Facades\{Mail, Validator, Storage};
 use Illuminate\Http\Request;

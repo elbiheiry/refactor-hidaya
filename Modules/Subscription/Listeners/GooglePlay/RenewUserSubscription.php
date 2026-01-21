@@ -6,7 +6,7 @@ use App\Enums\DeviceType;
 use App\Enums\PaymentStatus;
 use Modules\Subscription\Entities\Plan;
 use Modules\Subscription\Entities\PlanPurchase;
-use App\Models\Transaction;
+use Modules\Common\Entities\Transaction;
 use Illuminate\Support\Str;
 use Imdhemy\Purchases\Events\GooglePlay\SubscriptionRenewed;
 use Throwable;
