@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Listeners\GooglePlay;
+namespace Modules\Subscription\Listeners\GooglePlay;
 
 use App\Enums\DeviceType;
 use App\Enums\PaymentStatus;
-use App\Models\Plan;
-use App\Models\PlanPurchase;
+use Modules\Subscription\Entities\Plan;
+use Modules\Subscription\Entities\PlanPurchase;
 use App\Models\Transaction;
 use Illuminate\Support\Str;
 use Imdhemy\Purchases\Events\GooglePlay\SubscriptionRenewed;

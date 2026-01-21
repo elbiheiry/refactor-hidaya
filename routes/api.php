@@ -4,7 +4,6 @@ header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Headers: *');
 header('Access-Control-Allow-Methods: *');
 
-use App\Http\Controllers\Api\PlanController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -36,12 +35,7 @@ Route::group(['namespace' => 'Api', 'middleware' => ['Apis']], function () {
 
 Route::group(['namespace' => 'Api', 'middleware' => ['Apis', 'auth:api']], function ($request) {
 
-    Route::post('plans-cancel', [PlanController::class, 'cancel']);
-    Route::post('plans-initiate', [PlanController::class, 'initiate']);
-    Route::post('plans-list', 'PlanController@getPlanList');
-    Route::post('plans-purchase', 'PlanController@purchasePlan');
-    Route::post('plans-history', 'PlanController@planHistory');
-    Route::post('stop-paln', 'PlanController@planStop');
+    // Plan/Subscription routes moved to Subscription module
 
     //Group apis
     Route::post('/add-group', 'GroupController@create');

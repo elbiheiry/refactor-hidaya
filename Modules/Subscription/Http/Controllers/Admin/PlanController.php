@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace Modules\Subscription\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Plan\PlanRequest;
-use App\Models\Plan;
+use Modules\Subscription\Http\Requests\Plan\PlanRequest;
+use Modules\Subscription\Entities\Plan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Auth;
 
 class PlanController extends Controller
 {
-    public $pageUrl = "plan";
+    public $pageUrl = "subscription::plan";
     public $langPath = "plan";
     public $pageTitle = 'Admin | Manage';
     public Plan $Models;

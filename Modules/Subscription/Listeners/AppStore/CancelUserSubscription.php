@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Listeners\AppStore;
+namespace Modules\Subscription\Listeners\AppStore;
 
 use Imdhemy\Purchases\Events\AppStore\Refund;
 

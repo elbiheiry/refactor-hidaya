@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests\Plan;
+namespace Modules\Subscription\Http\Requests\Plan;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;

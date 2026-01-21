@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Listeners\AppStore;
+namespace Modules\Subscription\Listeners\AppStore;
 
 use App\Enums\DeviceType;
 use App\Enums\PaymentStatus;
-use App\Models\Plan;
-use App\Models\PlanPurchase;
+use Modules\Subscription\Entities\Plan;
+use Modules\Subscription\Entities\PlanPurchase;
 use App\Models\Transaction;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
