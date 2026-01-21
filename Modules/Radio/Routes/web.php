@@ -15,7 +15,7 @@ Route::group(['middleware' => ['auth'], 'prefix' => 'admin', 'as' => 'admin.'], 
     Route::get('station/{station_id}/playlists', [StationController::class, 'playLists'])->name('station.playlist');
     Route::get('station/{station_id}/playlist/create', [StationController::class, 'playListCreate'])->name('station.playListCreate');
     Route::post('station/{station_id}/playlist/create', [StationController::class, 'playListStore'])->name('station.playListStore');
-    Route::get('station/{station_id}/playlist/{id}', [StationController::class, 'playlistDetail'])->name('playlist.show');
+    Route::get('station/{station_id}/playlist/{id}', [StationController::class, 'playlistDetail'])->name('station.playlist.show');
 
     // Timeslot Routes
     Route::resource('timeslots', TimeSlotController::class);
