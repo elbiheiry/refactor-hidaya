@@ -76,9 +76,7 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'namespace' => '\Modules\Co
     Route::post('tree_view', 'HomeController@treeView')->name('ajax.tree.view');
     Route::post('/reset', 'HomeController@resetpassword')->name('reset');
 
-    /* user management */
-    Route::get('user/update_status', 'UserController@updateStatus')->name('user.status');
-    Route::resource('user', 'UserController');
+    /* user management - moved to User module */
 
     /* role management */
     Route::get('role/update_status', 'RoleController@updateStatus')->name('role.status');

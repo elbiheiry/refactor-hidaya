@@ -27,7 +27,6 @@ class UserRequest extends FormRequest
             'zip_code' => 'required',
             'profile_picture' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg',
             'email' => 'nullable|email|unique:users',
-            'role_id' => 'required',
         ];
     }
 

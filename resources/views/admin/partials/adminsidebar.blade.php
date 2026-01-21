@@ -45,7 +45,7 @@
                             id="base">
                             <ul class="nav nav-collapse ">
                                 <li>
-                                    <a href="{{ routeUser('user.index', ['type' => 'user']) }}">
+                                    <a href="{{ routeUser('user.index') }}">
                                         <span
                                             class="sub-item">{{ Illuminate\Support\Str::plural(__('admin_lang.user')) }}</span>
                                     </a>

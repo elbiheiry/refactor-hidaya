@@ -264,7 +264,10 @@
                                 <!-- <div class="dropdown-divider"></div> -->
                                 <!-- <a class="dropdown-item" href="#">{{ __('admin_lang.account').' '.__('admin_lang.setting')}}</a> -->
                                 <div class="dropdown-divider"></div>
-                                <a class="dropdown-item" href="{{ route('logout') }}">{{ __('admin_lang.logout')}}</a>
+                                <a class="dropdown-item" href="#" onclick="event.preventDefault(); document.getElementById('logout-form').submit();">{{ __('admin_lang.logout')}}</a>
+                                <form id="logout-form" action="{{ route('admin.logout') }}" method="POST" style="display: none;">
+                                    @csrf
+                                </form>
                             </li>
                         </div>
                     </ul>
@@ -376,7 +379,7 @@
                         <a href="{{ userUrl('profile') }}" class="btn btn-default btn-flat">{{ trans("admin_lang.profile") }}</a>
                      </div>
                      <div class="pull-right">
-                        <a href="{{ route('logout') }}" class="btn btn-default btn-flat">{{ trans("admin_lang.sign_out") }}</a>
+                        <a href="#" onclick="event.preventDefault(); document.getElementById('logout-form').submit();" class="btn btn-default btn-flat">{{ trans("admin_lang.sign_out") }}</a>
                      </div>
                   </li>
                </ul>

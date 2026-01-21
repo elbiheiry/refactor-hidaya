@@ -20,7 +20,7 @@ class AuthController extends Controller
         if (Auth::guard('admin')->check()) {
             return redirect()->route('admin.dashboard');
         }
-        return view('admin::auth.login');
+        return view('auth.login');
     }
 
     /**
