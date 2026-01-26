@@ -27,7 +27,7 @@
         <div class="row">
             <div class="col-md-12">
                 {{Form::open(array('route' => [routeFormUser($pagePath.'.store')],'files'=>true, 'class'=>'upload_submit'))}}
-                    @include('admin.'.$pagePath.'.form')
+                    @include('admin::'.$pagePath.'.form')
                 {{ Form::close() }}
             </div>
         </div>

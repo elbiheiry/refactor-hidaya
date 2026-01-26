@@ -337,7 +337,7 @@ class StationController extends Controller
             'page_title' => 'Admin | Manage ' . ucwords('music'),
             'station_id' => $station_id
         ];
-        return view('admin.music.index', $data);
+        return view('radio::music.index', $data);
     }
 
     public function addMusic($station_id)
@@ -348,7 +348,7 @@ class StationController extends Controller
             'pagePath' => 'music',
             'station_id' => $station_id
         ];
-        return view('admin.music.create', $data);
+        return view('radio::music.create', $data);
     }
 
     public function storeMusic($station_id, Request $request)
@@ -437,7 +437,7 @@ class StationController extends Controller
             'id' => encrypt($music_id),
             'linked' => $linked
         ];
-        return view('admin.music.attach', $sdata);
+        return view('radio::music.attach', $sdata);
     }
 
     public function attachMusicSave($station_id, $id, Request $request)
@@ -463,6 +463,6 @@ class StationController extends Controller
             'station_id' => encrypt($station_id),
             'id' => encrypt($music_id),
         ];
-        return view('admin.music.view', $sdata);
+        return view('radio::music.view', $sdata);
     }
 }

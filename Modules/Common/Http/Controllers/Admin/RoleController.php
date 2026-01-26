@@ -100,7 +100,7 @@ class RoleController extends Controller
             'langPath' => $this->langPath,
             'page_title' => 'Admin | Manage ' . ucwords($this->pageUrl),
         ];
-        return view('admin.' . $this->pageUrl . '.index', $data);
+        return view('admin::roles.index', $data);
     }
 
     public function create(Request $request)
@@ -115,7 +115,7 @@ class RoleController extends Controller
             'modules' => $modules,
             'rolePermissions' => []
         ];
-        return view('admin.' . $this->pageUrl . '.create', $data);
+        return view('admin::roles.create', $data);
     }
     public function store(Request $request)
     {
@@ -176,7 +176,7 @@ class RoleController extends Controller
             'modules' => $modules,
             'rolePermissions' => $rolePermissions
         ];
-        return view('admin.' . $this->pageUrl . '.show', $data);
+        return view('admin::roles.show', $data);
     }
 
     /**
@@ -202,7 +202,7 @@ class RoleController extends Controller
             'modules' => $modules,
             'rolePermissions' => $rolePermissions
         ];
-        return view('admin.' . $this->pageUrl . '.edit', $data);
+        return view('admin::roles.edit', $data);
     }
 
     public function update(Request $request, $id)

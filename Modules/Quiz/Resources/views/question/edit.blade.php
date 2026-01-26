@@ -36,7 +36,7 @@
                         'files' => true,
                         'class' => 'upload_submit',
                     ]) !!}
-                    @include('admin.' . $pagePath . '.form')
+                    @include('quiz::' . $pagePath . '.form')
                     {!! Form::close() !!}
                 </div>
             </div>
