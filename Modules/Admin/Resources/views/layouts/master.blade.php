@@ -79,12 +79,12 @@
                                 </a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('admin.roles.*') ? 'active' : '' }}" href="{{ route('admin.roles.index') }}">
+                                <a class="nav-link {{ request()->routeIs('admin.role.*') ? 'active' : '' }}" href="{{ route('admin.role.index') }}">
                                     <i class="fas fa-users-cog"></i> Roles
                                 </a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link {{ request()->routeIs('admin.permissions.*') ? 'active' : '' }}" href="{{ route('admin.permissions.index') }}">
+                                <a class="nav-link {{ request()->routeIs('admin.permission.*') ? 'active' : '' }}" href="{{ route('admin.permission.index') }}">
                                     <i class="fas fa-key"></i> Permissions
                                 </a>
                             </li>

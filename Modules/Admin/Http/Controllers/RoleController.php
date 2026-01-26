@@ -2,125 +2,195 @@
 
 namespace Modules\Admin\Http\Controllers;
 
-use Illuminate\Contracts\Support\Renderable;
+use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Illuminate\Routing\Controller;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\Models\Permission;
-use Illuminate\Support\Facades\DB;
 
 class RoleController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     * @return Renderable
-     */
-    public function index()
+    public $pageUrl = "role";
+    public $viewPath = "admin::roles";
+    public $langPath = "role";
+    public array $sortable_columns = [];
+
+    public function __construct()
     {
-        $roles = Role::with('permissions')->paginate(15);
-        return view('admin::roles.index', compact('roles'));
+        $this->sortable_columns = [
+            0 => 'id',
+            1 => 'name',
+            2 => 'created_at'
+        ];
     }
 
-    /**
-     * Show the form for creating a new resource.
-     * @return Renderable
-     */
+    public function index(Request $request)
+    {
+        if ($request->ajax()) {
+            $limit = $request->input('length');
+            $start = $request->input('start');
+            $search = $request['search']['value'];
+            $orderby = $request['order']['0']['column'];
+            $order = $orderby != "" ? $request['order']['0']['dir'] : "";
+            $draw = $request['draw'];
+            $sortable_columns = $this->sortable_columns;
+
+            $query = Role::where('guard_name', 'admin');
+
+            if ($search && !empty($search)) {
+                $query->where('name', 'LIKE', '%' . $search . '%');
+            }
+
+            $totaldata = $query->count();
+
+            $response = $query->orderBy($sortable_columns[$orderby], $order)
+                ->offset($start)
+                ->limit($limit)
+                ->withCount('permissions')
+                ->get();
+
+            $datas = array();
+            $i = 1;
+            foreach ($response as $value) {
+                $u['DT_RowId'] = $start + $i;
+                $u['name'] = $value->name;
+                $u['permissions_count'] = $value->permissions_count . ' permissions';
+                $u['created_at'] = $value->created_at->format('M d, Y');
+
+                $u['actions'] = '<div class="btn-group" role="group">';
+                $u['actions'] .= createEditAction($this->pageUrl . '.edit', [encrypt($value->id)]);
+                $u['actions'] .= createViewAction($this->pageUrl . '.show', [encrypt($value->id)]);
+                $u['actions'] .= '</div>';
+
+                $datas[] = $u;
+                $i++;
+                unset($u);
+            }
+
+            $return = [
+                "draw" => intval($draw),
+                "recordsFiltered" => intval($totaldata),
+                "recordsTotal" => intval($totaldata),
+                "data" => $datas
+            ];
+            return $return;
+        }
+
+        $data = [
+            "langPath" => $this->langPath,
+            'pagePath' => $this->pageUrl,
+            'page_title' => 'Admin | Manage Roles',
+        ];
+        return view($this->viewPath . '.index', $data);
+    }
+
     public function create()
     {
-        $permissions = Permission::all();
-        return view('admin::roles.create', compact('permissions'));
+        $permissions = Permission::where('guard_name', 'admin')->get();
+        $data = [
+            "page_title" => "Admin | Create Role",
+            "langPath" => $this->langPath,
+            'pagePath' => $this->pageUrl,
+            'permissions' => $permissions
+        ];
+        return view($this->viewPath . '.create', $data);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     * @param Request $request
-     * @return Renderable
-     */
     public function store(Request $request)
     {
         $request->validate([
             'name' => 'required|unique:roles,name|max:255',
-            'guard_name' => 'nullable|string|max:255',
+            'permissions' => 'nullable|array',
         ]);
 
-        $role = Role::create([
-            'name' => $request->name,
-            'guard_name' => $request->guard_name ?? 'web',
-        ]);
+        try {
+            $role = Role::create([
+                'name' => $request->name,
+                'guard_name' => 'admin',
+            ]);
 
-        if ($request->has('permissions')) {
-            $role->syncPermissions($request->permissions);
+            if ($request->has('permissions')) {
+                $role->syncPermissions($request->permissions);
+            }
+
+            session()->flash('alert-success', trans("admin_lang.record_add_success"));
+            return redirectRoute($this->pageUrl . '.index');
+        } catch (\Exception $e) {
+            session()->flash('alert-danger', trans("admin_lang.something_went_wrong"));
+            return redirect()->back()->withInput();
         }
-
-        return redirect()->route('admin.roles.index')
-            ->with('success', 'Role created successfully.');
     }
 
-    /**
-     * Show the specified resource.
-     * @param int $id
-     * @return Renderable
-     */
     public function show($id)
     {
+        $id = decrypt($id);
         $role = Role::with('permissions')->findOrFail($id);
-        return view('admin::roles.show', compact('role'));
+
+        $data = [
+            'page_title' => 'Admin | View Role',
+            'langPath' => $this->langPath,
+            'pagePath' => $this->pageUrl,
+            'role' => $role,
+            'id' => encrypt($id),
+        ];
+        return view($this->viewPath . '.show', $data);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     * @param int $id
-     * @return Renderable
-     */
     public function edit($id)
     {
+        $id = decrypt($id);
         $role = Role::findOrFail($id);
-        $permissions = Permission::all();
+        $permissions = Permission::where('guard_name', 'admin')->get();
         $rolePermissions = $role->permissions->pluck('id')->toArray();
-        return view('admin::roles.edit', compact('role', 'permissions', 'rolePermissions'));
+
+        $data = [
+            'page_title' => 'Admin | Update Role',
+            'sdata' => $role,
+            "langPath" => $this->langPath,
+            'pagePath' => $this->pageUrl,
+            'permissions' => $permissions,
+            'rolePermissions' => $rolePermissions
+        ];
+        return view($this->viewPath . '.edit', $data);
     }
 
-    /**
-     * Update the specified resource in storage.
-     * @param Request $request
-     * @param int $id
-     * @return Renderable
-     */
     public function update(Request $request, $id)
     {
+        $id = decrypt($id);
         $role = Role::findOrFail($id);
 
         $request->validate([
             'name' => 'required|max:255|unique:roles,name,' . $role->id,
-            'guard_name' => 'nullable|string|max:255',
+            'permissions' => 'nullable|array',
         ]);
 
-        $role->update([
-            'name' => $request->name,
-            'guard_name' => $request->guard_name ?? 'web',
-        ]);
+        try {
+            $role->update([
+                'name' => $request->name,
+            ]);
 
-        if ($request->has('permissions')) {
-            $role->syncPermissions($request->permissions);
-        } else {
-            $role->syncPermissions([]);
+            if ($request->has('permissions')) {
+                $role->syncPermissions($request->permissions);
+            } else {
+                $role->syncPermissions([]);
+            }
+
+            session()->flash('alert-success', trans("admin_lang.record_update_success"));
+            return redirectRoute($this->pageUrl . '.index');
+        } catch (\Exception $e) {
+            session()->flash('alert-danger', trans("admin_lang.something_went_wrong"));
+            return redirect()->back()->withInput();
         }
-
-        return redirect()->route('admin.roles.index')
-            ->with('success', 'Role updated successfully.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     * @param int $id
-     * @return Renderable
-     */
-    public function destroy($id)
+    public function destroy(Request $request)
     {
-        $role = Role::findOrFail($id);
-        $role->delete();
-
-        return redirect()->route('admin.roles.index')
-            ->with('success', 'Role deleted successfully.');
+        $id = decrypt($request->id);
+        try {
+            $role = Role::findOrFail($id);
+            $role->delete();
+            return response(['label' => trans('admin_lang.record_delete'), 'msg' => trans("admin_lang.record_delete_success"), 'status' => 'success']);
+        } catch (\Exception $e) {
+            return response(['label' => trans('admin_lang.error'), 'msg' => trans('admin_lang.something_went_wrong'), 'status' => 'failed']);
+        }
     }
 }

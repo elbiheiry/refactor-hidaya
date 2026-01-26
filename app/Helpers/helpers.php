@@ -518,6 +518,20 @@ function redirectUser($url)
 
 function redirectRoute($name, $pream = null)
 {
+    // Check if using admin guard (for Spatie permissions)
+    if (Auth::guard('admin')->check()) {
+        if (isset($pream)) {
+            return redirect()->route('admin.' . $name, $pream);
+        } else {
+            return redirect()->route('admin.' . $name);
+        }
+    }
+
+    // Fallback to default auth guard with role_id
+    if (!Auth::check()) {
+        return redirect()->route('admin.login');
+    }
+
     if (Auth::user()->role_id == '2') {
         if (isset($pream)) {
             return redirect()->route('subadmin.' . $name, $pream);
@@ -547,6 +561,20 @@ function redirectRoute($name, $pream = null)
 
 function routeUser($name, $pream = null)
 {
+    // Check if using admin guard (for Spatie permissions)
+    if (Auth::guard('admin')->check()) {
+        if (isset($pream)) {
+            return route('admin.' . $name, $pream);
+        } else {
+            return route('admin.' . $name);
+        }
+    }
+
+    // Fallback to default auth guard with role_id
+    if (!Auth::check()) {
+        return route('admin.login');
+    }
+
     if (Auth::user()->role_id == '2') {
         if (isset($pream)) {
             return route('subadmin.' . $name, $pream);

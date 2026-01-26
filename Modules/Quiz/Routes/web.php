@@ -8,6 +8,12 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 
-Route::prefix('quiz')->group(function () {
-    Route::get('/', 'QuizController@index');
+Route::group(['prefix' => 'admin', 'as' => 'admin.', 'namespace' => 'Admin', 'middleware' => ['auth:admin', 'admin', 'Apis']], function () {
+    Route::get('quiz/update_status', 'QuizController@updateStatus')->name('quiz.status');
+    Route::post('quiz/delete', 'QuizController@destroy')->name('quiz.delete');
+    Route::resource('quiz', 'QuizController');
+
+    Route::get('question/update_status', 'QuestionController@updateStatus')->name('question.status');
+    Route::post('question/delete', 'QuestionController@destroy')->name('question.delete');
+    Route::resource('question', 'QuestionController');
 });

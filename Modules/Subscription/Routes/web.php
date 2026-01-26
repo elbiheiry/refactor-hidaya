@@ -8,4 +8,8 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 
-// Admin routes for plan management are handled via the main routes/web.php
+Route::group(['prefix' => 'admin', 'as' => 'admin.', 'namespace' => 'Admin', 'middleware' => ['auth:admin', 'admin', 'Apis']], function () {
+    Route::get('plan/update_status', 'PlanController@updateStatus')->name('plan.status');
+    Route::post('plan/delete', 'PlanController@destroy')->name('plan.delete');
+    Route::resource('plan', 'PlanController');
+});

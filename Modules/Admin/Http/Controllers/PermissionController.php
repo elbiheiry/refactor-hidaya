@@ -2,111 +2,184 @@
 
 namespace Modules\Admin\Http\Controllers;
 
-use Illuminate\Contracts\Support\Renderable;
+use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Illuminate\Routing\Controller;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
 class PermissionController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     * @return Renderable
-     */
-    public function index()
+    public $pageUrl = "permission";
+    public $viewPath = "admin::permissions";
+    public $langPath = "permission";
+    public array $sortable_columns = [];
+
+    public function __construct()
     {
-        $permissions = Permission::with('roles')->paginate(20);
-        return view('admin::permissions.index', compact('permissions'));
+        $this->sortable_columns = [
+            0 => 'id',
+            1 => 'name',
+            2 => 'created_at'
+        ];
     }
 
-    /**
-     * Show the form for creating a new resource.
-     * @return Renderable
-     */
+    public function index(Request $request)
+    {
+        if ($request->ajax()) {
+            $limit = $request->input('length');
+            $start = $request->input('start');
+            $search = $request['search']['value'];
+            $orderby = $request['order']['0']['column'];
+            $order = $orderby != "" ? $request['order']['0']['dir'] : "";
+            $draw = $request['draw'];
+            $sortable_columns = $this->sortable_columns;
+
+            $query = Permission::where('guard_name', 'admin');
+
+            if ($search && !empty($search)) {
+                $query->where('name', 'LIKE', '%' . $search . '%');
+            }
+
+            $totaldata = $query->count();
+
+            $response = $query->orderBy($sortable_columns[$orderby], $order)
+                ->offset($start)
+                ->limit($limit)
+                ->withCount('roles')
+                ->get();
+
+            $datas = array();
+            $i = 1;
+            foreach ($response as $value) {
+                $u['DT_RowId'] = $start + $i;
+                $u['name'] = $value->name;
+                $u['roles_count'] = $value->roles_count . ' roles';
+                $u['created_at'] = $value->created_at->format('M d, Y');
+
+                $u['actions'] = '<div class="btn-group" role="group">';
+                $u['actions'] .= createEditAction($this->pageUrl . '.edit', [encrypt($value->id)]);
+                $u['actions'] .= createViewAction($this->pageUrl . '.show', [encrypt($value->id)]);
+                $u['actions'] .= '</div>';
+
+                $datas[] = $u;
+                $i++;
+                unset($u);
+            }
+
+            $return = [
+                "draw" => intval($draw),
+                "recordsFiltered" => intval($totaldata),
+                "recordsTotal" => intval($totaldata),
+                "data" => $datas
+            ];
+            return $return;
+        }
+
+        $data = [
+            "langPath" => $this->langPath,
+            'pagePath' => $this->pageUrl,
+            'page_title' => 'Admin | Manage Permissions',
+        ];
+        return view($this->viewPath . '.index', $data);
+    }
+
     public function create()
     {
-        $roles = Role::all();
-        return view('admin::permissions.create', compact('roles'));
+        $roles = Role::where('guard_name', 'admin')->get();
+        $data = [
+            "page_title" => "Admin | Create Permission",
+            "langPath" => $this->langPath,
+            'pagePath' => $this->pageUrl,
+            'roles' => $roles
+        ];
+        return view($this->viewPath . '.create', $data);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     * @param Request $request
-     * @return Renderable
-     */
     public function store(Request $request)
     {
         $request->validate([
             'name' => 'required|unique:permissions,name|max:255',
-            'guard_name' => 'nullable|string|max:255',
+            'roles' => 'nullable|array',
         ]);
 
-        $permission = Permission::create([
-            'name' => $request->name,
-            'guard_name' => $request->guard_name ?? 'web',
-        ]);
+        try {
+            $permission = Permission::create([
+                'name' => $request->name,
+                'guard_name' => 'admin',
+            ]);
 
-        if ($request->has('roles')) {
-            $permission->syncRoles($request->roles);
+            if ($request->has('roles')) {
+                $permission->syncRoles($request->roles);
+            }
+
+            session()->flash('alert-success', trans("admin_lang.record_add_success"));
+            return redirectRoute($this->pageUrl . '.index');
+        } catch (\Exception $e) {
+            session()->flash('alert-danger', trans("admin_lang.something_went_wrong"));
+            return redirect()->back()->withInput();
         }
-
-        return redirect()->route('admin.permissions.index')
-            ->with('success', 'Permission created successfully.');
     }
 
-    /**
-     * Show the specified resource.
-     * @param int $id
-     * @return Renderable
-     */
     public function show($id)
     {
+        $id = decrypt($id);
         $permission = Permission::with('roles')->findOrFail($id);
-        return view('admin::permissions.show', compact('permission'));
+
+        $data = [
+            'page_title' => 'Admin | View Permission',
+            'langPath' => $this->langPath,
+            'pagePath' => $this->pageUrl,
+            'permission' => $permission,
+            'id' => encrypt($id),
+        ];
+        return view($this->viewPath . '.show', $data);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     * @param int $id
-     * @return Renderable
-     */
     public function edit($id)
     {
+        $id = decrypt($id);
         $permission = Permission::findOrFail($id);
-        $roles = Role::all();
+        $roles = Role::where('guard_name', 'admin')->get();
         $permissionRoles = $permission->roles->pluck('id')->toArray();
-        return view('admin::permissions.edit', compact('permission', 'roles', 'permissionRoles'));
+
+        $data = [
+            'page_title' => 'Admin | Update Permission',
+            'sdata' => $permission,
+            "langPath" => $this->langPath,
+            'pagePath' => $this->pageUrl,
+            'roles' => $roles,
+            'permissionRoles' => $permissionRoles
+        ];
+        return view($this->viewPath . '.edit', $data);
     }
 
-    /**
-     * Update the specified resource in storage.
-     * @param Request $request
-     * @param int $id
-     * @return Renderable
-     */
     public function update(Request $request, $id)
     {
+        $id = decrypt($id);
         $permission = Permission::findOrFail($id);
 
         $request->validate([
             'name' => 'required|max:255|unique:permissions,name,' . $permission->id,
-            'guard_name' => 'nullable|string|max:255',
+            'roles' => 'nullable|array',
         ]);
 
-        $permission->update([
-            'name' => $request->name,
-            'guard_name' => $request->guard_name ?? 'web',
-        ]);
+        try {
+            $permission->update([
+                'name' => $request->name,
+            ]);
 
-        if ($request->has('roles')) {
-            $permission->syncRoles($request->roles);
-        } else {
-            $permission->syncRoles([]);
+            if ($request->has('roles')) {
+                $permission->syncRoles($request->roles);
+            } else {
+                $permission->syncRoles([]);
+            }
+
+            session()->flash('alert-success', trans("admin_lang.record_update_success"));
+            return redirectRoute($this->pageUrl . '.index');
+        } catch (\Exception $e) {
+            session()->flash('alert-danger', trans("admin_lang.something_went_wrong"));
+            return redirect()->back()->withInput();
         }
-
-        return redirect()->route('admin.permissions.index')
-            ->with('success', 'Permission updated successfully.');
     }
 
     /**

@@ -113,17 +113,11 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'namespace' => '\Modules\Co
 
     // Notification routes moved to Notification module
 
-    Route::get('quiz/update_status', 'QuizController@updateStatus')->name('quiz.status');
-    Route::post('quiz/delete', 'QuizController@destroy')->name('quiz.delete');
-    Route::resource('quiz', 'QuizController');
+    /* Quiz routes - moved to Quiz module */
 
-    Route::get('question/update_status', 'QuestionController@updateStatus')->name('question.status');
-    Route::post('question/delete', 'QuestionController@destroy')->name('question.delete');
-    Route::resource('question', 'QuestionController');
+    /* Question routes - moved to Quiz module */
 
-    Route::get('plan/update_status', 'PlanController@updateStatus')->name('plan.status');
-    Route::post('plan/delete', 'PlanController@destroy')->name('plan.delete');
-    Route::resource('plan', 'PlanController');
+    /* Plan routes - moved to Subscription module */
 
     /* station, playlist, timeslots moved to Radio module */
 
