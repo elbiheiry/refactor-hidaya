@@ -21,6 +21,11 @@ class AthkarCategoryController extends Controller
 
     public function __construct()
     {
+        $this->middleware('permission:view-athkar-category', ['only' => ['index', 'show']]);
+        $this->middleware('permission:create-athkar-category', ['only' => ['create', 'store']]);
+        $this->middleware('permission:edit-athkar-category', ['only' => ['edit', 'update']]);
+        $this->middleware('permission:delete-athkar-category', ['only' => ['destroy']]);
+
         $this->Models = new AthkarCategory();
 
         $this->sortable_columns = [

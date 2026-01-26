@@ -23,6 +23,11 @@ class BannerController extends Controller
 
     public function __construct()
     {
+        $this->middleware('permission:view-banner', ['only' => ['index', 'show']]);
+        $this->middleware('permission:create-banner', ['only' => ['create', 'store']]);
+        $this->middleware('permission:edit-banner', ['only' => ['edit', 'update']]);
+        $this->middleware('permission:delete-banner', ['only' => ['destroy']]);
+
         $this->Models = new Banner();
 
         $this->sortable_columns = [

@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Auth;
+use Illuminate\Support\Facades\Auth;
 use Modules\Location\Entities\{Country, Region};
 use Modules\Location\Http\Requests\RegionRequest;
 
@@ -18,6 +18,11 @@ class RegionController extends Controller
 
     public function __construct()
     {
+        $this->middleware('permission:view-region', ['only' => ['index', 'show']]);
+        $this->middleware('permission:create-region', ['only' => ['create', 'store']]);
+        $this->middleware('permission:edit-region', ['only' => ['edit', 'update']]);
+        $this->middleware('permission:delete-region', ['only' => ['destroy']]);
+
         $this->Models = new Region();
 
         $this->sortable_columns = [

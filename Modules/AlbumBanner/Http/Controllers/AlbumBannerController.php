@@ -22,6 +22,11 @@ class AlbumBannerController extends Controller
 
     public function __construct()
     {
+        $this->middleware('permission:view-album-banner', ['only' => ['index', 'show']]);
+        $this->middleware('permission:create-album-banner', ['only' => ['create', 'store']]);
+        $this->middleware('permission:edit-album-banner', ['only' => ['edit', 'update']]);
+        $this->middleware('permission:delete-album-banner', ['only' => ['destroy']]);
+
         $this->Models = new AlbumBanner();
 
         $this->sortable_columns = [

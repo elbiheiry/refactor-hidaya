@@ -20,6 +20,11 @@ class VideoAlbumController extends Controller
 
     public function __construct()
     {
+        $this->middleware('permission:view-video-album', ['only' => ['index', 'show']]);
+        $this->middleware('permission:create-video-album', ['only' => ['create', 'store']]);
+        $this->middleware('permission:edit-video-album', ['only' => ['edit', 'update']]);
+        $this->middleware('permission:delete-video-album', ['only' => ['destroy']]);
+
         $this->Models = new MusicAlbum();
 
         $this->sortable_columns = [

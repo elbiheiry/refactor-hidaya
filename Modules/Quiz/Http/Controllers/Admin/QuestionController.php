@@ -21,6 +21,11 @@ class QuestionController extends Controller
 
     public function __construct()
     {
+        $this->middleware('permission:view-question', ['only' => ['index', 'show']]);
+        $this->middleware('permission:create-question', ['only' => ['create', 'store']]);
+        $this->middleware('permission:edit-question', ['only' => ['edit', 'update']]);
+        $this->middleware('permission:delete-question', ['only' => ['destroy']]);
+
         $this->Models = new Question();
         $this->que_type = ['FILL_BLANK' => 'Fill in the Blank', 'AUDIO' => 'Audio', 'SINGLE_CHOICE' => 'Objective/Single Choice', 'SET_SEQUENCE' => 'Set Sequence'];
         $this->sortable_columns = [

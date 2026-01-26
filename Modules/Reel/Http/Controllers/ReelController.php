@@ -21,6 +21,11 @@ class ReelController extends Controller
 
     public function __construct()
     {
+        $this->middleware('permission:view-reel', ['only' => ['index', 'show']]);
+        $this->middleware('permission:create-reel', ['only' => ['create', 'store']]);
+        $this->middleware('permission:edit-reel', ['only' => ['edit', 'update']]);
+        $this->middleware('permission:delete-reel', ['only' => ['destroy']]);
+
         $this->Models = new Reel();
 
         $this->sortable_columns = [

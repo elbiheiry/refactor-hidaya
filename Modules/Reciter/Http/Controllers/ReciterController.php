@@ -22,6 +22,11 @@ class ReciterController extends Controller
 
     public function __construct()
     {
+        $this->middleware('permission:view-reciter', ['only' => ['index', 'show']]);
+        $this->middleware('permission:create-reciter', ['only' => ['create', 'store']]);
+        $this->middleware('permission:edit-reciter', ['only' => ['edit', 'update']]);
+        $this->middleware('permission:delete-reciter', ['only' => ['destroy']]);
+
         $this->Models = new Reciter();
 
         $this->sortable_columns = [

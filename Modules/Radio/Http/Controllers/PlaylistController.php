@@ -39,6 +39,11 @@ class PlaylistController extends Controller
 
     public function __construct()
     {
+        $this->middleware('permission:view-radio-playlist', ['only' => ['index', 'show']]);
+        $this->middleware('permission:create-radio-playlist', ['only' => ['create', 'store']]);
+        $this->middleware('permission:edit-radio-playlist', ['only' => ['edit', 'update']]);
+        $this->middleware('permission:delete-radio-playlist', ['only' => ['destroy']]);
+
         $this->Models = new Playlist();
     }
 

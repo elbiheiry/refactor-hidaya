@@ -26,6 +26,11 @@ class SongController extends Controller
 
     public function __construct()
     {
+        $this->middleware('permission:view-song', ['only' => ['index', 'show']]);
+        $this->middleware('permission:create-song', ['only' => ['create', 'store']]);
+        $this->middleware('permission:edit-song', ['only' => ['edit', 'update']]);
+        $this->middleware('permission:delete-song', ['only' => ['destroy']]);
+
         $this->Models = new Song();
     }
 

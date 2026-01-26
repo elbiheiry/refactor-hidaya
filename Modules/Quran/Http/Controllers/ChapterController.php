@@ -19,6 +19,11 @@ class ChapterController extends Controller
 
     public function __construct()
     {
+        $this->middleware('permission:view-chapter', ['only' => ['index', 'show']]);
+        $this->middleware('permission:create-chapter', ['only' => ['create', 'store']]);
+        $this->middleware('permission:edit-chapter', ['only' => ['edit', 'update']]);
+        $this->middleware('permission:delete-chapter', ['only' => ['destroy']]);
+
         $this->Models = new Chapter();
 
         $this->sortable_columns = [

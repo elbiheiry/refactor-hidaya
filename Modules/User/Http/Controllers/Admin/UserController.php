@@ -85,7 +85,7 @@ class UserController extends Controller
         }
         $data = [
             'pagePath' => $this->pageUrl,
-            'typePath' => $type,
+            'typePath' => 'user',
             'page_title' => 'Admin | Manage ' . ucwords($this->pageUrl),
         ];
         return view('admin.' . $this->pageUrl . '.index', $data);

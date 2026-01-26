@@ -19,6 +19,11 @@ class StationController extends Controller
 
     public function __construct()
     {
+        $this->middleware('permission:view-radio-station', ['only' => ['index', 'show']]);
+        $this->middleware('permission:create-radio-station', ['only' => ['create', 'store']]);
+        $this->middleware('permission:edit-radio-station', ['only' => ['edit', 'update']]);
+        $this->middleware('permission:delete-radio-station', ['only' => ['destroy']]);
+
         $this->Models = new Chapter();
 
         $this->sortable_columns = [

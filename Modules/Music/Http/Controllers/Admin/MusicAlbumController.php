@@ -20,6 +20,11 @@ class MusicAlbumController extends Controller
 
     public function __construct()
     {
+        $this->middleware('permission:view-music-album', ['only' => ['index', 'show']]);
+        $this->middleware('permission:create-music-album', ['only' => ['create', 'store']]);
+        $this->middleware('permission:edit-music-album', ['only' => ['edit', 'update']]);
+        $this->middleware('permission:delete-music-album', ['only' => ['destroy']]);
+
         $this->Models = new MusicAlbum();
 
         $this->sortable_columns = [
