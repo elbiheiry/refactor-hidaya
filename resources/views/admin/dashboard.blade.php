@@ -330,7 +330,6 @@
     <!-- Main content -->
     <section class="content">
         <div class="row">
-        @if(Auth::user()->role_id==1)
         <div class="col-lg-3 col-xs-6">
           <!-- small box -->
           <div class="small-box bg-aqua">
@@ -344,10 +343,7 @@
             <a href="{{ routeUser('user.index') }}" class="small-box-footer">More info <i class="fa fa-arrow-circle-right"></i></a>           
           </div>
         </div>
-        @else
-      
-        @endif
-      </div>
+        </div>
     </section>
 </div>
 @endsection

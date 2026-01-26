@@ -442,6 +442,35 @@
                             <p>{{ __('admin_lang.setting') }}</p>
                         </a>
                     </li>
+
+                    <li
+                        class="nav-item {{ Request::is('admin/admin-user') || Request::is('admin/admin-user/*') || Request::is('admin/role') || Request::is('admin/role/*') || Request::is('admin/permission') || Request::is('admin/permission/*') ? 'active' : '' }}">
+                        <a data-toggle="collapse" href="#adminmanagement">
+                            <i class="fas fa-user-shield"></i>
+                            <p>{{ __('admin_lang.admin_management') }}</p>
+                            <span class="caret"></span>
+                        </a>
+                        <div class="collapse {{ Request::is('admin/admin-user') || Request::is('admin/admin-user/*') || Request::is('admin/role') || Request::is('admin/role/*') || Request::is('admin/permission') || Request::is('admin/permission/*') ? 'show' : '' }}"
+                            id="adminmanagement">
+                            <ul class="nav nav-collapse ">
+                                <li>
+                                    <a href="{{ routeUser('admin-user.index') }}">
+                                        <span class="sub-item">{{ __('admin_lang.admins') }}</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="{{ routeUser('role.index') }}">
+                                        <span class="sub-item">{{ __('admin_lang.roles') }}</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="{{ routeUser('permission.index') }}">
+                                        <span class="sub-item">{{ __('admin_lang.permissions') }}</span>
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    </li>
                 {{-- End of menu items --}}
             </ul>
         </div>

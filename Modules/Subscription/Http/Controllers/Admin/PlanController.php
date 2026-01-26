@@ -12,7 +12,8 @@ use Illuminate\Support\Facades\Auth;
 
 class PlanController extends Controller
 {
-    public $pageUrl = "subscription::plan";
+    public $pageUrl = "plan";
+    public $viewPath = "subscription::plan";
     public $langPath = "plan";
     public $pageTitle = 'Admin | Manage';
     public Plan $Models;
@@ -88,7 +89,7 @@ class PlanController extends Controller
             'pagePath' => $this->pageUrl,
             'page_title' => 'Admin | Manage ' . ucwords($this->pageUrl),
         ];
-        return view('admin.' . $this->pageUrl . '.index', $data);
+        return view($this->viewPath . '.index', $data);
     }
 
     public function create(Request $request)
@@ -99,7 +100,7 @@ class PlanController extends Controller
             'pagePath' => $this->pageUrl,
             'regions' => []
         ];
-        return view('admin.' . $this->pageUrl . '.create', $data);
+        return view($this->viewPath . '.create', $data);
     }
 
     public function store(PlanRequest $request)
@@ -139,7 +140,7 @@ class PlanController extends Controller
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
         ];
-        return view('admin.' . $this->pageUrl . '.edit', $data);
+        return view($this->viewPath . '.edit', $data);
     }
 
     public function update(PlanRequest $request, $id)
@@ -181,7 +182,7 @@ class PlanController extends Controller
             'category' => $category,
             'id' => encrypt($id),
         ];
-        return view('admin.' . $this->pageUrl . '.view', $sdata);
+        return view($this->viewPath . '.view', $sdata);
     }
 
     public function updateStatus(Request $request)

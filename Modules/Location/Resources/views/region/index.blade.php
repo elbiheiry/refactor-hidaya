@@ -26,12 +26,10 @@
                 <div class="card">
                      <div class="card-header">
                         <div class="d-flex align-items-center">                                
-                            @if(Auth::user()->role_id==1)
                             <a href="{{routeUser($pagePath.'.create')}}"><button class="btn btn-primary btn-round ml-auto" data-toggle="modal" data-target="#addRowModal">
                                 <i class="fas fa-plus"></i>  {{  trans('admin_lang.add').' '.trans('admin_lang.'.$langPath) }}
                                 </button>
                             </a>
-                            @endif
                         </div>
                     </div>    
                     <input type="hidden" class="role_id" value="{{  ($langPath == 'matchent' ? 2 : ($langPath == 'driver' ? 5 : ( $langPath == 'customer' ? 4 : 2))) }}"/>
