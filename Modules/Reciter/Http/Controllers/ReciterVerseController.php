@@ -24,6 +24,11 @@ class ReciterVerseController extends Controller
 
     public function __construct()
     {
+        $this->middleware('permission:view-reciter-verse', ['only' => ['index', 'show']]);
+        $this->middleware('permission:create-reciter-verse', ['only' => ['create', 'store']]);
+        $this->middleware('permission:edit-reciter-verse', ['only' => ['edit', 'update']]);
+        $this->middleware('permission:delete-reciter-verse', ['only' => ['destroy']]);
+
         $this->Models = new ReciterVerse();
         $this->locales = ['ar', 'en', 'fr', 'ur', 'hi', 'id', 'ms', 'tr'];
         $this->sortable_columns = [

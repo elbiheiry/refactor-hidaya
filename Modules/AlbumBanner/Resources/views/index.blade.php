@@ -26,10 +26,12 @@
                 <div class="card">
                      <div class="card-header">
                         <div class="d-flex align-items-center">                                
+                            @can('create-album-banner')
                             <a href="{{routeUser($pagePath.'.create')}}"><button class="btn btn-primary btn-round ml-auto" data-toggle="modal" data-target="#addRowModal">
                                 <i class="fas fa-plus"></i>  {{  trans('admin_lang.add').' '.trans('admin_lang.'.$langPath) }}
                                 </button>
                             </a>
+                            @endcan
                         </div>
                     </div>    
                     <div class="card-body">

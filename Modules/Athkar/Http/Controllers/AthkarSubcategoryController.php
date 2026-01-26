@@ -26,6 +26,11 @@ class AthkarSubcategoryController extends Controller
 
     public function __construct()
     {
+        $this->middleware('permission:view-athkar-subcategory', ['only' => ['index', 'show']]);
+        $this->middleware('permission:create-athkar-subcategory', ['only' => ['create', 'store']]);
+        $this->middleware('permission:edit-athkar-subcategory', ['only' => ['edit', 'update']]);
+        $this->middleware('permission:delete-athkar-subcategory', ['only' => ['destroy']]);
+
         $this->Models = new AthkarSubcategory();
     }
 

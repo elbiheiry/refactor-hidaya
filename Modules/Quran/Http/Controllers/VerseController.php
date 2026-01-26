@@ -20,6 +20,11 @@ class VerseController extends Controller
 
     public function __construct()
     {
+        $this->middleware('permission:view-verse', ['only' => ['index', 'show']]);
+        $this->middleware('permission:create-verse', ['only' => ['create', 'store']]);
+        $this->middleware('permission:edit-verse', ['only' => ['edit', 'update']]);
+        $this->middleware('permission:delete-verse', ['only' => ['destroy']]);
+
         $this->Models = new Verse();
 
         $this->sortable_columns = [

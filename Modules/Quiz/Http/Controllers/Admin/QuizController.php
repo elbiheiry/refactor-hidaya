@@ -20,6 +20,11 @@ class QuizController extends Controller
 
     public function __construct()
     {
+        $this->middleware('permission:view-quiz', ['only' => ['index', 'show']]);
+        $this->middleware('permission:create-quiz', ['only' => ['create', 'store']]);
+        $this->middleware('permission:edit-quiz', ['only' => ['edit', 'update']]);
+        $this->middleware('permission:delete-quiz', ['only' => ['destroy']]);
+
         $this->Models = new Quiz();
 
         $this->sortable_columns = [

@@ -5,6 +5,7 @@ namespace Modules\Faq\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Modules\Faq\Http\Requests\FaqRequest;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Modules\Faq\Entities\Faq;
 use Illuminate\Support\Str;
@@ -21,6 +22,11 @@ class FaqController extends Controller
 
     public function __construct()
     {
+        $this->middleware('permission:view-faq', ['only' => ['index', 'show']]);
+        $this->middleware('permission:create-faq', ['only' => ['create', 'store']]);
+        $this->middleware('permission:edit-faq', ['only' => ['edit', 'update']]);
+        $this->middleware('permission:delete-faq', ['only' => ['destroy']]);
+
         $this->Models = new Faq();
 
         $this->sortable_columns = [

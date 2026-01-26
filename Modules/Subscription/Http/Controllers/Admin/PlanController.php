@@ -21,6 +21,11 @@ class PlanController extends Controller
 
     public function __construct()
     {
+        $this->middleware('permission:view-subscription-plan', ['only' => ['index', 'show']]);
+        $this->middleware('permission:create-subscription-plan', ['only' => ['create', 'store']]);
+        $this->middleware('permission:edit-subscription-plan', ['only' => ['edit', 'update']]);
+        $this->middleware('permission:delete-subscription-plan', ['only' => ['destroy']]);
+
         $this->Models = new Plan();
 
         $this->sortable_columns = [

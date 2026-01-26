@@ -4,6 +4,7 @@ namespace Modules\Admin\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
@@ -16,6 +17,11 @@ class PermissionController extends Controller
 
     public function __construct()
     {
+        $this->middleware('permission:view-permission', ['only' => ['index', 'show']]);
+        $this->middleware('permission:create-permission', ['only' => ['create', 'store']]);
+        $this->middleware('permission:edit-permission', ['only' => ['edit', 'update']]);
+        $this->middleware('permission:delete-permission', ['only' => ['destroy']]);
+
         $this->sortable_columns = [
             0 => 'id',
             1 => 'name',
@@ -57,8 +63,15 @@ class PermissionController extends Controller
                 $u['created_at'] = $value->created_at->format('M d, Y');
 
                 $u['actions'] = '<div class="btn-group" role="group">';
-                $u['actions'] .= createEditAction($this->pageUrl . '.edit', [encrypt($value->id)]);
-                $u['actions'] .= createViewAction($this->pageUrl . '.show', [encrypt($value->id)]);
+                if (Auth::guard('admin')->user()->can('edit-permission')) {
+                    $u['actions'] .= createEditAction($this->pageUrl . '.edit', [encrypt($value->id)]);
+                }
+                if (Auth::guard('admin')->user()->can('view-permission')) {
+                    $u['actions'] .= createViewAction($this->pageUrl . '.show', [encrypt($value->id)]);
+                }
+                if (Auth::guard('admin')->user()->can('delete-permission')) {
+                    $u['actions'] .= createDeleteAction($this->pageUrl . '.destroy', [encrypt($value->id)], $this->pageUrl . '.index');
+                }
                 $u['actions'] .= '</div>';
 
                 $datas[] = $u;

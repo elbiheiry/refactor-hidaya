@@ -18,6 +18,11 @@ class MusicController extends Controller
 
     public function __construct()
     {
+        $this->middleware('permission:view-music', ['only' => ['index', 'show']]);
+        $this->middleware('permission:create-music', ['only' => ['create', 'store']]);
+        $this->middleware('permission:edit-music', ['only' => ['edit', 'update']]);
+        $this->middleware('permission:delete-music', ['only' => ['destroy']]);
+
         $this->sortable_columns = [
             0 => 'id',
             1 => 'title',

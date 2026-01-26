@@ -23,6 +23,11 @@ class VideoController extends Controller
 
     public function __construct()
     {
+        $this->middleware('permission:view-video', ['only' => ['index', 'show']]);
+        $this->middleware('permission:create-video', ['only' => ['create', 'store']]);
+        $this->middleware('permission:edit-video', ['only' => ['edit', 'update']]);
+        $this->middleware('permission:delete-video', ['only' => ['destroy']]);
+
         $this->Models = new Video();
 
         $this->sortable_columns = [

@@ -19,6 +19,11 @@ class AdminController extends Controller
 
     public function __construct()
     {
+        $this->middleware('permission:view-admin', ['only' => ['index', 'show']]);
+        $this->middleware('permission:create-admin', ['only' => ['create', 'store']]);
+        $this->middleware('permission:edit-admin', ['only' => ['edit', 'update']]);
+        $this->middleware('permission:delete-admin', ['only' => ['destroy']]);
+
         $this->Models = new Admin();
 
         $this->sortable_columns = [
@@ -70,8 +75,15 @@ class AdminController extends Controller
                 $u['status'] = createStatus($value->is_active, $value->id, ['1' => 'Active', '0' => 'Inactive'], 'changeStatus', $this->pageUrl . '.status')->toHtml();
 
                 $u['actions'] = '<div class="btn-group" role="group">';
-                $u['actions'] .= createEditAction($this->pageUrl . '.edit', [encrypt($value->id)]);
-                $u['actions'] .= createViewAction($this->pageUrl . '.show', [encrypt($value->id)]);
+                if (Auth::guard('admin')->user()->can('edit-admin')) {
+                    $u['actions'] .= createEditAction($this->pageUrl . '.edit', [encrypt($value->id)]);
+                }
+                if (Auth::guard('admin')->user()->can('view-admin')) {
+                    $u['actions'] .= createViewAction($this->pageUrl . '.show', [encrypt($value->id)]);
+                }
+                if (Auth::guard('admin')->user()->can('delete-admin')) {
+                    $u['actions'] .= createDeleteAction($this->pageUrl . '.destroy', [encrypt($value->id)], $this->pageUrl . '.index');
+                }
                 $u['actions'] .= '</div>';
 
                 $datas[] = $u;

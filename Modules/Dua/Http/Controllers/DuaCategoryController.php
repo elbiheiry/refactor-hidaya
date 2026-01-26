@@ -25,6 +25,11 @@ class DuaCategoryController extends Controller
 
     public function __construct()
     {
+        $this->middleware('permission:view-dua-category', ['only' => ['index', 'show']]);
+        $this->middleware('permission:create-dua-category', ['only' => ['create', 'store']]);
+        $this->middleware('permission:edit-dua-category', ['only' => ['edit', 'update']]);
+        $this->middleware('permission:delete-dua-category', ['only' => ['destroy']]);
+
         $this->Models = new DuaCategory();
     }
 

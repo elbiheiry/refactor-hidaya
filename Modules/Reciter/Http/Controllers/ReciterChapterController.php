@@ -24,6 +24,11 @@ class ReciterChapterController extends Controller
 
     public function __construct()
     {
+        $this->middleware('permission:view-reciter-chapter', ['only' => ['index', 'show']]);
+        $this->middleware('permission:create-reciter-chapter', ['only' => ['create', 'store']]);
+        $this->middleware('permission:edit-reciter-chapter', ['only' => ['edit', 'update']]);
+        $this->middleware('permission:delete-reciter-chapter', ['only' => ['destroy']]);
+
         $this->Models = new ReciterChapter();
         $this->locales = ['ar', 'en', 'fr', 'ur', 'hi', 'id', 'ms', 'tr'];
         $this->sortable_columns = [
