@@ -79,7 +79,7 @@ class ContactController extends Controller
             'pagePath' => $this->pageUrl,
             'page_title' => 'Admin | Manage ' . ucwords($this->pageUrl),
         ];
-        return view('admin.' . $this->pageUrl . '.index', $data);
+        return view('common::' . $this->pageUrl . '.index', $data);
     }
 
     public function destroy($id)
@@ -104,6 +104,6 @@ class ContactController extends Controller
             'contact' => $contact,
             //'langPath' => $request->type,
         ];
-        return view('admin.' . $this->pageUrl . '.view', $data);
+        return view('common::' . $this->pageUrl . '.view', $data);
     }
 }

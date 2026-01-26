@@ -30,7 +30,7 @@
                     <button type="submit" class="btn btn-primary btn-sm form_submit">{{ trans('admin_lang.submit') }}</button>
                 {{ Form::close() }} --}}
                 {{Form::open(array('route' => [routeFormUser($pagePath.'.send-notification')],'files'=>true, 'class'=>'upload_submit'))}}
-                    @include('admin.'.$pagePath.'.form')
+                    @include('notification::admin.'.$pagePath.'.form')
                 {{ Form::close() }}
             </div>
         </div>

@@ -88,7 +88,7 @@ class UserController extends Controller
             'typePath' => 'user',
             'page_title' => 'Admin | Manage ' . ucwords($this->pageUrl),
         ];
-        return view('admin.' . $this->pageUrl . '.index', $data);
+        return view('user::' . $this->pageUrl . '.index', $data);
     }
 
     public function create(Request $request)
@@ -101,7 +101,7 @@ class UserController extends Controller
             // 'country' => $country,
             'roles' => $roles
         ];
-        return view('admin.' . $this->pageUrl . '.create', $data);
+        return view('user::' . $this->pageUrl . '.create', $data);
     }
 
     public function store(UserRequest $request)
@@ -159,7 +159,7 @@ class UserController extends Controller
             "country" => $country,
             'typePath' => $request->type,
         ];
-        return view('admin.' . $this->pageUrl . '.edit', $data);
+        return view('user::' . $this->pageUrl . '.edit', $data);
     }
 
     public function update(UserRequest $request, $id)
@@ -211,7 +211,7 @@ class UserController extends Controller
             'pagePath' => $this->pageUrl,
             'langPath' => $request->type,
         ];
-        return view('admin.' . $this->pageUrl . '.view', $data);
+        return view('user::' . $this->pageUrl . '.view', $data);
     }
 
     public function updateStatus(Request $request)
