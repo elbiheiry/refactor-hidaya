@@ -11,7 +11,7 @@ class MusicAlbumRequest extends FormRequest
 
     public function __construct()
     {
-        $this->locales = ['ar', 'en', 'fr', 'ur', 'hi', 'id', 'ms', 'tr'];
+        $this->locales = config('translatable.locales');
     }
 
     /**
@@ -27,7 +27,7 @@ class MusicAlbumRequest extends FormRequest
         $data = [];
 
         foreach ($this->locales as $locale) {
-            $data[$locale . '_title'] = ['required', 'string', 'max:255'];
+            $data[$locale . '.title'] = ['required', 'string', 'max:255'];
         }
 
         $data['image'] = ['required', 'mimes:jpeg,png,jpg'];
@@ -40,7 +40,7 @@ class MusicAlbumRequest extends FormRequest
         $data = [];
 
         foreach ($this->locales as $locale) {
-            $data[$locale . '_title'] = ['required', 'string', 'max:255'];
+            $data[$locale . '.title'] = ['required', 'string', 'max:255'];
         }
         $data['image'] = ['nullable', 'mimes:jpeg,png,jpg'];
 

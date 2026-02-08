@@ -12,7 +12,7 @@ class ChannelRequest extends FormRequest
 
     public function __construct()
     {
-        $this->locales = ['ar', 'en', 'fr', 'ur', 'hi', 'id', 'ms', 'tr'];
+        $this->locales = config('translatable.locales');
     }
 
     protected function OnCreate()
@@ -20,7 +20,7 @@ class ChannelRequest extends FormRequest
         $data = [];
 
         foreach ($this->locales as $locale) {
-            $data[$locale . '_name'] = ['required', 'string', 'max:20'];
+            $data[$locale . '.name'] = ['required', 'string', 'max:20'];
         }
 
         $data['image'] = ['required', 'mimes:jpeg,png,jpg'];
@@ -33,7 +33,7 @@ class ChannelRequest extends FormRequest
         $data = [];
 
         foreach ($this->locales as $locale) {
-            $data[$locale . '_name'] = ['required', 'string', 'max:20'];
+            $data[$locale . '.name'] = ['required', 'string', 'max:20'];
         }
         $data['image'] = ['nullable', 'mimes:jpeg,png,jpg'];
 
@@ -63,7 +63,7 @@ class ChannelRequest extends FormRequest
         $data = [];
 
         foreach ($this->locales as $locale) {
-            $data[$locale . '_name'] = 'Name (' . Str::upper($locale) . ')';
+            $data[$locale . '.name'] = 'Name (' . Str::upper($locale) . ')';
         }
 
         $data['image'] = 'Channel image';

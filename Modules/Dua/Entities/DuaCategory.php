@@ -4,24 +4,21 @@ namespace Modules\Dua\Entities;
 
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Database\Eloquent\Model;
+use Astrotomic\Translatable\Contracts\Translatable as TranslatableContract;
+use Astrotomic\Translatable\Translatable;
 
-class DuaCategory extends Model
+class DuaCategory extends Model implements TranslatableContract
 {
+    use Translatable;
+
     protected $primaryKey = 'id';
     public $table = "dua_categories";
+    public $translatedAttributes = ['title'];
     protected $fillable = [
-        'en_title',
-        'ar_title',
         'image',
         'status',
         'for_kids',
-        'search_title',
-        'fr_title',
-        'ur_title',
-        'hi_title',
-        'id_title',
-        'ms_title',
-        'tr_title'
+        'search_title'
     ];
 
     public function getModel($limit = null, $offset = null, $search = null, $orderby = null, $order = null)
@@ -32,10 +29,7 @@ class DuaCategory extends Model
         $order = $order ? $order : 'desc';
 
         if ($search && !empty($search)) {
-            $q->where(function ($query) use ($search) {
-                $query->where('dua_categories.en_title', 'LIKE', '%' . $search . '%')
-                    ->orWhere('dua_categories.ar_title', 'LIKE', '%' . $search . '%');
-            });
+            $q->whereTranslationLike('title', '%' . $search . '%');
         }
 
         $response = $q->orderBy($orderby, $order);
@@ -45,8 +39,14 @@ class DuaCategory extends Model
     public static function boot()
     {
         parent::boot();
-        static::creating(function ($model) {
-            $model->search_title = normalizedArabic($model->ar_title);
+        static::saved(function ($model) {
+            if ($model->translations()->where('locale', 'ar')->exists()) {
+                $arTitle = $model->translate('ar')->title ?? '';
+                if ($model->search_title !== normalizedArabic($arTitle)) {
+                    $model->search_title = normalizedArabic($arTitle);
+                    $model->saveQuietly();
+                }
+            }
         });
     }
 

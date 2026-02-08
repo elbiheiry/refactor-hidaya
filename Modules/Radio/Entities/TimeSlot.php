@@ -3,23 +3,21 @@
 namespace Modules\Radio\Entities;
 
 use Illuminate\Database\Eloquent\Model;
+use Astrotomic\Translatable\Contracts\Translatable as TranslatableContract;
+use Astrotomic\Translatable\Translatable;
 use Auth;
 use Illuminate\Database\Eloquent\Builder;
 
-class TimeSlot extends Model
+class TimeSlot extends Model implements TranslatableContract
 {
+    use Translatable;
+
+    public $translatedAttributes = ['title'];
+
     protected $primaryKey = 'id';
     public $table = "time_slots";
     //public $timestamps = false;
     protected $fillable = [
-        'en_title',
-        'ar_title',
-        'fr_title',
-        'ur_title',
-        'hi_title',
-        'id_title',
-        'ms_title',
-        'tr_title',
         'start_time',
         'end_time'
     ];

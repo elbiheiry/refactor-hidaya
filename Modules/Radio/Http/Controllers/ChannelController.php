@@ -56,7 +56,7 @@ class ChannelController extends Controller
             $i = 1;
             foreach ($data as $value) {
                 $u['DT_RowId'] = $start + $i;
-                $u['name'] = $value->en_name;
+                $u['name'] = $value->name;
                 $u['created_at'] = $value->created_at->format('M d, Y');
                 $u['updated_at'] = $value->updated_at->format('M d, Y');
                 $u['actions'] = '<div class="btn-group" role="group" aria-label="User Actions">';
@@ -89,7 +89,7 @@ class ChannelController extends Controller
 
     public function store(ChannelRequest $request)
     {
-        $input = $request->all();
+        $input = $request->except('image');
         $message = [
             //'title.required' => trans('validate.title_required'),
             //'image.required' => trans('validate.image_required'),
@@ -131,7 +131,7 @@ class ChannelController extends Controller
     public function update(ChannelRequest $request, $id)
     {
         $id = decrypt($id);
-        $input = $request->all();
+        $input = $request->except('image');
         $message = [
             //'title.required' => trans('validate.title_required'),
         ];

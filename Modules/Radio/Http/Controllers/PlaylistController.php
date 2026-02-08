@@ -75,7 +75,7 @@ class PlaylistController extends Controller
             $i = 1;
             foreach ($data as $value) {
                 $u['DT_RowId'] = $start + $i;
-                $u['title'] = $value->en_title;
+                $u['title'] = $value->title;
                 $u['time_slot'] = @$time_slots[$value->time_slot_id];
                 $u['day'] = @$this->week_days[$value->day];
                 $u['created_at'] = $value->created_at->format('M d, Y');
@@ -115,7 +115,7 @@ class PlaylistController extends Controller
             "langPath" => 'playlist',
             'pagePath' => 'playlist',
             'station_id' => $station_id,
-            'time_slots' => TimeSlot::pluck('en_title', 'id'),
+            'time_slots' => TimeSlot::get()->pluck('title', 'id'),
             'week_days' => $this->week_days,
             'songs' => [], //Song::where('type','audio')->pluck('en_title','id')->toArray();
             'reciters' => Reciter::whereStatus(true)->orderBy('en_title')->pluck('en_title', 'id'),
@@ -133,7 +133,7 @@ class PlaylistController extends Controller
             return redirect()->back()->withInput();
         }
 
-        $inputs = $request->all();
+        $inputs = $request->except([]);
         $data = new $this->Models;
 
         $inputs['day'] = isset($request->day) ? $request->day : '';
@@ -169,7 +169,7 @@ class PlaylistController extends Controller
             'langPath' => $this->langPath,
             'pagePath' => $this->pageUrl,
             'playlist' => $this->Models::findOrFail(decrypt($id)),
-            'time_slots' => TimeSlot::pluck('en_title', 'id'),
+            'time_slots' => TimeSlot::get()->pluck('title', 'id'),
             'week_days' => $this->week_days,
             'id' => encrypt($id),
         ]);
@@ -184,7 +184,7 @@ class PlaylistController extends Controller
             'langPath' => 'playlist',
             'pagePath' => 'playlist',
             'sdata' => $playlist,
-            'time_slots' => TimeSlot::pluck('en_title', 'id'),
+            'time_slots' => TimeSlot::get()->pluck('title', 'id'),
             'week_days' => $this->week_days,
             'reciters' => Reciter::whereStatus(true)->orderBy('en_title')->pluck('en_title', 'id'),
             'playlist_data' => $this->songsData($playlist->reciters, $playlist->modules),
@@ -204,7 +204,7 @@ class PlaylistController extends Controller
             return redirect()->back()->withInput();
         }
 
-        $inputs = $request->all();
+        $inputs = $request->except([]);
 
 
         $inputs['day'] = isset($request->day) ? $request->day : '';

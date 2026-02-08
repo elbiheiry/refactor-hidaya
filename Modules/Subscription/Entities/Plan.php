@@ -6,26 +6,16 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Auth;
+use Astrotomic\Translatable\Contracts\Translatable as TranslatableContract;
+use Astrotomic\Translatable\Translatable;
 
-class Plan extends Model
+class Plan extends Model implements TranslatableContract
 {
+    use Translatable;
+
+    public $translatedAttributes = ['title', 'description'];
+
     protected $fillable = [
-        'en_title',
-        'ar_title',
-        'fr_title',
-        'ur_title',
-        'hi_title',
-        'id_title',
-        'ms_title',
-        'tr_title',
-        'en_description',
-        'ar_description',
-        'fr_description',
-        'ur_description',
-        'hi_description',
-        'id_description',
-        'ms_description',
-        'tr_description',
         'status',
         'validity',
         'gcc_amount',

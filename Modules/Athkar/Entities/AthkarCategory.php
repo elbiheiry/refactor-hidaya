@@ -6,21 +6,17 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
+use Astrotomic\Translatable\Contracts\Translatable as TranslatableContract;
+use Astrotomic\Translatable\Translatable;
 
-class AthkarCategory extends Model
+class AthkarCategory extends Model implements TranslatableContract
 {
+    use Translatable;
 
     protected $primaryKey = 'id';
     public $table = "athkar_categories";
+    public $translatedAttributes = ['title'];
     protected $fillable = [
-        'ar_title',
-        'en_title',
-        'fr_title',
-        'ur_title',
-        'hi_title',
-        'id_title',
-        'ms_title',
-        'tr_title',
         'search_title',
         'image',
         'status',
@@ -37,9 +33,7 @@ class AthkarCategory extends Model
         $order = $order ? $order : 'desc';
 
         if ($search && !empty($search)) {
-            $q->where(function ($query) use ($search) {
-                $query->where('athkar_categories.' . App::getLocale() . '_title', 'LIKE', '%' . $search . '%');
-            });
+            $q->whereTranslationLike('title', '%' . $search . '%');
         }
 
         $response = $q->orderBy($orderby, $order);
@@ -49,8 +43,11 @@ class AthkarCategory extends Model
     public static function boot()
     {
         parent::boot();
-        static::creating(function ($model) {
-            $model->search_title = normalizedArabic($model->ar_title);
+        static::saved(function ($model) {
+            if ($model->translateOrNew('ar')->title) {
+                $model->search_title = normalizedArabic($model->translate('ar')->title);
+                $model->saveQuietly();
+            }
         });
     }
 

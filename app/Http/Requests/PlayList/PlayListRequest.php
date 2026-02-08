@@ -11,7 +11,7 @@ class PlayListRequest extends FormRequest
 
     public function __construct()
     {
-        $this->locales = ['ar', 'en', 'fr', 'ur', 'hi', 'id', 'ms', 'tr'];
+        $this->locales = config('translatable.locales');
     }
 
     /**
@@ -39,7 +39,7 @@ class PlayListRequest extends FormRequest
         ];
 
         foreach ($this->locales as $locale) {
-            $data[$locale . '_title'] = ['required', 'string', 'max:255'];
+            $data[$locale . '.title'] = ['required', 'string', 'max:255'];
         }
 
         return $data;
@@ -66,7 +66,7 @@ class PlayListRequest extends FormRequest
         ];
 
         foreach ($this->locales as $locale) {
-            $data[$locale . '_title'] = 'Title (' . Str::upper($locale) . ')';
+            $data[$locale . '.title'] = 'Title (' . Str::upper($locale) . ')';
         }
 
         return $data;

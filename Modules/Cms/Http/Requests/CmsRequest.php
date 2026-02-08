@@ -12,7 +12,7 @@ class CmsRequest extends FormRequest
 
     public function __construct()
     {
-        $this->locales = ['ar', 'en', 'fr', 'ur', 'hi', 'id', 'ms', 'tr'];
+        $this->locales = config('translatable.locales');
     }
 
     /**
@@ -33,8 +33,8 @@ class CmsRequest extends FormRequest
         $data = [];
 
         foreach ($this->locales as $locale) {
-            $data[$locale . '_title'] = ['required', 'string', 'max:255'];
-            $data[$locale . '_content'] = ['required'];
+            $data[$locale . '.title'] = ['required', 'string', 'max:255'];
+            $data[$locale . '.content'] = ['required'];
         }
 
         return $data;

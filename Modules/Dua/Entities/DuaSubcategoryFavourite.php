@@ -17,4 +17,9 @@ class DuaSubcategoryFavourite extends Model
     {
         return $this->BelongsTo(DuaSubcategory::class, "dua_subcategory_id");
     }
+
+    public function category()
+    {
+        return $this->BelongsTo(DuaCategory::class, "dua_category_id");
+    }
 }

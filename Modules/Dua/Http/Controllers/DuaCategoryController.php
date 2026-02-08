@@ -19,7 +19,7 @@ class DuaCategoryController extends Controller
     public $Models;
     public $sortable_columns = [
         0 => 'id',
-        1 => 'en_title',
+        1 => 'id',
         3 => 'created_at'
     ];
 
@@ -60,7 +60,7 @@ class DuaCategoryController extends Controller
             $i = 1;
             foreach ($data as $value) {
                 $u['DT_RowId'] = $start + $i;
-                $u['title'] = $value->en_title;
+                $u['title'] = $value->translate('en')->title ?? '';
                 $u['image'] = '<img src="' . $value->image . '" width="80">';
                 $u['created_at'] = $value->created_at->format('M d, Y');
                 $u['status'] = createStatus($value->status, $value->id, ['1' => 'Active', '0' => 'Inactive'], 'changeStatus', $this->pageUrl . '.status')->toHtml();
@@ -103,11 +103,11 @@ class DuaCategoryController extends Controller
 
     public function store(DuaRequest $request)
     {
-        $inputs = $request->all();
+        $inputs = $request->except('image');
 
         $data = new $this->Models;
 
-        $inptus['for_kids'] = $request->has('for_kids');
+        $inputs['for_kids'] = $request->has('for_kids');
         $inputs['status'] = true;
 
         if (
@@ -119,7 +119,7 @@ class DuaCategoryController extends Controller
 
         $data->create($inputs);
         session()->flash('alert-success', trans("admin_lang.record_add_success"));
-        return redirect()->route(routeUser("{$this->pageUrl}.index"));
+        return redirect(routeUser("{$this->pageUrl}.index"));
     }
 
     public function edit($id): View
@@ -135,7 +135,7 @@ class DuaCategoryController extends Controller
     public function update(DuaRequest $request, $id)
     {
         $data = $this->Models::findOrFail(decrypt($id));
-        $inputs = $request->all();
+        $inputs = $request->except('image');
 
         $inputs['for_kids'] = isset($request['for_kids']) ? 1 : 0;
 
@@ -149,7 +149,7 @@ class DuaCategoryController extends Controller
         $data->update($inputs);
         session()->flash('alert-success', trans("admin_lang.record_update_success"));
 
-        return redirect()->route(routeUser("{$this->pageUrl}.index"));
+        return redirect(routeUser("{$this->pageUrl}.index"));
     }
 
     public function show($id): View

@@ -6,28 +6,18 @@ use Modules\User\Entities\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Astrotomic\Translatable\Contracts\Translatable as TranslatableContract;
+use Astrotomic\Translatable\Translatable;
 
-class Reciter extends Model
+class Reciter extends Model implements TranslatableContract
 {
+    use Translatable;
+
+    public $translatedAttributes = ['title', 'description'];
+
     protected $guarded = [];
     protected $appends = ['is_following', 'no_of_following'];
     protected $fillable = [
-        'en_title',
-        'ar_title',
-        'hi_title',
-        'ur_title',
-        'ms_title',
-        'id_title',
-        'tr_title',
-        'fr_title',
-        'en_description',
-        'ar_description',
-        'hi_description',
-        'ur_description',
-        'ms_description',
-        'id_description',
-        'tr_description',
-        'fr_description',
         'image',
         'status',
         'is_favourite'
@@ -41,10 +31,7 @@ class Reciter extends Model
         $order = $order ? $order : 'desc';
 
         if ($search && !empty($search)) {
-            $q->where(function ($query) use ($search) {
-                $query->where('reciters.en_title', 'LIKE', '%' . $search . '%')
-                    ->orWhere('reciters.ar_title', 'LIKE', '%' . $search . '%');
-            });
+            $q->whereTranslationLike('title', '%' . $search . '%');
         }
 
         $response = $q->orderBy($orderby, $order);

@@ -40,13 +40,13 @@
                             <div class="col-md-6">
                                 <label for="{{ $locale }}_title"
                                     class="control-label label-custom required">{!! trans('admin_lang.' . $locale . '_title') !!}*</label>
-                                <div class="form-group @if ($errors->has($locale . '_title')) has-error @endif">
-                                    {!! Form::text($locale . '_title', null, [
+                                <div class="form-group @if ($errors->has($locale . '.title')) has-error @endif">
+                                    {!! Form::text($locale . '[title]', isset($sdata) ? $sdata->translate($locale)?->title : null, [
                                         'class' => 'form-control',
                                         'placeholder' => trans('admin_lang.' . $locale . '_title'),
                                     ]) !!}
-                                    @if ($errors->has($locale . '_title'))
-                                        <span class="error">{{ $errors->first($locale . '_title') }}</span>
+                                    @if ($errors->has($locale . '.title'))
+                                        <span class="error">{{ $errors->first($locale . '.title') }}</span>
                                     @endif
                                 </div>
                             </div>
@@ -59,13 +59,13 @@
                             <div class="col-md-6">
                                 <label for="{{ $locale }}_description"
                                     class="control-label label-custom required">{!! trans('admin_lang.' . $locale . '_description') !!}*</label>
-                                <div class="form-group @if ($errors->has($locale . '_description')) has-error @endif">
-                                    {!! Form::textarea($locale . '_description', null, [
+                                <div class="form-group @if ($errors->has($locale . '.description')) has-error @endif">
+                                    {!! Form::textarea($locale . '[description]', isset($sdata) ? $sdata->translate($locale)?->description : null, [
                                         'class' => 'form-control',
                                         'placeholder' => trans('admin_lang.' . $locale . '_description'),
                                     ]) !!}
-                                    @if ($errors->has($locale . '_description'))
-                                        <span class="error">{{ $errors->first($locale . '_description') }}</span>
+                                    @if ($errors->has($locale . '.description'))
+                                        <span class="error">{{ $errors->first($locale . '.description') }}</span>
                                     @endif
                                 </div>
                             </div>
@@ -108,22 +108,22 @@
         $(document).ready(function() {
             $('.form_submit').click(function() {
                 validateion({
-                    en_title: 'required',
-                    ar_title: 'required',
-                    fr_title: 'required',
-                    ur_title: 'required',
-                    hi_title: 'required',
-                    id_title: 'required',
-                    ms_title: 'required',
-                    tr_title: 'required',
-                    en_description: 'required',
-                    ar_description: 'required',
-                    fr_description: 'required',
-                    ur_description: 'required',
-                    hi_description: 'required',
-                    id_description: 'required',
-                    ms_description: 'required',
-                    tr_description: 'required',
+                    'en[title]': 'required',
+                    'ar[title]': 'required',
+                    'fr[title]': 'required',
+                    'ur[title]': 'required',
+                    'hi[title]': 'required',
+                    'id[title]': 'required',
+                    'ms[title]': 'required',
+                    'tr[title]': 'required',
+                    'en[description]': 'required',
+                    'ar[description]': 'required',
+                    'fr[description]': 'required',
+                    'ur[description]': 'required',
+                    'hi[description]': 'required',
+                    'id[description]': 'required',
+                    'ms[description]': 'required',
+                    'tr[description]': 'required',
                     dua_category_id: 'required',
                 });
                 if ($('.upload_submit').valid()) {

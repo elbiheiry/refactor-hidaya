@@ -33,11 +33,8 @@ class AthkarSubCategoryRequest extends FormRequest
         ];
 
         foreach ($this->locales as $locale) {
-            $data[$locale . '_title'] = ['required', 'string', 'max:255'];
-        }
-
-        foreach ($this->locales as $locale) {
-            $data[$locale . '_description'] = ['required'];
+            $data[$locale . '.title'] = ['required', 'string', 'max:255'];
+            $data[$locale . '.description'] = ['required'];
         }
 
         return $data;
@@ -52,11 +49,8 @@ class AthkarSubCategoryRequest extends FormRequest
         ];
 
         foreach ($this->locales as $locale) {
-            $data[$locale . '_title'] = ['required', 'string', 'max:255'];
-        }
-
-        foreach ($this->locales as $locale) {
-            $data[$locale . '_description'] = ['required'];
+            $data[$locale . '.title'] = ['required', 'string', 'max:255'];
+            $data[$locale . '.description'] = ['required'];
         }
 
         return $data;

@@ -53,10 +53,15 @@ class DuaApiController extends ApiController
         $validator = Validator::make($request->all(), []);
         if ($this->validate($validator)) {
             try {
-                $locale = App::getLocale();
-                $select_fields = "id," . $locale . "_title as title,image";
                 $for_kids = isset($input['for_kids']) ? $input['for_kids'] : 0;
-                $duas = DuaCategory::selectRaw($select_fields)->where(['status' => 1])->where('for_kids', $for_kids)->withCount('favorite', 'subcategory')->orderBy('id', 'asc')->paginate(20);
+                $duas = DuaCategory::select(['id', 'image'])
+                    ->with('translations')
+                    ->where(['status' => 1])
+                    ->where('for_kids', $for_kids)
+                    ->withCount('favorite', 'subcategory')
+                    ->orderBy('id', 'asc')
+                    ->paginate(20);
+
                 if (isset($duas[0])) {
                     $this->status = "true";
                     $this->message = trans('api_common.dua.success');
@@ -118,19 +123,16 @@ class DuaApiController extends ApiController
                     $reciter_id = 0;
                 }
 
-                $locale = App::getLocale();
-                $select_fields = "id," . $locale . "_title as title,ar_description," . $locale . "_description as description,type,audio,reciter_id";
-                $duas = DuaSubcategory::selectRaw($select_fields)->where('status', 1);
+                $duas = DuaSubcategory::select(['id', 'type', 'audio', 'reciter_id', 'dua_category_id'])
+                    ->with('translations')
+                    ->where('status', 1);
+
                 if ($request->dua_category_id) {
                     $duas = $duas->where('dua_category_id', $request->dua_category_id);
                 } elseif ($request->keyword) {
                     $search = $request->keyword;
-                    $duas->where(function ($query) use ($search) {
-                        $query->where('en_title', 'LIKE', '%' . $search . '%');
-                        $query->orWhere('ar_title', 'LIKE', '%' . $search . '%');
-                        $query->orWhere('en_description', 'LIKE', '%' . $search . '%');
-                        $query->orWhere('ar_description', 'LIKE', '%' . $search . '%');
-                    });
+                    $duas->whereTranslationLike('title', '%' . $search . '%')
+                        ->orWhereTranslationLike('description', '%' . $search . '%');
                 }
 
                 $duas = $duas->when($reciter_id, function ($q) use ($reciter_id) {
@@ -278,9 +280,12 @@ class DuaApiController extends ApiController
         $input = $request->all();
         $user_id = Auth::user()->id;
         try {
-            $locale = App::getLocale();
-            $dua_fields = "dua_categories.id,dua_categories." . $locale . "_title as title";
-            $duas = DuaSubcategoryFavourite::selectRaw($dua_fields)->leftjoin('dua_categories', 'dua_category_id', 'dua_categories.id')->where('user_id', $user_id)->groupBy('dua_category_id')->paginate(10);
+            $duas = DuaSubcategoryFavourite::select(['dua_categories.id'])
+                ->with('category.translations')
+                ->leftjoin('dua_categories', 'dua_category_id', 'dua_categories.id')
+                ->where('user_id', $user_id)
+                ->groupBy('dua_category_id')
+                ->paginate(10);
 
             if (isset($duas[0])) {
                 foreach ($duas as $dua) {
@@ -290,7 +295,8 @@ class DuaApiController extends ApiController
                         ->pluck('dua_subcategory_id');
 
                     $sub_duas = DuaSubcategory::whereIn('id', $sub_dua_ids)
-                        ->select(['id', $locale . '_title as title', 'ar_description', $locale . '_description as description', 'audio', 'duration'])
+                        ->select(['id', 'audio', 'duration'])
+                        ->with('translations')
                         ->get();
 
                     $dua->sub_dua = $sub_duas;

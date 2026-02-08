@@ -7,31 +7,20 @@ use Modules\Reciter\Entities\Reciter;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Athkar\Entities\AthkarSubcategoryFavourite;
 use Illuminate\Support\Facades\Auth;
+use Astrotomic\Translatable\Contracts\Translatable as TranslatableContract;
+use Astrotomic\Translatable\Translatable;
 
-class AthkarSubcategory extends Model implements HasAudio
+class AthkarSubcategory extends Model implements HasAudio, TranslatableContract
 {
+    use Translatable;
+
     protected $primaryKey = 'id';
     public $table = "athkar_subcategories";
+    public $translatedAttributes = ['title', 'description'];
     protected $appends = ['is_favourite'];
 
     protected $fillable = [
-        'ar_title',
-        'en_title',
-        'fr_title',
-        'ur_title',
-        'hi_title',
-        'id_title',
-        'ms_title',
-        'tr_title',
         'athkar_category_id',
-        'ar_description',
-        'en_description',
-        'fr_description',
-        'ur_description',
-        'hi_description',
-        'id_description',
-        'ms_description',
-        'tr_description',
         'type',
         'audio',
         'duration',
@@ -47,10 +36,7 @@ class AthkarSubcategory extends Model implements HasAudio
         $order = $order ? $order : 'desc';
 
         if ($search && !empty($search)) {
-            $q->where(function ($query) use ($search) {
-                $query->where('athkar_subcategories.en_title', 'LIKE', '%' . $search . '%')
-                    ->orWhere('athkar_subcategories.ar_title', 'LIKE', '%' . $search . '%');
-            });
+            $q->whereTranslationLike('title', '%' . $search . '%');
         }
 
         $response = $q->with('category')->orderBy($orderby, $order);

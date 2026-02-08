@@ -121,8 +121,9 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'namespace' => '\Modules\Co
 
     /* station, playlist, timeslots moved to Radio module */
 
-    Route::resource('music', 'MusicController');
-    Route::delete('music/delete/{id}', 'MusicController@destroy')->name('music.delete');
+    /* Music routes - moved to Music module */
+    // Route::resource('music', 'MusicController');
+    // Route::delete('music/delete/{id}', 'MusicController@destroy')->name('music.delete');
 
     /* faq moved to Faq module */
     Route::resource('contact', 'ContactController');

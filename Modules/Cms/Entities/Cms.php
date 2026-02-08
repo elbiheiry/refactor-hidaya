@@ -3,26 +3,16 @@
 namespace Modules\Cms\Entities;
 
 use Illuminate\Database\Eloquent\Model;
+use Astrotomic\Translatable\Contracts\Translatable as TranslatableContract;
+use Astrotomic\Translatable\Translatable;
 
-class Cms extends Model
+class Cms extends Model implements TranslatableContract
 {
+    use Translatable;
+
+    public $translatedAttributes = ['title', 'content'];
+
     protected $fillable = [
-        'en_title',
-        'ar_title',
-        'fr_title',
-        'ur_title',
-        'hi_title',
-        'id_title',
-        'ms_title',
-        'tr_title',
-        'en_content',
-        'ar_content',
-        'fr_content',
-        'ur_content',
-        'hi_content',
-        'id_content',
-        'ms_content',
-        'tr_content',
         'slug',
         'status'
     ];
