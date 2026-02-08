@@ -62,7 +62,7 @@ class AthkarCategoryController extends Controller
             $i = 1;
             foreach ($data as $value) {
                 $u['DT_RowId'] = $start + $i;
-                $u['title'] = $value->en_title;
+                $u['title'] = $value->title;
                 $u['image'] = '<img src="' . $value->image . '" width="80">';
                 $u['created_at'] = $value->created_at->format('M d, Y');
                 $u['status'] = createStatus($value->status, $value->id, ['1' => 'Active', '0' => 'Inactive'], 'changeStatus', $this->pageUrl . '.status')->toHtml();
@@ -106,7 +106,7 @@ class AthkarCategoryController extends Controller
 
     public function store(AthkarCategoryRequest $request)
     {
-        $input = $request->validated();
+        $input = $request->except('image');
         $message = [
             //'title.required' => trans('validate.title_required'),
             //'image.required' => trans('validate.image_required'),
@@ -149,7 +149,7 @@ class AthkarCategoryController extends Controller
     public function update(AthkarCategoryRequest $request, $id)
     {
         $id = decrypt($id);
-        $input = $request->all();
+        $input = $request->except('image');
         $message = [
             //'title.required' => trans('validate.title_required'),
         ];

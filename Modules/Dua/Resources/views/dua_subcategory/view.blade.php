@@ -37,7 +37,7 @@
                                                 <th style="{{ $index == 0 ? 'width:30%' : '' }}">
                                                     {{ __('admin_lang.' . $locale . '_title') }}</th>
                                                 <td style="{{ $index == 0 ? 'width:70%' : '' }}">
-                                                    {{ $category->{$locale . '_title'} }}</td>
+                                                    {{ $category->translate($locale)?->title ?? '' }}</td>
                                             </tr>
                                         @endforeach
                                         @foreach ($locales as $index => $locale)
@@ -45,12 +45,12 @@
                                                 <th>
                                                     {{ __('admin_lang.' . $locale . '_description') }}</th>
                                                 <td>
-                                                    {{ $category->{$locale . '_description'} }}</td>
+                                                    {{ $category->translate($locale)?->description ?? '' }}</td>
                                             </tr>
                                         @endforeach
                                         <tr>
                                             <th>{{ __('admin_lang.dua_category') }}</th>
-                                            <td>{!! $category->category['en_title'] !!}</td>
+                                            <td>{!! $category->category->translate('en')?->title ?? 'N/A' !!}</td>
                                         </tr>
                                         <tr>
                                             <th>{{ __('admin_lang.file') }}</th>

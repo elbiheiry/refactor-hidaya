@@ -11,7 +11,7 @@ class QuizRequest extends FormRequest
 
     public function __construct()
     {
-        $this->locales = ['ar', 'en', 'fr', 'ur', 'hi', 'id', 'ms', 'tr'];
+        $this->locales = config('translatable.locales');
     }
 
     /**
@@ -36,7 +36,7 @@ class QuizRequest extends FormRequest
         ];
 
         foreach ($this->locales as $locale) {
-            $data[$locale . '_title'] = ['required'];
+            $data[$locale . '.title'] = ['required'];
         }
 
         return $data;
@@ -51,7 +51,7 @@ class QuizRequest extends FormRequest
         ];
 
         foreach ($this->locales as $locale) {
-            $data[$locale . '_title'] = 'Title (' . Str::upper($locale) . ')';
+            $data[$locale . '.title'] = 'Title (' . Str::upper($locale) . ')';
         }
 
         return $data;

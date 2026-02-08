@@ -13,23 +13,19 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Modules\Athkar\Entities\AthkarSubcategory;
+use Astrotomic\Translatable\Contracts\Translatable as TranslatableContract;
+use Astrotomic\Translatable\Translatable;
 
-class Playlist extends Model
+class Playlist extends Model implements TranslatableContract
 {
-    use FormAccessible;
+    use FormAccessible, Translatable;
+
+    public $translatedAttributes = ['title'];
 
     protected $primaryKey = 'id';
     public $table = "playlists";
     //public $timestamps = false;
     protected $fillable = [
-        'en_title',
-        'ar_title',
-        'fr_title',
-        'hi_title',
-        'ur_title',
-        'ms_title',
-        'id_title',
-        'tr_title',
         'reciter_id',
         'modules',
         'time_slot_id',

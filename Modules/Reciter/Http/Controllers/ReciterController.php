@@ -63,7 +63,7 @@ class ReciterController extends Controller
             $i = 1;
             foreach ($data as $value) {
                 $u['DT_RowId'] = $start + $i;
-                $u['title'] = $value->en_title;
+                $u['title'] = $value->title;
                 $u['created_at'] = $value->created_at->format('M d, Y');
                 $u['status'] = createStatus($value->status, $value->id, ['1' => 'Active', '0' => 'Inactive'], 'changeStatus', $this->pageUrl . '.status')->toHtml();
                 $u['actions'] = '<div class="btn-group" role="group" aria-label="User Actions">';
@@ -105,7 +105,7 @@ class ReciterController extends Controller
 
     public function store(ReciterRequest $request)
     {
-        $input = $request->all();
+        $input = $request->except('image');
         $message = [];
         try {
             $data = new $this->Models;
@@ -124,7 +124,7 @@ class ReciterController extends Controller
                 }
             }
             $data->create($input);
-            $name = $input['en_title'];
+            $name = $input['en']['title'] ?? '';
             $message = ["title" => "New Reciter added", "description" => "Hey, new reciter $name has been added by admin, it's good time to check his profile."];
             $users = User::where('role_id', 2)->pluck('id')->toArray();
             foreach ($users as $user) {
@@ -164,7 +164,7 @@ class ReciterController extends Controller
     public function update(ReciterRequest $request, $id)
     {
         $id = decrypt($id);
-        $input = $request->all();
+        $input = $request->except('image');
         $message = [];
 
         try {

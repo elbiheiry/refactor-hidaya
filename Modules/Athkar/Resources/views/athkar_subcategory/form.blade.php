@@ -40,13 +40,13 @@
                             <div class="col-md-6">
                                 <label for="{{ $locale }}_title"
                                     class="control-label label-custom required">{!! trans('admin_lang.' . $locale . '_title') !!}*</label>
-                                <div class="form-group @if ($errors->has($locale . '_title')) has-error @endif">
-                                    {!! Form::text($locale . '_title', null, [
+                                <div class="form-group @if ($errors->has($locale . '.title')) has-error @endif">
+                                    {!! Form::text($locale . '[title]', isset($sdata) ? $sdata->translate($locale)?->title : null, [
                                         'class' => 'form-control',
                                         'placeholder' => trans('admin_lang.' . $locale . '_title'),
                                     ]) !!}
-                                    @if ($errors->has($locale . '_title'))
-                                        <span class="error">{{ $errors->first($locale . '_title') }}</span>
+                                    @if ($errors->has($locale . '.title'))
+                                        <span class="error">{{ $errors->first($locale . '.title') }}</span>
                                     @endif
                                 </div>
                             </div>
@@ -60,13 +60,13 @@
                             <div class="col-md-6">
                                 <label for="{{ $locale }}_description"
                                     class="control-label label-custom required">{!! trans('admin_lang.' . $locale . '_description') !!}*</label>
-                                <div class="form-group @if ($errors->has($locale . '_description')) has-error @endif">
-                                    {!! Form::textarea($locale . '_description', null, [
+                                <div class="form-group @if ($errors->has($locale . '.description')) has-error @endif">
+                                    {!! Form::textarea($locale . '[description]', isset($sdata) ? $sdata->translate($locale)?->description : null, [
                                         'class' => 'form-control',
                                         'placeholder' => trans('admin_lang.' . $locale . '_description'),
                                     ]) !!}
-                                    @if ($errors->has($locale . '_description'))
-                                        <span class="error">{{ $errors->first($locale . '_description') }}</span>
+                                    @if ($errors->has($locale . '.description'))
+                                        <span class="error">{{ $errors->first($locale . '.description') }}</span>
                                     @endif
                                 </div>
                             </div>

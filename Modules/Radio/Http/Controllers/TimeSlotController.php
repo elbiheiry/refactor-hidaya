@@ -57,7 +57,7 @@ class TimeSlotController extends Controller
             $i = 1;
             foreach ($data as $value) {
                 $u['DT_RowId'] = $start + $i;
-                $u['title'] = $value->en_title;
+                $u['title'] = $value->title;
                 $u['start_time'] = $value->start_time;
                 $u['end_time'] = $value->end_time;
                 $u['created_at'] = $value->created_at->format('M d, Y');
@@ -101,7 +101,7 @@ class TimeSlotController extends Controller
 
     public function store(TimeSlotRequest $request)
     {
-        $input = $request->all();
+        $input = $request->except([]);
         $message = [
             //'title.required' => trans('validate.title_required'),
             //'image.required' => trans('validate.image_required'),
@@ -136,7 +136,7 @@ class TimeSlotController extends Controller
     public function update(TimeSlotRequest $request, $id)
     {
         $id = decrypt($id);
-        $input = $request->all();
+        $input = $request->except([]);
         $message = [
             //'title.required' => trans('validate.title_required'),
         ];

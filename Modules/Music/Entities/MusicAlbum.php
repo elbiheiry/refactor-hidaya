@@ -4,20 +4,17 @@ namespace Modules\Music\Entities;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
+use Astrotomic\Translatable\Contracts\Translatable as TranslatableContract;
+use Astrotomic\Translatable\Translatable;
 
-class MusicAlbum extends Model
+class MusicAlbum extends Model implements TranslatableContract
 {
+    use Translatable;
+
     public $table = "music_album";
+    public $translatedAttributes = ['title'];
     protected $guarded = [];
     protected $fillable = [
-        'en_title',
-        'ar_title',
-        'fr_title',
-        'ur_title',
-        'hi_title',
-        'id_title',
-        'ms_title',
-        'tr_title',
         'image',
         'status',
         'for_kids',
@@ -32,10 +29,7 @@ class MusicAlbum extends Model
         $order = $order ? $order : 'desc';
 
         if ($search && !empty($search)) {
-            $q->where(function ($query) use ($search) {
-                $query->where('music_album.en_title', 'LIKE', '%' . $search . '%')
-                    ->orWhere('music_album.ar_title', 'LIKE', '%' . $search . '%');
-            });
+            $q->whereTranslationLike('title', '%' . $search . '%');
         }
 
         $response = $q->orderBy($orderby, $order);

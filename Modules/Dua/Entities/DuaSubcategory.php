@@ -7,32 +7,20 @@ use Modules\Reciter\Entities\Reciter;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Auth;
+use Astrotomic\Translatable\Contracts\Translatable as TranslatableContract;
+use Astrotomic\Translatable\Translatable;
 
-class DuaSubcategory extends Model implements HasAudio
+class DuaSubcategory extends Model implements HasAudio, TranslatableContract
 {
+    use Translatable;
 
     protected $primaryKey = 'id';
     public $table         = "dua_subcategories";
     protected $appends    = ['is_favourite'];
+    public $translatedAttributes = ['title', 'description'];
 
     protected $fillable = [
-        'ar_title',
-        'en_title',
-        'fr_title',
-        'ur_title',
-        'hi_title',
-        'id_title',
-        'ms_title',
-        'tr_title',
         'dua_category_id',
-        'ar_description',
-        'en_description',
-        'fr_description',
-        'ur_description',
-        'hi_description',
-        'id_description',
-        'ms_description',
-        'tr_description',
         'type',
         'audio',
         'duration',
@@ -48,10 +36,7 @@ class DuaSubcategory extends Model implements HasAudio
         $order   = $order ? $order : 'desc';
 
         if ($search && !empty($search)) {
-            $q->where(function ($query) use ($search) {
-                $query->where('dua_subcategories.en_title', 'LIKE', '%' . $search . '%')
-                    ->orWhere('dua_subcategories.ar_title', 'LIKE', '%' . $search . '%');
-            });
+            $q->whereTranslationLike('title', '%' . $search . '%');
         }
 
         $response = $q->with('category')->orderBy($orderby, $order);

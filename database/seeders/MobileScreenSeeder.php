@@ -3,7 +3,7 @@
 namespace Database\Seeders;
 
 use Illuminate\Support\Str;
-use App\Models\MobileScreen;
+use Modules\Common\Entities\MobileScreen;
 use Illuminate\Database\Seeder;
 
 class MobileScreenSeeder extends Seeder
@@ -41,7 +41,7 @@ class MobileScreenSeeder extends Seeder
             "Favorite",
         ];
 
-        collect($screens)->each(function($screen) {
+        collect($screens)->each(function ($screen) {
             MobileScreen::create([
                 'title' => $screen,
                 'destination' => Str::camel($screen),

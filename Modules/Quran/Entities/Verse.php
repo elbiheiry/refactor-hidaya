@@ -3,9 +3,15 @@
 namespace Modules\Quran\Entities;
 
 use Illuminate\Database\Eloquent\Model;
+use Astrotomic\Translatable\Contracts\Translatable as TranslatableContract;
+use Astrotomic\Translatable\Translatable;
 
-class Verse extends Model
+class Verse extends Model implements TranslatableContract
 {
+    use Translatable;
+
+    public $translatedAttributes = ['title'];
+
     protected $casts = [
         'verse_number' => 'integer'
     ];
@@ -15,14 +21,6 @@ class Verse extends Model
     ];
 
     protected $fillable = [
-        'en_title',
-        'ar_title',
-        'fr_title',
-        'ur_title',
-        'hi_title',
-        'id_title',
-        'ms_title',
-        'tr_title',
         'search_title',
         'keyword',
         'description',

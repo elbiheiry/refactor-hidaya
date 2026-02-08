@@ -19,7 +19,7 @@ class DuaSubcategoryController extends Controller
     public $pageTitle = 'Admin | Manage';
     public $sortable_columns = [
         0 => 'id',
-        1 => 'en_title',
+        1 => 'id',
         3 => 'created_at'
     ];
 
@@ -60,8 +60,8 @@ class DuaSubcategoryController extends Controller
             $i = 1;
             foreach ($data as $value) {
                 $u['DT_RowId'] = $start + $i;
-                $u['title'] = $value->en_title;
-                $u['category'] = isset($value->category) ? $value->category['en_title'] : 'N/A';
+                $u['title'] = $value->translate('en')->title ?? '';
+                $u['category'] = isset($value->category) ? ($value->category->translate('en')->title ?? 'N/A') : 'N/A';
                 $u['created_at'] = $value->created_at->format('M d, Y');
                 $u['status'] = createStatus($value->status, $value->id, ['1' => 'Active', '0' => 'Inactive'], 'changeStatus', $this->pageUrl . '.status')->toHtml();
                 $u['actions'] = '<div class="btn-group" role="group" aria-label="User Actions">';
@@ -93,7 +93,14 @@ class DuaSubcategoryController extends Controller
 
     public function create(Request $request)
     {
-        $categories = DuaCategory::where('status', 1)->orderBy('en_title', 'asc')->pluck('en_title', 'id')->toArray();
+        $categories = DuaCategory::where('status', 1)
+            ->with('translations')
+            ->get()
+            ->pluck('translations', 'id')
+            ->map(function ($translations) {
+                return $translations->firstWhere('locale', 'en')->title ?? '';
+            })
+            ->toArray();
         $reciters = Reciter::where('status', 1)->orderBy('en_title', 'asc')->pluck('en_title', 'id')->toArray();
         $data = [
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
@@ -133,13 +140,20 @@ class DuaSubcategoryController extends Controller
 
         $data->create($input);
         session()->flash('alert-success', trans("admin_lang.record_add_success"));
-        return redirect()->route(routeUser($this->pageUrl . '.index'));
+        return redirect(routeUser($this->pageUrl . '.index'));
     }
 
     public function edit($id)
     {
         $id = decrypt($id);
-        $categories = DuaCategory::where('status', 1)->orderBy('en_title', 'asc')->pluck('en_title', 'id')->toArray();
+        $categories = DuaCategory::where('status', 1)
+            ->with('translations')
+            ->get()
+            ->pluck('translations', 'id')
+            ->map(function ($translations) {
+                return $translations->firstWhere('locale', 'en')->title ?? '';
+            })
+            ->toArray();
         $datas = $this->Models::where('id', $id)->first();
         $reciters = Reciter::where('status', 1)->orderBy('en_title', 'asc')->pluck('en_title', 'id')->toArray();
         $data = [
@@ -183,7 +197,7 @@ class DuaSubcategoryController extends Controller
 
         $data->update($input);
         session()->flash('alert-success', trans("admin_lang.record_update_success"));
-        return redirect()->route(routeUser($this->pageUrl . '.index'));
+        return redirect(routeUser($this->pageUrl . '.index'));
     }
 
     public function show($id)

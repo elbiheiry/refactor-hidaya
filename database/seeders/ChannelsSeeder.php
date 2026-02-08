@@ -2,7 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Models\Channel;
+use Modules\Radio\Entities\Channel;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 

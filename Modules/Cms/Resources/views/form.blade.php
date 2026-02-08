@@ -10,13 +10,13 @@
                     <div class="col-md-6">
                         <label for="{{ $lang }}_title"
                             class="control-label label-custom required">{!! trans('admin_lang.' . $lang . '_title') !!}*</label>
-                        <div class="form-group @if ($errors->has($lang . '_title')) has-error @endif">
-                            {!! Form::text($lang . '_title', null, [
+                        <div class="form-group @if ($errors->has($lang . '.title')) has-error @endif">
+                            {!! Form::text($lang . '[title]', isset($sdata) ? $sdata->translate($lang)?->title : null, [
                                 'class' => 'form-control',
                                 'placeholder' => trans('admin_lang.' . $lang . '_title'),
                             ]) !!}
-                            @if ($errors->has($lang . '_title'))
-                                <span class="error">{{ $errors->first($lang . '_title') }}</span>
+                            @if ($errors->has($lang . '.title'))
+                                <span class="error">{{ $errors->first($lang . '.title') }}</span>
                             @endif
                         </div>
                     </div>
@@ -26,17 +26,17 @@
         <div class="row">
             <div class="col-md-12 col-lg-12">
                 @foreach ($locales as $locale)
-                    <div class="form-group loaction_class @if ($errors->has($locale . '_content')) has-error @endif">
+                    <div class="form-group loaction_class @if ($errors->has($locale . '.content')) has-error @endif">
                         <label for="{{ $locale }}_content"
                             class="control-label required">{!! trans('admin_lang.' . $locale . '_description') !!}*</label>
 
-                        {!! Form::textarea($locale . '_content', null, [
+                        {!! Form::textarea($locale . '[content]', isset($sdata) ? $sdata->translate($locale)?->content : null, [
                             'class' => 'form-control',
                             'id' => $locale . '_content',
                             'placeholder' => trans('admin_lang.' . $locale . '_description'),
                         ]) !!}
-                        @if ($errors->has($locale . '_content'))
-                            <span class="error">{{ $errors->first($locale . '_content') }}</span>
+                        @if ($errors->has($locale . '.content'))
+                            <span class="error">{{ $errors->first($locale . '.content') }}</span>
                         @endif
                     </div>
                 @endforeach

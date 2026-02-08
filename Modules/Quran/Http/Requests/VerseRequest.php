@@ -11,7 +11,7 @@ class VerseRequest extends FormRequest
 
     public function __construct()
     {
-        $this->locales = ['ar', 'en', 'fr', 'ur', 'hi', 'id', 'ms', 'tr'];
+        $this->locales = config('translatable.locales');
     }
 
     /**
@@ -35,7 +35,7 @@ class VerseRequest extends FormRequest
         ];
 
         foreach ($this->locales as $locale) {
-            $data[$locale . '_title'] = ['required', 'string'];
+            $data[$locale . '.title'] = ['required', 'string'];
         }
 
         return $data;
@@ -48,7 +48,7 @@ class VerseRequest extends FormRequest
             "keyword" => "Keyword"
         ];
         foreach ($this->locales as $locale) {
-            $data[$locale . '_title'] = 'Title (' . Str::upper($locale) . ')';
+            $data[$locale . '.title'] = 'Title (' . Str::upper($locale) . ')';
         }
         return $data;
     }

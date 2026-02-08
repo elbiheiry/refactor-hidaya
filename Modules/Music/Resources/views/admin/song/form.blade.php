@@ -12,13 +12,13 @@
                             <div class="col-md-6">
                                 <label for="{{ $locale }}_title"
                                     class="control-label label-custom required">{!! trans('admin_lang.' . $locale . '_title') !!}*</label>
-                                <div class="form-group @if ($errors->has($locale . '_title')) has-error @endif">
-                                    {!! Form::text($locale . '_title', null, [
+                                <div class="form-group @if ($errors->has($locale . '.title')) has-error @endif">
+                                    {!! Form::text($locale . '[title]', isset($sdata) ? $sdata->translate($locale)?->title : null, [
                                         'class' => 'form-control',
                                         'placeholder' => trans('admin_lang.' . $locale . '_title'),
                                     ]) !!}
-                                    @if ($errors->has($locale . '_title'))
-                                        <span class="error">{{ $errors->first($locale . '_title') }}</span>
+                                    @if ($errors->has($locale . '.title'))
+                                        <span class="error">{{ $errors->first($locale . '.title') }}</span>
                                     @endif
                                 </div>
                             </div>

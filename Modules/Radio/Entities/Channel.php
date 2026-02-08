@@ -5,20 +5,16 @@ namespace Modules\Radio\Entities;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\App;
+use Astrotomic\Translatable\Contracts\Translatable as TranslatableContract;
+use Astrotomic\Translatable\Translatable;
 
-class Channel extends Model
+class Channel extends Model implements TranslatableContract
 {
-    use HasFactory;
+    use HasFactory, Translatable;
+
+    public $translatedAttributes = ['name'];
 
     protected $fillable = [
-        'ar_name',
-        'en_name',
-        'fr_name',
-        'ur_name',
-        'hi_name',
-        'id_name',
-        'ms_name',
-        'tr_name',
         'image',
         'stream_url',
         'playlist_id'
@@ -32,9 +28,7 @@ class Channel extends Model
         $order = $order ? $order : 'desc';
 
         if ($search && !empty($search)) {
-            $q->where(function ($query) use ($search) {
-                $query->where('channels.' . App::getLocale() . '_name', 'LIKE', '%' . $search . '%');
-            });
+            $q->whereTranslationLike('name', '%' . $search . '%');
         }
 
         $response = $q->orderBy($orderby, $order);

@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\GuestLogin;
 use Modules\Reciter\Entities\ReciterVerse;
 use Modules\User\Entities\User;
 use Illuminate\Database\Migrations\Migration;
@@ -18,7 +17,7 @@ return new class extends Migration
             $table->id();
             $table->foreignIdFor(ReciterVerse::class)->nullable()->cascadeOnDelete();
             $table->foreignIdFor(User::class)->nullable()->cascadeOnDelete();
-            $table->foreignIdFor(GuestLogin::class)->nullable()->cascadeOnDelete();
+            $table->integer('guest_login_id')->nullable();
             $table->timestamps();
         });
     }

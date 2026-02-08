@@ -12,7 +12,7 @@ class SongRequest extends FormRequest
 
     public function __construct()
     {
-        $this->locales = ['ar', 'en', 'fr', 'ur', 'hi', 'id', 'ms', 'tr'];
+        $this->locales = config('translatable.locales');
     }
 
     /**
@@ -35,7 +35,7 @@ class SongRequest extends FormRequest
         ];
 
         foreach ($this->locales as $locale) {
-            $data[$locale . '_title'] = ['required', 'string', 'max:255'];
+            $data[$locale . '.title'] = ['required', 'string', 'max:255'];
         }
 
         return $data;
@@ -53,7 +53,7 @@ class SongRequest extends FormRequest
         ];
 
         foreach ($this->locales as $locale) {
-            $data[$locale . '_title'] = ['required', 'string', 'max:255'];
+            $data[$locale . '.title'] = ['required', 'string', 'max:255'];
         }
 
         return $data;

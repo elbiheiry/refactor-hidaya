@@ -21,10 +21,9 @@ class AthkarCategoryRequest extends FormRequest
         $data = [];
 
         foreach ($this->locales as $locale) {
-            $data[$locale . '_title'] = ['required', 'string', 'max:255'];
+            $data[$locale . '.title'] = ['required', 'string', 'max:255'];
         }
         $data['for_kids'] = ['nullable'];
-
         $data['image'] = ['required', 'mimes:jpeg,png,jpg'];
 
         return $data;
@@ -35,7 +34,7 @@ class AthkarCategoryRequest extends FormRequest
         $data = [];
 
         foreach ($this->locales as $locale) {
-            $data[$locale . '_title'] = ['required', 'string', 'max:255'];
+            $data[$locale . '.title'] = ['required', 'string', 'max:255'];
         }
         $data['for_kids'] = ['nullable'];
         $data['image'] = ['nullable', 'mimes:jpeg,png,jpg'];

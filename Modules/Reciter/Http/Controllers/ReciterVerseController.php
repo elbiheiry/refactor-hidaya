@@ -30,7 +30,7 @@ class ReciterVerseController extends Controller
         $this->middleware('permission:delete-reciter-verse', ['only' => ['destroy']]);
 
         $this->Models = new ReciterVerse();
-        $this->locales = ['ar', 'en', 'fr', 'ur', 'hi', 'id', 'ms', 'tr'];
+        $this->locales = config('translatable.locales');
         $this->sortable_columns = [
             0 => 'reciter_verses.id',
             1 => 'verses.en_title',

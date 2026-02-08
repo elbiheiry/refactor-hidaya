@@ -66,7 +66,7 @@ class SongController extends Controller
             $i     = 1;
             foreach ($data as $value) {
                 $u['DT_RowId']   = $start + $i;
-                $u['title']      = $value->en_title;
+                $u['title']      = $value->title;
                 $u['image']      = '<img src="' . $value->image . '" width="80">';
                 $u['created_at'] = $value->created_at->format('M d, Y');
                 $u['status']     = createStatus($value->status, $value->id, ['1' => 'Active', '0' => 'Inactive'], 'changeStatus', $this->pageUrl . '.status')->toHtml();
@@ -108,8 +108,8 @@ class SongController extends Controller
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
             "langPath"   => $this->langPath,
             'pagePath'   => $this->pageUrl,
-            'categories' => MusicAlbum::whereStatus(true)->orderBy('en_title')->pluck('en_title', 'id'),
-            'reciters'   => Reciter::whereStatus(true)->orderBy('en_title')->pluck('en_title', 'id'),
+            'categories' => MusicAlbum::whereStatus(true)->orderBy('id')->get()->pluck('title', 'id'),
+            'reciters'   => Reciter::whereStatus(true)->orderBy('id')->get()->pluck('title', 'id'),
             'regions'    => [],
         ]);
     }
@@ -156,8 +156,8 @@ class SongController extends Controller
             'sdata'      => $this->Models::findOrfail(decrypt($id)),
             "langPath"   => $this->langPath,
             'pagePath'   => $this->pageUrl,
-            'categories' => MusicAlbum::whereStatus(true)->orderBy('en_title')->pluck('en_title', 'id'),
-            'reciters'   => Reciter::whereStatus(true)->orderBy('en_title')->pluck('en_title', 'id'),
+            'categories' => MusicAlbum::whereStatus(true)->orderBy('id')->get()->pluck('title', 'id'),
+            'reciters'   => Reciter::whereStatus(true)->orderBy('id')->get()->pluck('title', 'id'),
         ]);
     }
 

@@ -56,8 +56,8 @@ class CmsController extends Controller
             $i = 1;
             foreach ($data as $value) {
                 $u['DT_RowId'] = $start + $i;
-                $u['title'] = Str::words(ucfirst($value->en_title));
-                $u['description'] = Str::words($value->en_content, 40);
+                $u['title'] = Str::words(ucfirst($value->title));
+                $u['description'] = Str::words($value->content, 40);
                 $u['status'] = createStatus($value->status, $value->id, ['1' => 'Active', '0' => 'Inactive'], 'changeStatus', $this->pageUrl . '.status')->toHtml();
                 $u['actions'] = '<div class="btn-group" role="group" aria-label="User Actions">';
                 $u['actions'] .= createEditAction($this->pageUrl . '.edit', [encrypt($value->id)]);
@@ -99,7 +99,7 @@ class CmsController extends Controller
         $input = $request->all();
         $data = new $this->Models;
 
-        $input['slug'] = Str::slug($input['en_title'], '-');
+        $input['slug'] = Str::slug($input['en']['title'] ?? '', '-');
         $data->create($input);
 
         session()->flash('alert-success', trans("admin_lang.record_add_success"));
@@ -127,9 +127,11 @@ class CmsController extends Controller
         $input = $request->all();
 
         try {
+            $currentEnTitle = $data->translate('en')?->title ?? '';
+            $newEnTitle = $input['en']['title'] ?? '';
 
-            if ($data->en_title != $input['en_title']) {
-                $input['slug'] = Str::slug($input['en_title'], '-');
+            if ($currentEnTitle != $newEnTitle) {
+                $input['slug'] = Str::slug($newEnTitle, '-');
             }
             $data->update($input);
             session()->flash('alert-success', trans("admin_lang.record_update_success"));

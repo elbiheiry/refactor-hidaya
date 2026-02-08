@@ -20,7 +20,7 @@ class CommonController extends ApiController
 {
 
     public $locales;
-    public function __construct($locales = ['ar', 'en', 'fr', 'ur', 'hi', 'id', 'ms', 'tr'])
+    public function __construct($locales = config('translatable.locales'))
     {
         $this->locales = $locales;
 

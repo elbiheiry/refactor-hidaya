@@ -62,7 +62,7 @@ class QuizController extends Controller
             $i = 1;
             foreach ($data as $value) {
                 $u['DT_RowId'] = $start + $i;
-                $u['title'] = $value->en_title;
+                $u['title'] = $value->title;
                 $u['type'] = $value->type;
                 $u['duration'] = $value->duration;
                 // $u['image'] = '<img src="'.$value->image.'" width="80">';
@@ -107,7 +107,7 @@ class QuizController extends Controller
 
     public function store(QuizRequest $request)
     {
-        $input = $request->all();
+        $input = $request->except('image');
         $message = [];
         try {
             $data = new $this->Models;
@@ -150,7 +150,7 @@ class QuizController extends Controller
     public function update(QuizRequest $request, $id)
     {
         $id = decrypt($id);
-        $input = $request->all();
+        $input = $request->except('image');
         $message = [];
         try {
             $data = $this->Models::where(['id' => $id])->first();

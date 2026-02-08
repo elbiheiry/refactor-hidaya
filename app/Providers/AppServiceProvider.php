@@ -38,7 +38,7 @@ class AppServiceProvider extends ServiceProvider
         JsonResource::withoutWrapping();
 
         view()->share([
-            'locales' => ['ar', 'en', 'fr', 'ur', 'hi', 'id', 'ms', 'tr']
+            'locales' => config('translatable.locales')
         ]);
     }
 
