@@ -34,11 +34,11 @@
                                     <tbody>
                                         <tr>
                                             <th style="width:30%">{{ __('admin_lang.chapter') }}</th>
-                                            <td style="width:70%">{{ $category->chapter->en_title }}</td>
+                                            <td style="width:70%">{{ $category->chapter->translate('en')->title ?? '' }}</td>
                                         </tr>
                                         <tr>
                                             <th style="width:30%">{{ __('admin_lang.reciter') }}</th>
-                                            <td style="width:70%">{{ $category->reciter->en_title }}</td>
+                                            <td style="width:70%">{{ $category->reciter->translate('en')->title ?? '' }}</td>
                                         </tr>
                                         <tr>
                                             <th>{{ __('admin_lang.file') }}</th>
@@ -66,8 +66,8 @@
                                             <tr>
                                                 <th>{{ __('admin_lang.' . $locale . '_lyrics') }}</th>
                                                 <td>
-                                                    @if ($category->{$locale . '_lyrics'})
-                                                        <a style="margin-top: 19%;" href="{!! $category->{$locale . '_lyrics'} !!}"
+                                                    @if ($category->translate($locale)->lyrics ?? false)
+                                                        <a style="margin-top: 19%;" href="{!! $category->translate($locale)->lyrics !!}"
                                                             download=""><i class="fas fa-file"></i></a>
                                                     @endif
                                                 </td>

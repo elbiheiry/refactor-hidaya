@@ -37,7 +37,7 @@
                                                 <th style="{{ $index == 0 ? 'width:30%' : '' }}">
                                                     {{ __('admin_lang.' . $locale . '_question') }}</th>
                                                 <td style="{{ $index == 0 ? 'width:70%' : '' }}">
-                                                    {{ $category->{$locale . '_question'} }}</td>
+                                                    {{ $category->translate($locale)->question ?? '' }}</td>
                                             </tr>
                                         @endforeach
                                         <tr>
@@ -46,7 +46,7 @@
                                         </tr>
                                         <tr>
                                             <th style="width:30%">{{ __('admin_lang.quiz') }}</th>
-                                            <td style="width:70%">{!! $category->quiz->en_title !!}</td>
+                                            <td style="width:70%">{!! $category->quiz->translate('en')->title ?? '' !!}</td>
                                         </tr>
                                         <tr>
                                             <th style="width:30%">{{ __('admin_lang.type') }}</th>
@@ -64,19 +64,19 @@
                                         @foreach ($locales as $locale)
                                             <tr>
                                                 <th>{{ __('admin_lang.' . $locale . '_option1') }}</th>
-                                                <td>{!! $category->{$locale . '_option1'} !!} </td>
+                                                <td>{!! $category->translate($locale)->option1 ?? '' !!} </td>
                                             </tr>
                                             <tr>
                                                 <th>{{ __('admin_lang.' . $locale . '_option2') }}</th>
-                                                <td>{!! $category->{$locale . '_option2'} !!} </td>
+                                                <td>{!! $category->translate($locale)->option2 ?? '' !!} </td>
                                             </tr>
                                             <tr>
                                                 <th>{{ __('admin_lang.' . $locale . '_option3') }}</th>
-                                                <td>{!! $category->{$locale . '_option3'} !!} </td>
+                                                <td>{!! $category->translate($locale)->option3 ?? '' !!} </td>
                                             </tr>
                                             <tr>
                                                 <th>{{ __('admin_lang.' . $locale . '_option4') }}</th>
-                                                <td>{!! $category->{$locale . '_option4'} !!} </td>
+                                                <td>{!! $category->translate($locale)->option4 ?? '' !!} </td>
                                             </tr>
                                         @endforeach
                                     </tbody>

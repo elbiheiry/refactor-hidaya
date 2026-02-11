@@ -31,7 +31,7 @@ class AlbumBannerController extends Controller
 
         $this->sortable_columns = [
             0 => 'album_banners.id',
-            1 => 'music_album.en_title',
+            1 => 'album_banners.id',
             3 => 'album_banners.created_at'
         ];
     }
@@ -69,7 +69,7 @@ class AlbumBannerController extends Controller
             // print_r($data);exit;
             foreach ($data as $value) {
                 $u['DT_RowId'] = $start + $i;
-                $u['title'] = $value->music_album->en_title;
+                $u['title'] = $value->music_album->translate('en')->title ?? '';
                 $u['image'] = '<img src="' . $value->image . '" width="80">';
                 $u['created_at'] = $value->created_at->format('M d, Y');
                 $u['status'] = createStatus($value->status, $value->id, ['1' => 'Active', '0' => 'Inactive'], 'changeStatus', $this->pageUrl . '.status')->toHtml();
@@ -112,7 +112,14 @@ class AlbumBannerController extends Controller
      */
     public function create()
     {
-        $categories = MusicAlbum::where('status', 1)->orderBy('en_title', 'asc')->pluck('en_title', 'id')->toArray();
+        $categories = MusicAlbum::where('status', 1)
+            ->with('translations')
+            ->get()
+            ->pluck('translations', 'id')
+            ->map(function ($translations) {
+                return $translations->firstWhere('locale', 'en')->title ?? '';
+            })
+            ->toArray();
 
         $data = [
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
@@ -193,7 +200,14 @@ class AlbumBannerController extends Controller
         $id = decrypt($id);
 
         $datas = $this->Models::where('id', $id)->first();
-        $categories = MusicAlbum::where('status', 1)->orderBy('en_title', 'asc')->pluck('en_title', 'id')->toArray();
+        $categories = MusicAlbum::where('status', 1)
+            ->with('translations')
+            ->get()
+            ->pluck('translations', 'id')
+            ->map(function ($translations) {
+                return $translations->firstWhere('locale', 'en')->title ?? '';
+            })
+            ->toArray();
 
         $data = [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),

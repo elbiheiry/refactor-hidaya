@@ -119,17 +119,16 @@ class AthkarApiController extends ApiController
                 }
 
                 $locale = App::getLocale();
-                $select_fields = "id," . $locale . "_title as title,ar_description," . $locale . "_description as description,type,audio,reciter_id";
-                $athkars = AthkarSubcategory::selectRaw($select_fields)->where('status', 1);
+                $athkars = AthkarSubcategory::with(['translations' => function ($query) use ($locale) {
+                    $query->where('locale', $locale)->orWhere('locale', 'ar');
+                }])->where('status', 1);
                 if ($request->athkar_category_id) {
                     $athkars = $athkars->where('athkar_category_id', $request->athkar_category_id);
                 } elseif ($request->keyword) {
                     $search = $request->keyword;
                     $athkars->where(function ($query) use ($search) {
-                        $query->where('en_title', 'LIKE', '%' . $search . '%')
-                            ->orWhere('ar_title', 'LIKE', '%' . $search . '%')
-                            ->orWhere('en_description', 'LIKE', '%' . $search . '%')
-                            ->orWhere('ar_description', 'LIKE', '%' . $search . '%');
+                        $query->whereTranslationLike('title', '%' . $search . '%')
+                            ->orWhereTranslationLike('description', '%' . $search . '%');
                     });
                 }
 
@@ -139,6 +138,15 @@ class AthkarApiController extends ApiController
                     return $q->where('reciter_id', 0);
                 })
                     ->orderBy('id', 'asc')->paginate(10);
+
+                // Transform the data to include the translated fields
+                $athkars->getCollection()->transform(function ($athkar) use ($locale) {
+                    $athkar->title = $athkar->translate($locale)->title ?? $athkar->translate('en')->title ?? '';
+                    $athkar->description = $athkar->translate($locale)->description ?? $athkar->translate('en')->description ?? '';
+                    $athkar->ar_description = $athkar->translate('ar')->description ?? '';
+                    return $athkar;
+                });
+
                 if (isset($athkars[0])) {
                     $this->status = "true";
                     $this->message = trans('api_common.subathkar.success');

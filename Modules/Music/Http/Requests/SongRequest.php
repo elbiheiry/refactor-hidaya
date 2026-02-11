@@ -48,7 +48,7 @@ class SongRequest extends FormRequest
         $data = [
             "music_album_id" => "required|numeric",
             "reciter_id"     => "numeric|nullable",
-            'image'          => 'required|mimes:jpeg,png,jpg',
+            'image'          => 'mimes:jpeg,png,jpg',
             'file'           => $for_kids ? 'nullable|mimes:MP3,mp3,WAV,wav,mov,mp4' : 'nullable|mimes:mimes:MP3,mp3,WAV,wav,mov,mp4',
         ];
 

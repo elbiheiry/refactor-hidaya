@@ -27,7 +27,7 @@
                      <div class="card-header">
                         <div class="d-flex align-items-center">                                
                             @can('create-radio-playlist')
-                            <a href="{{routeUser($pagePath.'.create')}}"><button class="btn btn-primary btn-round ml-auto" data-toggle="modal" data-target="#addRowModal">
+                            <a href="{{routeUser($pagePath.'.create', [$station_id])}}"><button class="btn btn-primary btn-round ml-auto" data-toggle="modal" data-target="#addRowModal">
                                 <i class="fas fa-plus"></i>  {{  trans('admin_lang.add').' '.trans('admin_lang.'.$langPath) }}
                                 </button>
                             </a>

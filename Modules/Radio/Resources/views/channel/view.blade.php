@@ -37,7 +37,7 @@
                                                 <th style="{{ $index == 0 ? 'width:30%' : '' }}">
                                                     {{ __('admin_lang.' . $locale . '_name') }}</th>
                                                 <td style="{{ $index == 0 ? 'width:70%' : '' }}">
-                                                    {{ $category->{$locale . '_name'} }}</td>
+                                                    {{ $category->translate($locale)->name ?? '' }}</td>
                                             </tr>
                                         @endforeach
                                         <tr>

@@ -33,7 +33,7 @@
                         'files' => true,
                         'class' => 'upload_submit',
                     ]) !!}
-                    @include("admin.{$pagePath}.form")
+                    @include('music::admin.song.form')
                     {!! Form::close() !!}
                 </div>
             </div>

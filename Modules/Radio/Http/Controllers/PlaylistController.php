@@ -49,7 +49,13 @@ class PlaylistController extends Controller
 
     public function index(Request $request, $station_id)
     {
-        $time_slots = TimeSlot::pluck('en_title', 'id')->toArray();
+        $time_slots = TimeSlot::with('translations')
+            ->get()
+            ->pluck('translations', 'id')
+            ->map(function ($translations) {
+                return $translations->firstWhere('locale', 'en')->title ?? '';
+            })
+            ->toArray();
         if ($request->ajax()) {
             $limit = $request->input('length');
             $start = $request->input('start');
@@ -118,7 +124,13 @@ class PlaylistController extends Controller
             'time_slots' => TimeSlot::get()->pluck('title', 'id'),
             'week_days' => $this->week_days,
             'songs' => [], //Song::where('type','audio')->pluck('en_title','id')->toArray();
-            'reciters' => Reciter::whereStatus(true)->orderBy('en_title')->pluck('en_title', 'id'),
+            'reciters' => Reciter::whereStatus(true)
+                ->with('translations')
+                ->get()
+                ->pluck('translations', 'id')
+                ->map(function ($translations) {
+                    return $translations->firstWhere('locale', 'en')->title ?? '';
+                }),
         ]);
     }
 
@@ -186,7 +198,13 @@ class PlaylistController extends Controller
             'sdata' => $playlist,
             'time_slots' => TimeSlot::get()->pluck('title', 'id'),
             'week_days' => $this->week_days,
-            'reciters' => Reciter::whereStatus(true)->orderBy('en_title')->pluck('en_title', 'id'),
+            'reciters' => Reciter::whereStatus(true)
+                ->with('translations')
+                ->get()
+                ->pluck('translations', 'id')
+                ->map(function ($translations) {
+                    return $translations->firstWhere('locale', 'en')->title ?? '';
+                }),
             'playlist_data' => $this->songsData($playlist->reciters, $playlist->modules),
             'station_id' => $playlist->station_id,
         ]);
@@ -289,32 +307,44 @@ class PlaylistController extends Controller
                 }
 
                 if ($case == PlaylistModule::Dua) {
-                    $data[$case->value] = EntitiesDuaSubcategory::query()
-                        ->select('id', 'reciter_id', 'en_title')
-                        ->with('singer:en_title,id')
+                    $duas = EntitiesDuaSubcategory::query()
+                        ->select('id', 'reciter_id')
+                        ->with(['singer.translations', 'translations'])
                         ->whereType('audio')
                         ->whereHas('singer')
                         ->whereIn('reciter_id', $reciter_id)
                         ->orderBy('reciter_id')
-                        ->orderBy('en_title')
-                        ->get()
-                        ->mapWithKeys(fn($item) => [$item->id => "{$item->en_title} ({$item->singer->en_title})"]);
+                        ->get();
+
+                    $data[$case->value] = $duas->mapWithKeys(function ($item) {
+                        $title = $item->translate('en')->title ?? '';
+                        $singerTitle = $item->singer->translate('en')->title ?? '';
+                        return [$item->id => "{$title} ({$singerTitle})"];
+                    });
                 }
 
                 if ($case == PlaylistModule::Athkar) {
                     $data[$case->value] = AthkarSubcategory::query()
                         ->whereType('audio')
                         ->whereNotNull('audio')
-                        ->orderBy('en_title')
-                        ->pluck('en_title', 'id');
+                        ->with('translations')
+                        ->get()
+                        ->pluck('translations', 'id')
+                        ->map(function ($translations) {
+                            return $translations->firstWhere('locale', 'en')->title ?? '';
+                        });
                 }
 
                 if ($case == PlaylistModule::Anasheed) {
                     $data[$case->value] = Song::query()
                         ->whereType('audio')
                         ->whereIn('reciter_id', $reciter_id)
-                        ->orderBy('en_title')
-                        ->pluck('en_title', 'id');
+                        ->with('translations')
+                        ->get()
+                        ->pluck('translations', 'id')
+                        ->map(function ($translations) {
+                            return $translations->firstWhere('locale', 'en')->title ?? '';
+                        });
                 }
             }
         }

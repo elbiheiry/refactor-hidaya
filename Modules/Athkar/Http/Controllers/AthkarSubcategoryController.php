@@ -20,7 +20,7 @@ class AthkarSubcategoryController extends Controller
     public $Models;
     public $sortable_columns = [
         0 => 'id',
-        1 => 'en_title',
+        1 => 'id',
         3 => 'created_at'
     ];
 
@@ -61,7 +61,7 @@ class AthkarSubcategoryController extends Controller
             $i = 1;
             foreach ($data as $value) {
                 $u['DT_RowId'] = $start + $i;
-                $u['title'] = $value->title;
+                $u['title'] = $value->translate('en')->title ?? '';
                 $u['category'] = $value->category->title;
                 $u['created_at'] = $value->created_at->format('M d, Y');
                 $u['status'] = createStatus($value->status, $value->id, ['1' => 'Active', '0' => 'Inactive'], 'changeStatus', $this->pageUrl . '.status')->toHtml();

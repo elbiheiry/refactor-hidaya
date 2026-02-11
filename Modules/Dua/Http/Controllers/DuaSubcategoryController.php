@@ -101,7 +101,14 @@ class DuaSubcategoryController extends Controller
                 return $translations->firstWhere('locale', 'en')->title ?? '';
             })
             ->toArray();
-        $reciters = Reciter::where('status', 1)->orderBy('en_title', 'asc')->pluck('en_title', 'id')->toArray();
+        $reciters = Reciter::where('status', 1)
+            ->with('translations')
+            ->get()
+            ->pluck('translations', 'id')
+            ->map(function ($translations) {
+                return $translations->firstWhere('locale', 'en')->title ?? '';
+            })
+            ->toArray();
         $data = [
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
             "langPath" => $this->langPath,
@@ -155,7 +162,14 @@ class DuaSubcategoryController extends Controller
             })
             ->toArray();
         $datas = $this->Models::where('id', $id)->first();
-        $reciters = Reciter::where('status', 1)->orderBy('en_title', 'asc')->pluck('en_title', 'id')->toArray();
+        $reciters = Reciter::where('status', 1)
+            ->with('translations')
+            ->get()
+            ->pluck('translations', 'id')
+            ->map(function ($translations) {
+                return $translations->firstWhere('locale', 'en')->title ?? '';
+            })
+            ->toArray();
         $data = [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
             'sdata' => $datas,

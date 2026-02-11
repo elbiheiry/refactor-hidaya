@@ -29,7 +29,7 @@ class VerseController extends Controller
 
         $this->sortable_columns = [
             0 => 'id',
-            1 => 'en_title',
+            1 => 'id',
             3 => 'created_at'
         ];
     }
@@ -93,7 +93,13 @@ class VerseController extends Controller
             ];
             return $return;
         } else {
-            $chapters = Chapter::orderBy('en_title')->get()->pluck('title', 'id')->toArray();
+            $chapters = Chapter::with('translations')
+                ->get()
+                ->pluck('translations', 'id')
+                ->map(function ($translations) {
+                    return $translations->firstWhere('locale', 'en')->title ?? '';
+                })
+                ->toArray();
         }
         $data = [
             "langPath" => $this->langPath,
@@ -106,8 +112,22 @@ class VerseController extends Controller
 
     public function create(Request $request)
     {
-        $categories = Chapter::where('status', 1)->orderBy('en_title', 'asc')->get()->pluck('title', 'id')->toArray();
-        $reciters = Reciter::where('status', 1)->orderBy('en_title', 'asc')->get()->pluck('title', 'id')->toArray();
+        $categories = Chapter::where('status', 1)
+            ->with('translations')
+            ->get()
+            ->pluck('translations', 'id')
+            ->map(function ($translations) {
+                return $translations->firstWhere('locale', 'en')->title ?? '';
+            })
+            ->toArray();
+        $reciters = Reciter::where('status', 1)
+            ->with('translations')
+            ->get()
+            ->pluck('translations', 'id')
+            ->map(function ($translations) {
+                return $translations->firstWhere('locale', 'en')->title ?? '';
+            })
+            ->toArray();
 
         $data = [
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
@@ -146,8 +166,22 @@ class VerseController extends Controller
         $id = decrypt($id);
 
         $datas = $this->Models::where('id', $id)->first();
-        $categories = Chapter::where('status', 1)->orderBy('en_title', 'asc')->get()->pluck('title', 'id')->toArray();
-        $reciters = Reciter::where('status', 1)->orderBy('en_title', 'asc')->get()->pluck('title', 'id')->toArray();
+        $categories = Chapter::where('status', 1)
+            ->with('translations')
+            ->get()
+            ->pluck('translations', 'id')
+            ->map(function ($translations) {
+                return $translations->firstWhere('locale', 'en')->title ?? '';
+            })
+            ->toArray();
+        $reciters = Reciter::where('status', 1)
+            ->with('translations')
+            ->get()
+            ->pluck('translations', 'id')
+            ->map(function ($translations) {
+                return $translations->firstWhere('locale', 'en')->title ?? '';
+            })
+            ->toArray();
         $data = [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
             'sdata' => $datas,
