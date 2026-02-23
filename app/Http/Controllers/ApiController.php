@@ -95,6 +95,11 @@ use Illuminate\Routing\Controller as BaseController;
  *      name="Common",
  *      description="Common utilities and settings"
  * )
+ *
+ * @OA\Tag(
+ *      name="Location",
+ *      description="Location and tenant resolution endpoints"
+ * )
  */
 class ApiController extends BaseController
 {

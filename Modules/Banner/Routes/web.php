@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::group(['middleware' => ['auth:admin', 'admin'], 'prefix' => 'admin', 'as' => 'admin.'], function () {
+Route::group(['middleware' => ['auth:admin', 'admin', 'admin_tenant'], 'prefix' => 'admin', 'as' => 'admin.'], function () {
     Route::get('banner/update_status', 'BannerController@updateStatus')->name('banner.status');
     Route::post('banner/delete', 'BannerController@destroy')->name('banner.delete');
     Route::resource('banner', 'BannerController');

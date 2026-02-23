@@ -18,9 +18,9 @@ class ChapterController extends ApiController
 {
 
     public $locales;
-    public function __construct($locales = config('translatable.locales'))
+    public function __construct($locales = null)
     {
-        $this->locales = $locales;
+        $this->locales = $locales ?? config('translatable.locales');
 
         if (isset(getallheaders()['lang']))
             App::setLocale(getallheaders()['lang']);
@@ -427,7 +427,12 @@ class ChapterController extends ApiController
 
             $data = Cache::remember($cacheKey, now()->addDay(), function () use ($chapter_id, $reciter_id, $keyword, $lang) {
                 $query = ReciterVerse::leftJoin('verses', 'verses.id', '=', 'reciter_verses.verse_id')
-                    ->selectRaw("reciter_verses.id,verse_id,{$lang}_title as title, ar_title,file,type,reciter_verses.chapter_id,reciter_verses.reciter_id,ar_lyrics as lyrics,file_duration")
+                    ->select('reciter_verses.id', 'verse_id', 'verses.ar_title', 'verses.ar_lyrics as lyrics', 'reciter_verses.file', 'reciter_verses.type', 'reciter_verses.chapter_id', 'reciter_verses.reciter_id', 'reciter_verses.file_duration')
+                    ->with(['translations', 'chapter' => function ($q) {
+                        $q->select('id')->with('translations');
+                    }, 'reciter' => function ($q) {
+                        $q->select('id', 'image', 'is_favourite')->with('translations');
+                    }])
                     ->where('reciter_verses.status', 1)
                     ->when($keyword, function ($q) use ($keyword, $lang) {
                         $q->where(function ($q2) use ($keyword, $lang) {
@@ -442,10 +447,6 @@ class ChapterController extends ApiController
                     ->when($reciter_id, function ($q) use ($reciter_id) {
                         $q->where('reciter_verses.reciter_id', $reciter_id);
                     })
-                    ->with([
-                        'chapter:id,' . $lang . '_title as title',
-                        'reciter:id,' . $lang . '_title as title,' . $lang . '_description as description,image,is_favourite'
-                    ])
                     ->orderBy('reciter_verses.id', 'asc');
 
                 return $query->get();
@@ -766,18 +767,14 @@ class ChapterController extends ApiController
         if ($this->validate($validator)) {
             try {
                 $per_page = Config::get('constants.verse_in_group');
-                $locale = App::getLocale();
-                $select_field = "reciter_verses.id as reciter_verse_id,verses.id as verse_id," . $locale . "_title as title,description,file,type,reciter_verses.chapter_id,reciter_verses.reciter_id," . $locale . "_lyrics as lyrics,file_duration";
-                $select_fields = "id," . $locale . "_title as title";
-                $select_fields_reciter = "id," . $locale . "_title as title," . $locale . "_description as description,image,is_favourite";
-                $data = ReciterVerse::leftJoin('verses', 'verses.id', '=', 'reciter_verses.verse_id')->selectRaw($select_field)
+                $data = ReciterVerse::leftJoin('verses', 'verses.id', '=', 'reciter_verses.verse_id')
+                    ->select('reciter_verses.id as reciter_verse_id', 'verses.id as verse_id', 'verses.description', 'reciter_verses.file', 'reciter_verses.type', 'reciter_verses.chapter_id', 'reciter_verses.reciter_id', 'reciter_verses.file_duration')
+                    ->with(['translations', 'chapter' => function ($query) {
+                        $query->select('id')->with('translations');
+                    }, 'reciter' => function ($query) {
+                        $query->select('id', 'image', 'is_favourite')->with('translations');
+                    }])
                     ->where(['reciter_verses.status' => 1])->where('reciter_verses.chapter_id', $request->chapter_id)->where('reciter_verses.reciter_id', $request->reciter_id)->where('reciter_verses.type', 'audio')
-                    ->with(array('chapter' => function ($query) use ($select_fields) {
-                        $query->selectRaw($select_fields);
-                    }))
-                    ->with(array('reciter' => function ($query) use ($select_fields_reciter) {
-                        $query->selectRaw($select_fields_reciter);
-                    }))
                     ->orderBy('verses.id', 'asc')
                     ->paginate($per_page);
                 if (isset($data[0])) {

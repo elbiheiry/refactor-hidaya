@@ -3,6 +3,7 @@
 namespace Modules\Athkar\Http\Controllers;
 
 use App\Http\Controllers\ApiController;
+use App\Transformers\AthkarTransformer;
 use Illuminate\Support\Facades\{Validator, Auth, App};
 use Illuminate\Http\Request;
 use Modules\Athkar\Entities\{AthkarCategory, AthkarSubcategory, AthkarSubcategoryFavourite};
@@ -52,11 +53,17 @@ class AthkarApiController extends ApiController
         $validator = Validator::make($request->all(), []);
         if ($this->validate($validator)) {
             try {
-                $locale = App::getLocale();
-                $select_fields = "id," . $locale . "_title as title,image";
                 $for_kids = isset($input['for_kids']) ? $input['for_kids'] : 0;
-                $athkars = AthkarCategory::selectRaw($select_fields)->where(['status' => 1, 'for_kids' => $for_kids])->orderBy('id', 'asc')->withCount('favorite', 'subcategory')->paginate(20);
+                $athkars = AthkarCategory::select(['id', 'image'])->with('translations')->where(['status' => 1, 'for_kids' => $for_kids])->orderBy('id', 'asc')->withCount('favorite', 'subcategory')->paginate(20);
+
+                $transformer = new AthkarTransformer();
+
                 if (isset($athkars[0])) {
+                    // Transform the collection
+                    $athkars->getCollection()->transform(function ($category) use ($transformer) {
+                        return $transformer->transformCategory($category);
+                    });
+
                     $this->status = "true";
                     $this->message = trans('api_common.athkar.success');
                     $this->data = $athkars;
@@ -118,19 +125,13 @@ class AthkarApiController extends ApiController
                     $reciter_id = 0;
                 }
 
-                $locale = App::getLocale();
-                $select_fields = "id," . $locale . "_title as title,ar_description," . $locale . "_description as description,type,audio,reciter_id";
-                $athkars = AthkarSubcategory::selectRaw($select_fields)->where('status', 1);
+                $athkars = AthkarSubcategory::select(['id', 'type', 'audio', 'reciter_id', 'ar_description', 'athkar_category_id'])->with('translations')->where('status', 1);
                 if ($request->athkar_category_id) {
                     $athkars = $athkars->where('athkar_category_id', $request->athkar_category_id);
                 } elseif ($request->keyword) {
                     $search = $request->keyword;
-                    $athkars->where(function ($query) use ($search) {
-                        $query->where('en_title', 'LIKE', '%' . $search . '%')
-                            ->orWhere('ar_title', 'LIKE', '%' . $search . '%')
-                            ->orWhere('en_description', 'LIKE', '%' . $search . '%')
-                            ->orWhere('ar_description', 'LIKE', '%' . $search . '%');
-                    });
+                    $athkars->whereTranslationLike('title', '%' . $search . '%')
+                        ->orWhereTranslationLike('description', '%' . $search . '%');
                 }
 
                 $athkars = $athkars->when($reciter_id, function ($q) use ($reciter_id) {
@@ -139,7 +140,15 @@ class AthkarApiController extends ApiController
                     return $q->where('reciter_id', 0);
                 })
                     ->orderBy('id', 'asc')->paginate(10);
+
+                $transformer = new AthkarTransformer();
+
                 if (isset($athkars[0])) {
+                    // Transform the collection
+                    $athkars->getCollection()->transform(function ($subcategory) use ($transformer) {
+                        return $transformer->transformSubcategory($subcategory);
+                    });
+
                     $this->status = "true";
                     $this->message = trans('api_common.subathkar.success');
                     $this->data = $athkars;
@@ -281,22 +290,35 @@ class AthkarApiController extends ApiController
         $input = $request->all();
         $user_id = Auth::user()->id;
         try {
-            $locale = App::getLocale();
-            $athkar_fields = "athkar_categories.id,athkar_categories." . $locale . "_title as title";
-            $athkars = AthkarSubcategoryFavourite::selectRaw($athkar_fields)->leftjoin('athkar_categories', 'athkar_category_id', 'athkar_categories.id')->where('user_id', $user_id)->groupBy('athkar_category_id')->paginate(10);
+            $athkars = AthkarSubcategoryFavourite::select('athkar_categories.id')
+                ->with('category.translations')
+                ->leftjoin('athkar_categories', 'athkar_category_id', 'athkar_categories.id')
+                ->where('user_id', $user_id)
+                ->groupBy('athkar_category_id')
+                ->paginate(10);
+
+            $transformer = new AthkarTransformer();
 
             if (isset($athkars[0])) {
                 foreach ($athkars as $athkar) {
+                    // Transform category
+                    $athkar->title = $transformer->transformRelation($athkar, 'category', ['id', 'image'], ['title'])['title'] ?? null;
+                    $athkar->image = $athkar->category->image ?? null;
+
                     // Get the actual AthkarSubcategory models to utilize the getAudioAttribute accessor
                     $sub_athkar_ids = AthkarSubcategoryFavourite::where('user_id', $user_id)
                         ->where('athkar_category_id', $athkar->id)
                         ->pluck('athkar_subcategory_id');
 
                     $sub_athkars = AthkarSubcategory::whereIn('id', $sub_athkar_ids)
-                        ->select(['id', $locale . '_title as title', 'ar_description', $locale . '_description as description', 'audio', 'duration'])
+                        ->select(['id', 'ar_description', 'audio', 'duration'])
+                        ->with('translations')
                         ->get();
 
-                    $athkar->sub_athkar = $sub_athkars;
+                    // Transform subcategories
+                    $athkar->sub_athkar = $sub_athkars->map(function ($sub) use ($transformer) {
+                        return $transformer->transformSubcategory($sub);
+                    });
                 }
                 $this->status = "true";
                 $this->message = trans('api_common.subathkar.favourite_list_success');

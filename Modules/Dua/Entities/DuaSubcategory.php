@@ -2,6 +2,7 @@
 
 namespace Modules\Dua\Entities;
 
+use App\Traits\BelongsToTenant;
 use App\Interfaces\HasAudio;
 use Modules\Reciter\Entities\Reciter;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +13,7 @@ use Astrotomic\Translatable\Translatable;
 
 class DuaSubcategory extends Model implements HasAudio, TranslatableContract
 {
-    use Translatable;
+    use Translatable, BelongsToTenant;
 
     protected $primaryKey = 'id';
     public $table         = "dua_subcategories";
@@ -20,6 +21,7 @@ class DuaSubcategory extends Model implements HasAudio, TranslatableContract
     public $translatedAttributes = ['title', 'description'];
 
     protected $fillable = [
+        'tenant_id',
         'dua_category_id',
         'type',
         'audio',

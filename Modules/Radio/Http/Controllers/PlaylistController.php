@@ -2,6 +2,7 @@
 
 namespace Modules\Radio\Http\Controllers;
 
+use App\Models\Tenant;
 use Modules\Reciter\Entities\{Reciter, ReciterChapter, ReciterVerse};
 use Modules\Music\Entities\Song;
 use Modules\Athkar\Entities\AthkarSubcategory;
@@ -110,6 +111,7 @@ class PlaylistController extends Controller
 
     public function create($station_id): View
     {
+        $tenants = Tenant::pluck('name', 'id')->toArray();
         return view("radio::playlist.create", [
             "page_title" => "Admin | Manage " . ucwords('playlist'),
             "langPath" => 'playlist',
@@ -119,6 +121,7 @@ class PlaylistController extends Controller
             'week_days' => $this->week_days,
             'songs' => [], //Song::where('type','audio')->pluck('en_title','id')->toArray();
             'reciters' => Reciter::whereStatus(true)->orderBy('en_title')->pluck('en_title', 'id'),
+            'tenants' => $tenants,
         ]);
     }
 
@@ -177,7 +180,8 @@ class PlaylistController extends Controller
 
     public function edit($id): View
     {
-        $playlist = $this->Models::with('audio.audio')->findOrFail(decrypt($id));
+        $playlist = $this->Models::withoutGlobalScopes()->with('audio.audio')->findOrFail(decrypt($id));
+        $tenants = Tenant::pluck('name', 'id')->toArray();
 
         return view("radio::playlist.edit", [
             'page_title' => 'Admin | Edit  ' . ucwords('playlist'),
@@ -189,6 +193,7 @@ class PlaylistController extends Controller
             'reciters' => Reciter::whereStatus(true)->orderBy('en_title')->pluck('en_title', 'id'),
             'playlist_data' => $this->songsData($playlist->reciters, $playlist->modules),
             'station_id' => $playlist->station_id,
+            'tenants' => $tenants,
         ]);
     }
 

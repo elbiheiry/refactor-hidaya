@@ -2,6 +2,7 @@
 
 namespace Modules\Radio\Entities;
 
+use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\App;
@@ -10,11 +11,12 @@ use Astrotomic\Translatable\Translatable;
 
 class Channel extends Model implements TranslatableContract
 {
-    use HasFactory, Translatable;
+    use HasFactory, Translatable, BelongsToTenant;
 
     public $translatedAttributes = ['name'];
 
     protected $fillable = [
+        'tenant_id',
         'image',
         'stream_url',
         'playlist_id'

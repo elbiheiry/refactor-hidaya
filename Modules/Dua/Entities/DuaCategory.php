@@ -2,6 +2,7 @@
 
 namespace Modules\Dua\Entities;
 
+use App\Traits\BelongsToTenant;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Database\Eloquent\Model;
 use Astrotomic\Translatable\Contracts\Translatable as TranslatableContract;
@@ -9,12 +10,13 @@ use Astrotomic\Translatable\Translatable;
 
 class DuaCategory extends Model implements TranslatableContract
 {
-    use Translatable;
+    use Translatable, BelongsToTenant;
 
     protected $primaryKey = 'id';
     public $table = "dua_categories";
     public $translatedAttributes = ['title'];
     protected $fillable = [
+        'tenant_id',
         'image',
         'status',
         'for_kids',

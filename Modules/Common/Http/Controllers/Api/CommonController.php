@@ -4,9 +4,10 @@ namespace Modules\Common\Http\Controllers\Api;
 
 use App\Http\Controllers\ApiController;
 use App\Http\Resources\VerseResource;
+use App\Transformers\{FaqTransformer, ReciterTransformer, VideoTransformer, AthkarTransformer, DuaTransformer, MusicTransformer};
 use Illuminate\Http\Request;
 use Modules\Reciter\Entities\{Reciter, ReciterChapter, ReciterFollower as EntitiesReciterFollower, ReciterVerse, ReciterVerseFavourite as EntitiesReciterVerseFavourite};
-use Modules\Common\Entities\{Bookmark, MusicAlbum, Contact};
+use Modules\Common\Entities\{Bookmark, Contact};
 use Modules\Quran\Entities\Chapter;
 use Modules\Video\Entities\Video;
 use Modules\Faq\Entities\Faq;
@@ -20,9 +21,9 @@ class CommonController extends ApiController
 {
 
     public $locales;
-    public function __construct($locales = config('translatable.locales'))
+    public function __construct($locales = null)
     {
-        $this->locales = $locales;
+        $this->locales = $locales ?? config('translatable.locales');
 
         if (isset(getallheaders()['lang']))
             App::setLocale(getallheaders()['lang']);
@@ -169,20 +170,20 @@ class CommonController extends ApiController
     public function getFaq(Request $request)
     {
         try {
-            $locale = App::getLocale();
-            $select_fields = "id," . $locale . "_title as title,ar_description," . $locale . "_description as description";
-            $data = Faq::selectRaw($select_fields)->where('status', 1)->get()->map(function ($query) {
-                return [
-                    'id' => $query->id,
-                    'title' => $query->title,
-                    "ar_description" => strip_tags($query->ar_description),
-                    "description" => strip_tags($query->description),
-                ];
+            $data = Faq::select(['id', 'ar_description'])->with('translations')->where('status', 1)->get();
+
+            $transformer = new FaqTransformer();
+            $transformedData = $data->map(function ($faq) use ($transformer) {
+                $result = $transformer->transformFaq($faq);
+                $result['ar_description'] = strip_tags($faq->ar_description);
+                $result['description'] = strip_tags($result['description'] ?? '');
+                return $result;
             });
-            if ($data[0]) {
+
+            if ($transformedData[0]) {
                 $this->status = "true";
                 $this->message = trans('api_common.faq_get_success');
-                $this->data = $data;
+                $this->data = $transformedData;
             } else {
                 $this->status = "true";
                 $this->message = trans('api_common.faq_not_found');
@@ -443,11 +444,6 @@ class CommonController extends ApiController
         ]);
         if ($this->validate($validator)) {
             try {
-                $locale = App::getLocale();
-                $select_field = "videos.id," . $locale . "_title as title,image,file,type,music_album_id,reciter_id,IFNULL(video_durations.duration,0) as duration";
-                $select_fields = "id," . $locale . "_title as title";
-                $select_fields_reciter = "id," . $locale . "_title as title," . $locale . "_description as description,image,is_favourite";
-
                 if ($request->music_album_id) {
                     $music_album_id = $request->music_album_id;
                 } else {
@@ -458,24 +454,30 @@ class CommonController extends ApiController
                 } else {
                     $reciter_id = 0;
                 }
-                $data = Video::selectRaw($select_field)
+                $data = Video::select('videos.id', 'image', 'file', 'type', 'music_album_id', 'reciter_id', DB::raw('IFNULL(video_durations.duration,0) as duration'))
                     ->leftJoin('video_durations', 'videos.id', DB::raw('video_durations.video_id AND video_durations.user_id= "' . $user->id . '"'))
-                    ->where(['status' => 1])
+                    ->where(['videos.status' => 1])
                     ->when($music_album_id, function ($q) use ($music_album_id) {
                         return $q->where('music_album_id', $music_album_id);
                     })
                     ->when($reciter_id, function ($q) use ($reciter_id) {
                         return $q->where('reciter_id', $reciter_id);
                     })
-                    ->with(array('music_album' => function ($query) use ($select_fields) {
-                        $query->selectRaw($select_fields);
-                    }))
-                    ->with(array('reciter' => function ($query) use ($select_fields_reciter) {
-                        $query->selectRaw($select_fields_reciter);
-                    }))
-                    ->where(['status' => 1])->orderBy('videos.id', 'desc')->paginate(10);
-                // $similar_music_albums = $this->getSimilarMusicAlbums($request->music_album_id);
+                    ->with(['translations', 'music_album' => function ($query) {
+                        $query->select('id')->with('translations');
+                    }, 'reciter' => function ($query) {
+                        $query->select('id', 'image', 'is_favourite')->with('translations');
+                    }])
+                    ->orderBy('videos.id', 'desc')->paginate(10);
+
+                $transformer = new VideoTransformer();
+
                 if (isset($data[0])) {
+                    // Transform the collection
+                    $data->getCollection()->transform(function ($video) use ($transformer) {
+                        return $transformer->transformVideo($video);
+                    });
+
                     $this->status = "true";
                     $this->message = trans('api_common.videos.success');
                     $this->data['data'] = $data;
@@ -615,23 +617,27 @@ class CommonController extends ApiController
                     $chapter_id = 0;
                     $reciterIds = 0;
                 }
-                $locale = App::getLocale();
-                $select_field = "id," . $locale . "_title as title," . $locale . "_description as description,image,is_favourite";
-
-                $data = Reciter::selectRaw($select_field)
+                $data = Reciter::select(['id', 'image', 'is_favourite'])->with('translations')
                     ->where(['status' => 1]);
                 if ($request->chapter_id) {
                     $data->whereIn('id', $reciterIds);
                 }
                 $data = $data->orderBy('id', 'desc')
                     ->paginate(10);
+
+                $transformer = new ReciterTransformer();
+
                 if (isset($data[0])) {
-                    if ($request->chapter_id) {
-                        foreach ($data as $reciter) {
-                            $reciter->verse_count = ReciterVerse::where(['reciter_id' => $reciter->id])->where('chapter_id', $request->chapter_id)->count() ?? 0;
-                            $reciter->favourite_verse_count = EntitiesReciterVerseFavourite::where(['user_id' => $user->id])->where('reciter_id', $reciter->id)->where('chapter_id', $request->chapter_id)->count() ?? 0;
+                    // Transform the collection
+                    $data->getCollection()->transform(function ($reciter) use ($transformer, $request, $user) {
+                        $result = $transformer->transformReciter($reciter);
+                        if ($request->chapter_id) {
+                            $result['verse_count'] = ReciterVerse::where(['reciter_id' => $reciter->id])->where('chapter_id', $request->chapter_id)->count() ?? 0;
+                            $result['favourite_verse_count'] = EntitiesReciterVerseFavourite::where(['user_id' => $user->id])->where('reciter_id', $reciter->id)->where('chapter_id', $request->chapter_id)->count() ?? 0;
                         }
-                    }
+                        return $result;
+                    });
+
                     $this->status = "true";
                     $this->message = trans('api_common.reciters.success');
                     $this->data['data'] = $data;
@@ -746,9 +752,7 @@ class CommonController extends ApiController
                     $chapter_id = 0;
                     $reciterIds = 0;
                 }
-                $locale = App::getLocale();
-                $select_field = "id," . $locale . "_title as title," . $locale . "_description as description,image,is_favourite,status";
-                $data = Reciter::selectRaw($select_field)
+                $data = Reciter::select(['id', 'image', 'is_favourite', 'status'])->with('translations')
                     ->whereStatus(1)
                     ->whereIsFavourite(true);
                 if ($request->chapter_id) {
@@ -756,7 +760,15 @@ class CommonController extends ApiController
                 }
                 $data = $data->orderBy('id', 'desc')
                     ->paginate(10);
+
+                $transformer = new ReciterTransformer();
+
                 if (isset($data[0])) {
+                    // Transform the collection
+                    $data->getCollection()->transform(function ($reciter) use ($transformer) {
+                        return $transformer->transformReciter($reciter);
+                    });
+
                     $this->status = "true";
                     $this->message = trans('api_common.reciters.success');
                     $this->data['data'] = $data;
@@ -951,17 +963,17 @@ class CommonController extends ApiController
         $input = $request->all();
         $user = Auth::user();
         try {
-
-            $locale = App::getLocale();
-            $select_fields_reciter = "id," . $locale . "_title as title," . $locale . "_description as description,image,is_favourite";
-
             $reciters = EntitiesReciterFollower::where(['user_id' => $user->id])
-                ->with(array('reciter' => function ($query) use ($select_fields_reciter) {
-                    $query->selectRaw($select_fields_reciter);
-                }))
+                ->with('reciter.translations')
                 ->orderBy('id', 'desc')
                 ->get();
+
+            $transformer = new ReciterTransformer();
+
             if ($reciters) {
+                // Transform reciters from followers
+                $reciters = $reciters->map(fn($follower) => $transformer->transformReciter($follower->reciter));
+
                 $this->status = "true";
                 $this->message = trans('api_common.reciters.follower_list_success');
                 $this->data = $reciters;
@@ -1195,6 +1207,12 @@ class CommonController extends ApiController
             try {
                 $type = $input['type'];
                 $locale = App::getLocale();
+
+                $duaTransformer = new DuaTransformer();
+                $athkarTransformer = new AthkarTransformer();
+                $reciterTransformer = new ReciterTransformer();
+                $musicTransformer = new MusicTransformer();
+
                 switch ($type) {
                     case 'QURAN':
                         $sub_type = isset($input['sub_type']) ? $input['sub_type'] : '';
@@ -1213,75 +1231,54 @@ class CommonController extends ApiController
                         break;
 
                     case 'DUA':
-                        $select_fields = "id," . $locale . "_title as title,image";
-                        $data = EntitiesDuaCategory::selectRaw($select_fields)->where('status', 1);
+                        $data = EntitiesDuaCategory::select(['id', 'image'])->with('translations')->where('status', 1);
                         if ($request->keyword) {
-                            $search = normalizedArabic($request->keyword);
-                            $data->where(function ($query) use ($search) {
-                                $query->where("dua_categories.ar_title", 'LIKE', $search . '%');
-                                $query->orWhere("dua_categories.search_title", 'LIKE', $search . '%');
-                                foreach ($this->locales as $value) {
-                                    $query->orWhere("dua_categories." . $value . "_title", 'LIKE', $search . '%');
-                                }
-                            });
+                            $search = $request->keyword;
+                            $data->whereTranslationLike('title', '%' . $search . '%');
                         }
                         $data = $data->orderBy('id', 'ASC')->paginate(10);
+
+                        // Transform pagination data
+                        $data->getCollection()->transform(fn($category) => $duaTransformer->transformCategory($category));
 
                         break;
                     case 'ATHKAR':
-                        $select_fields = "id," . $locale . "_title as title,image";
-                        $data = EntitiesAthkarCategory::selectRaw($select_fields)->where('status', 1);
+                        $data = EntitiesAthkarCategory::select(['id', 'image'])->with('translations')->where('status', 1);
                         if ($request->keyword) {
                             $search = $request->keyword;
-                            $data->where(function ($query) use ($search) {
-                                $query->where("athkar_categories.ar_title", 'LIKE', $search . '%');
-                                $query->orWhere("athkar_categories.search_title", 'LIKE', $search . '%');
-                                foreach ($this->locales as $value) {
-                                    $query->orWhere("athkar_categories." . $value . "_title", 'LIKE', $search . '%');
-                                }
-                            });
+                            $data->whereTranslationLike('title', '%' . $search . '%');
                         }
                         $data = $data->orderBy('id', 'ASC')->paginate(10);
+
+                        // Transform pagination data
+                        $data->getCollection()->transform(fn($category) => $athkarTransformer->transformCategory($category));
+
                         break;
 
                     case 'RECITER':
-                        $select_fields = "id," . $locale . "_title as title," . $locale . "_description as description,image";
-                        $data = Reciter::selectRaw($select_fields)->where('status', 1);
+                        $data = Reciter::select(['id', 'image'])->with('translations')->where('status', 1);
                         if ($request->keyword) {
                             $search = $request->keyword;
-
-                            $data->where(function ($query) use ($search) {
-                                $searchNormal = normalizedArabic($search);
-                                $query->where('reciters.search_title', 'LIKE', '%' . $searchNormal . '%');
-                                $query->orWhere('reciters.search_description', 'LIKE', '%' . $searchNormal . '%');;
-                                foreach ($this->locales as $value) {
-                                    $query->orWhere('reciters.' . $value . '_title', 'LIKE', '%' . $searchNormal . '%')
-                                        ->orWhere('reciters.' . $value . '_title', 'LIKE', '%' . $searchNormal . '%')
-                                        ->orWhere('reciters.ar_description', 'LIKE', '%' . $searchNormal . '%');
-                                }
-                            });
+                            $data->whereTranslationLike('title', '%' . $search . '%')
+                                ->orWhereTranslationLike('description', '%' . $search . '%');
                         }
                         $data = $data->orderBy('id', 'ASC')->paginate(10);
+
+                        // Transform pagination data  
+                        $data->getCollection()->transform(fn($reciter) => $reciterTransformer->transformReciter($reciter));
+
                         break;
                     case 'ANASHEED':
-                        $select_fields = "music_album.id,music_album." . $locale . "_title as title,music_album.image";
-                        $data = EntitiesMusicAlbum::selectRaw($select_fields)->leftJoin('songs', 'music_album.id', '=', 'songs.music_album_id')->where('music_album.status', 1)->has('songs');
+                        $data = EntitiesMusicAlbum::select(['id', 'image'])->with('translations')->leftJoin('songs', 'music_album.id', '=', 'songs.music_album_id')->where('music_album.status', 1)->has('songs');
                         if ($request->keyword) {
-                            $search = normalizedArabic($request->keyword);
-                            $data->where(function ($query) use ($search) {
-                                $query->where("music_album.ar_title", 'LIKE', $search . '%');
-                                $query->orWhere("music_album.search_title", 'LIKE', $search . '%');
-                                foreach ($this->locales as $value) {
-                                    $query->orWhere("music_album." . $value . "_title", 'LIKE', $search . '%');
-                                }
-
-                                $query->orWhereRaw("MATCH(music_album.search_title) AGAINST('\"" . $search . "\"')");
-                                foreach ($this->locales as $value) {
-                                    $query->orWhereRaw("MATCH(music_album." . $value . "_title) AGAINST('\"" . $search . "\"')");
-                                }
-                            });
+                            $search = $request->keyword;
+                            $data->whereTranslationLike('title', '%' . $search . '%');
                         }
                         $data = $data->groupBy('music_album.id')->orderBy('music_album.id', 'ASC')->paginate(10);
+
+                        // Transform pagination data
+                        $data->getCollection()->transform(fn($album) => $musicTransformer->transformAlbum($album));
+
                         break;
                     default:
                         break;
@@ -1313,8 +1310,7 @@ class CommonController extends ApiController
      */
     protected function searchVerses($request, $locale)
     {
-        $select_fields = "chapters.id, chapters." . $locale . "_title as title, chapters.image";
-        $mainQuery = Chapter::selectRaw($select_fields)
+        $mainQuery = Chapter::select(['chapters.id', 'chapters.image'])->with('translations')
             ->leftJoin('verses', 'chapters.id', '=', 'verses.chapter_id')
             ->where('chapters.status', 1)
             ->where('chapters.for_kids', 0);

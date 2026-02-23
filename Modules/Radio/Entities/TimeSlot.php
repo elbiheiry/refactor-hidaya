@@ -2,6 +2,7 @@
 
 namespace Modules\Radio\Entities;
 
+use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Astrotomic\Translatable\Contracts\Translatable as TranslatableContract;
 use Astrotomic\Translatable\Translatable;
@@ -10,7 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 class TimeSlot extends Model implements TranslatableContract
 {
-    use Translatable;
+    use Translatable, BelongsToTenant;
 
     public $translatedAttributes = ['title'];
 
@@ -18,6 +19,7 @@ class TimeSlot extends Model implements TranslatableContract
     public $table = "time_slots";
     //public $timestamps = false;
     protected $fillable = [
+        'tenant_id',
         'start_time',
         'end_time'
     ];

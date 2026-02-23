@@ -293,5 +293,5 @@ return [
     'no_roles_assigned' => 'لا توجد أدوار معينة',
     'leave_blank_if_no_change' => 'اترك فارغاً إذا كنت لا تريد التغيير',
     'actions' => 'الإجراءات',
-
+    'tenant' => 'العميل',
 ];

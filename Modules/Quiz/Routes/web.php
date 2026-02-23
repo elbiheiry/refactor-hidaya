@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 
-Route::group(['prefix' => 'admin', 'as' => 'admin.', 'namespace' => 'Admin', 'middleware' => ['auth:admin', 'admin', 'Apis']], function () {
+Route::group(['prefix' => 'admin', 'as' => 'admin.', 'namespace' => 'Admin', 'middleware' => ['auth:admin', 'admin', 'admin_tenant', 'Apis']], function () {
     Route::get('quiz/update_status', 'QuizController@updateStatus')->name('quiz.status');
     Route::post('quiz/delete', 'QuizController@destroy')->name('quiz.delete');
     Route::resource('quiz', 'QuizController');

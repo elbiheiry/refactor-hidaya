@@ -62,7 +62,7 @@ Route::get('/lang-change', function () {
 })->name('lange-change');
 
 // Admin routes with new admin guard authentication
-Route::group(['prefix' => 'admin', 'as' => 'admin.', 'namespace' => '\Modules\Common\Http\Controllers\Admin', 'middleware' => ['auth:admin', 'admin', 'Apis']], function () {
+Route::group(['prefix' => 'admin', 'as' => 'admin.', 'namespace' => '\Modules\Common\Http\Controllers\Admin', 'middleware' => ['auth:admin', 'admin', 'admin_tenant', 'Apis']], function () {
     //Route::resource('roles','RoleController');
     Route::get('/', 'HomeController@index');
     Route::get('/dashboard', 'HomeController@index')->name('dashboard');
@@ -133,13 +133,13 @@ Route::group(['prefix' => 'admin', 'as' => 'admin.', 'namespace' => '\Modules\Co
 
 Route::group(['prefix' => 'subadmin', 'as' => 'subadmin.', 'middleware' => ['auth', 'subadmin', 'Apis']], function () {
     // HomeController Related to profile
-    Route::get('/', 'Admin\HomeController@index');
-    Route::get('/dashboard', 'Admin\HomeController@index')->name('dashboard');
-    Route::get('/profile', 'Admin\HomeController@profile')->name('profile');
-    Route::post('/profile', 'Admin\HomeController@updateProfile')->name('updateProfile');
-    Route::post('/update_email', 'Admin\HomeController@updateEmail');
-    Route::post('/change_password', 'Admin\HomeController@changePassword');
-    Route::get('/resetPwd', 'Admin\HomeController@resetPwd');
+    Route::get('/', [\Modules\Common\Http\Controllers\Admin\HomeController::class, 'index']);
+    Route::get('/dashboard', [\Modules\Common\Http\Controllers\Admin\HomeController::class, 'index'])->name('dashboard');
+    Route::get('/profile', [\Modules\Common\Http\Controllers\Admin\HomeController::class, 'profile'])->name('profile');
+    Route::post('/profile', [\Modules\Common\Http\Controllers\Admin\HomeController::class, 'updateProfile'])->name('updateProfile');
+    Route::post('/update_email', [\Modules\Common\Http\Controllers\Admin\HomeController::class, 'updateEmail']);
+    Route::post('/change_password', [\Modules\Common\Http\Controllers\Admin\HomeController::class, 'changePassword']);
+    Route::get('/resetPwd', [\Modules\Common\Http\Controllers\Admin\HomeController::class, 'resetPwd']);
 
     //     Route::post('media/delete', 'Admin\HomeController@mediaDelete')->name('ajax.media.delete');
     //     Route::get('user/profile-setting', 'Admin\UserController@profile_setting')->name('user.profile-setting');

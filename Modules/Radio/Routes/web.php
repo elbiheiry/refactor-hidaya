@@ -3,7 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Radio\Http\Controllers\{TimeSlotController, PlaylistController, StationController, ChannelController};
 
-Route::group(['middleware' => ['auth:admin', 'admin'], 'prefix' => 'admin', 'as' => 'admin.'], function () {
+Route::group(['middleware' => ['auth:admin', 'admin', 'admin_tenant'], 'prefix' => 'admin', 'as' => 'admin.'], function () {
     // Channel Routes
     Route::resource('channel', ChannelController::class)->only(['index', 'create', 'store', 'edit', 'update', 'show']);
 

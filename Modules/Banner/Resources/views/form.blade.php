@@ -4,6 +4,18 @@
     <div class="col-md-6 col-lg-6">
         <div class="card">
             <div class="card-body">
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="form-group">
+                            <label class="control-label label-custom required">{{ trans('admin_lang.tenant') }}*</label>
+                            {!! Form::select('tenant_id', $tenants ?? [], isset($sdata) ? $sdata->tenant_id : app('tenant')->id ?? null, [
+                                'class' => 'form-control tenant-selector',
+                                'placeholder' => trans('admin_lang.select_the') . ' ' . trans('admin_lang.tenant'),
+                                'required' => 'required',
+                            ]) !!}
+                        </div>
+                    </div>
+                </div>
                 <label for="image" class="control-label label-custom required">{{ trans('admin_lang.image') }}* <small>
                         ({!! trans('admin_lang.dua_image_note') !!})</small></label>
                 <div class="col-md-12">

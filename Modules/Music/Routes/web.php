@@ -14,7 +14,7 @@ use Modules\Music\Http\Controllers\Admin\{MusicAlbumController, MusicController,
 |
 */
 
-Route::prefix('admin')->name('admin.')->middleware(['auth:admin', 'admin'])->group(function () {
+Route::prefix('admin')->name('admin.')->middleware(['auth:admin', 'admin', 'admin_tenant'])->group(function () {
     // Music Album routes
     Route::get('music_album/update_status', [MusicAlbumController::class, 'updateStatus'])->name('music_album.status');
     Route::post('music_album/delete', [MusicAlbumController::class, 'destroy'])->name('music_album.delete');

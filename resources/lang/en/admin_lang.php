@@ -303,4 +303,5 @@ return [
     'no_roles_assigned' => 'No roles assigned',
     'leave_blank_if_no_change' => 'Leave blank if you do not want to change',
     'actions' => 'Actions',
+    'tenant' => 'Tenant',
 ];

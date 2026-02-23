@@ -2,6 +2,7 @@
 
 namespace Modules\Athkar\Http\Controllers;
 
+use App\Models\Tenant;
 use Modules\Reciter\Entities\Reciter;
 use Modules\Athkar\Entities\{AthkarCategory, AthkarSubcategory};
 use App\Lib\VIDEOSTREAM;
@@ -94,12 +95,14 @@ class AthkarSubcategoryController extends Controller
 
     public function create()
     {
+        $tenants = Tenant::pluck('name', 'id')->toArray();
         return view("athkar::athkar_subcategory.create", [
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
             'reciters' => Reciter::whereStatus(true)->orderBy('id')->get()->pluck('title', 'id'),
             'categories' => AthkarCategory::whereStatus(true)->orderBy('id')->get()->pluck('title', 'id'),
+            'tenants' => $tenants,
         ]);
     }
 
@@ -133,13 +136,15 @@ class AthkarSubcategoryController extends Controller
 
     public function edit($id): View
     {
+        $tenants = Tenant::pluck('name', 'id')->toArray();
         return view("athkar::athkar_subcategory.edit", [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
-            'sdata' => $this->Models::findOrFail(decrypt($id)),
+            'sdata' => $this->Models::withoutGlobalScopes()->findOrFail(decrypt($id)),
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
             'categories' => AthkarCategory::whereStatus(true)->orderBy('id')->get()->pluck('title', 'id'),
             'reciters' => Reciter::whereStatus(true)->orderBy('id')->get()->pluck('title', 'id'),
+            'tenants' => $tenants,
         ]);
     }
 

@@ -3,6 +3,7 @@
 namespace Modules\Music\Http\Controllers\Api;
 
 use App\Http\Controllers\ApiController;
+use App\Transformers\MusicTransformer;
 use Illuminate\Http\Request;
 use Modules\Music\Entities\{MusicAlbum, Song, SongFavourite};
 use Illuminate\Support\Facades\{App, Auth, DB, Validator};
@@ -114,10 +115,6 @@ class MusicAlbumController extends ApiController
         ]);
         if ($this->validate($validator)) {
             try {
-                $locale = App::getLocale();
-                $select_field = "songs.id," . $locale . "_title as title,image,file,type,music_album_id,reciter_id,IFNULL(song_durations.duration,0) as duration";
-                $select_fields = "id," . $locale . "_title as title";
-                $select_fields_reciter = "id," . $locale . "_title as title," . $locale . "_description as description,image,is_favourite";
                 if ($request->music_album_id) {
                     $music_album_id = $request->music_album_id;
                 } else {
@@ -128,7 +125,7 @@ class MusicAlbumController extends ApiController
                 } else {
                     $reciter_id = 0;
                 }
-                $data = Song::selectRaw($select_field)
+                $data = Song::select('songs.id', 'image', 'file', 'type', 'music_album_id', 'reciter_id', DB::raw('IFNULL(song_durations.duration,0) as duration'))
                     ->leftJoin('song_durations', 'songs.id', DB::raw('song_durations.song_id AND song_durations.user_id= "' . $user->id . '"'))
                     ->where(['status' => 1])
                     ->when($music_album_id, function ($q) use ($music_album_id) {
@@ -137,16 +134,23 @@ class MusicAlbumController extends ApiController
                     ->when($reciter_id, function ($q) use ($reciter_id) {
                         return $q->where('reciter_id', $reciter_id);
                     })
-                    ->with(array('music_album' => function ($query) use ($select_fields) {
-                        $query->selectRaw($select_fields);
-                    }))
-                    ->with(array('singer' => function ($query) use ($select_fields_reciter) {
-                        $query->selectRaw($select_fields_reciter);
-                    }))
+                    ->with(['translations', 'music_album' => function ($query) {
+                        $query->select(['id'])->with('translations');
+                    }, 'singer' => function ($query) {
+                        $query->select(['id', 'image', 'is_favourite'])->with('translations');
+                    }])
                     ->orderBy('songs.id', 'desc')->groupBy('songs.id')
                     ->get();
+
+                $transformer = new MusicTransformer();
                 $similar_music_albums = $this->getSimilarMusicAlbums($request->music_album_id);
+
                 if (isset($data[0])) {
+                    // Transform songs collection
+                    $data = $data->map(function ($song) use ($transformer) {
+                        return $transformer->transformSong($song);
+                    });
+
                     $this->status = "true";
                     $this->message = trans('api_common.songs.success');
                     $this->data['data'] = $data;
@@ -155,7 +159,6 @@ class MusicAlbumController extends ApiController
                     $this->status = "false";
                     $this->message = trans('api_common.songs.not_found');
                     $this->data = [];
-                    $this->similar_music_albums = [];
                 }
             } catch (\Exception $ex) {
                 $this->status = "false";
@@ -290,15 +293,25 @@ class MusicAlbumController extends ApiController
         $input = $request->all();
         $user_id = Auth::user()->id;
         try {
-            $locale = App::getLocale();
-            $album_fields = "music_album.id,music_album." . $locale . "_title as title,image";
-            $song_fields = "songs.id," . $locale . "_title as title,image,file,type,duration,songs.music_album_id,reciter_id";
-            $reciter_fields = "id," . $locale . "_title as title," . $locale . "_description as description,image,is_favourite";
-            $albums = SongFavourite::selectRaw($album_fields)->leftjoin('music_album', 'music_album_id', 'music_album.id')->where('user_id', $user_id)->groupBy('music_album_id')->paginate(10);
+            $transformer = new MusicTransformer();
+
+            $albums = SongFavourite::distinct('music_album_id')
+                ->where('user_id', $user_id)
+                ->with('album.translations')
+                ->paginate(10);
             if (isset($albums[0])) {
                 foreach ($albums as $album) {
-                    $songs = SongFavourite::selectRaw($song_fields)->leftjoin('songs', 'song_favourites.song_id', 'songs.id')->where('user_id', $user_id)->where('song_favourites.music_album_id', $album->id)->get();
-                    $album->songs = $songs;
+                    $songs = SongFavourite::where('user_id', $user_id)
+                        ->where('music_album_id', $album->music_album_id)
+                        ->with([
+                            'song' => fn($q) => $q->select(['id', 'image', 'file', 'type', 'duration', 'music_album_id', 'reciter_id'])->with('translations'),
+                            'song.music_album' => fn($q) => $q->select(['id'])->with('translations'),
+                            'song.singer' => fn($q) => $q->select(['id', 'image', 'is_favourite'])->with('translations')
+                        ])
+                        ->get();
+
+                    // Transform songs
+                    $album->songs = $songs->map(fn($favourite) => $transformer->transformSong($favourite->song));
                 }
                 $this->status = "true";
                 $this->message = trans('api_common.songs.favourite_list_success');

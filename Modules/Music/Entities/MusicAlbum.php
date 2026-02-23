@@ -2,6 +2,7 @@
 
 namespace Modules\Music\Entities;
 
+use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Astrotomic\Translatable\Contracts\Translatable as TranslatableContract;
@@ -9,12 +10,13 @@ use Astrotomic\Translatable\Translatable;
 
 class MusicAlbum extends Model implements TranslatableContract
 {
-    use Translatable;
+    use Translatable, BelongsToTenant;
 
     public $table = "music_album";
     public $translatedAttributes = ['title'];
     protected $guarded = [];
     protected $fillable = [
+        'tenant_id',
         'image',
         'status',
         'for_kids',

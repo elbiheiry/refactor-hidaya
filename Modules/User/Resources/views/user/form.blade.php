@@ -6,6 +6,16 @@
                 <div class="row col-md-6">
                     <input type="hidden" name="type" value="{{ $typePath }}">
                     <div class="col-md-12">
+                        <div class="form-group">
+                            <label class="control-label label-custom required">{{ trans('admin_lang.tenant') }}*</label>
+                            {!! Form::select('tenant_id', $tenants ?? [], isset($sdata) ? $sdata->tenant_id : app('tenant')->id ?? null, [
+                                'class' => 'form-control tenant-selector',
+                                'placeholder' => trans('admin_lang.select_the') . ' ' . trans('admin_lang.tenant'),
+                                'required' => 'required',
+                            ]) !!}
+                        </div>
+                    </div>
+                    <div class="col-md-12">
                         <label for="name" class="control-label label-custom required">
                             {!! trans('admin_lang.name') !!}*</label>
                         <div class="form-group @if ($errors->has('name')) has-error @endif">

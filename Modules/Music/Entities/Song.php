@@ -2,6 +2,7 @@
 
 namespace Modules\Music\Entities;
 
+use App\Traits\BelongsToTenant;
 use App\Interfaces\HasAudio;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,12 +13,13 @@ use Astrotomic\Translatable\Translatable;
 
 class Song extends Model implements HasAudio, TranslatableContract
 {
-    use Translatable;
+    use Translatable, BelongsToTenant;
 
     public $translatedAttributes = ['title'];
     protected $guarded = [];
     protected $appends = ['is_favourite'];
     protected $fillable = [
+        'tenant_id',
         'search_title',
         'music_album_id',
         'reciter_id',

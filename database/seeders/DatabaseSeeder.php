@@ -13,6 +13,7 @@ class DatabaseSeeder extends Seeder
      */
     public function run()
     {
+        $this->call(TenantsTableSeeder::class);
         $this->call(ChannelsSeeder::class);
         $this->call(PermissionsSeeder::class);
         // $this->call(UsersTableSeeder::class);

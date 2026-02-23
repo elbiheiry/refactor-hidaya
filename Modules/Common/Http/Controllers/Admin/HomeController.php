@@ -4,6 +4,7 @@ namespace Modules\Common\Http\Controllers\Admin;
 
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
+use App\Models\Tenant;
 use Illuminate\Support\Facades\Validator;
 use Modules\User\Entities\User;
 use Modules\Admin\Entities\Admin;
@@ -31,9 +32,19 @@ class HomeController extends Controller
     {
         $user_count = User::count();
 
+        // Get all available tenants
+        $tenants = Tenant::orderBy('name')->get();
+
+        // Get current tenant context
+        $currentTenant = app('tenant');
+        $currentTenantId = $currentTenant ? $currentTenant->id : null;
+
         $data = [
             "page_title" => "Admin | Dashboard",
             "user_count" => $user_count,
+            'tenants' => $tenants,
+            'currentTenantId' => $currentTenantId,
+            'currentTenant' => $currentTenant,
         ];
         return view('admin.dashboard', $data);
     }

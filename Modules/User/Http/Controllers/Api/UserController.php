@@ -4,6 +4,7 @@ namespace Modules\User\Http\Controllers\Api;
 
 use Intervention\Image\Facades\Image;
 use App\Lib\Infobip;
+use App\Transformers\{DuaTransformer, MusicTransformer, QuranTransformer, AthkarTransformer, ReciterTransformer};
 use Modules\Location\Entities\{City, Country, Region};
 use Modules\User\Entities\{
     User,
@@ -472,7 +473,6 @@ class UserController extends ApiController
         $validator = Validator::make($request->all(), $rules);
         if ($this->validate($validator)) {
             $user = User::where('email', $request->email)
-                ->where('role_id', 2)
                 ->where('is_deleted', 0)
                 ->first();
             if (!$user) {
@@ -1329,6 +1329,13 @@ class UserController extends ApiController
 
         $cacheKey = "home_{$user_id}_{$locale}";
 
+        // Initialize transformers
+        $duaTransformer = new DuaTransformer();
+        $musicTransformer = new MusicTransformer();
+        $quranTransformer = new QuranTransformer();
+        $athkarTransformer = new AthkarTransformer();
+        $reciterTransformer = new ReciterTransformer();
+
         if (Cache::has($cacheKey)) {
             // Retrieve from cache
             $data = Cache::get($cacheKey);
@@ -1346,37 +1353,45 @@ class UserController extends ApiController
                 ->limit(20)
                 ->get();
 
-            $data['dua'] = EntitiesDuaCategory::query()
-                ->select(['id', "{$locale}_title as title", 'image'])
+            $duaCategories = EntitiesDuaCategory::query()
+                ->select(['id', 'image'])
+                ->with('translations')
                 ->whereStatus(true)
                 ->whereForKids(false)
                 ->withCount('favorite', 'subcategory')
                 ->limit(20)
                 ->get();
+            $data['dua'] = $duaCategories->map(fn($category) => $duaTransformer->transformCategory($category));
 
-            $data['anasheed'] = MusicAlbum::query()
-                ->select(['id', "{$locale}_title as title", 'image'])
+            $anasheedAlbums = MusicAlbum::query()
+                ->select(['id', 'image'])
+                ->with('translations')
                 ->whereForKids(false)
                 ->whereStatus(true)
                 ->has('songs')
                 ->withCount('favorite', 'songs')
                 ->limit(20)
                 ->get();
+            $data['anasheed'] = $anasheedAlbums->map(fn($album) => $musicTransformer->transformAlbum($album));
 
-            $data['chapters'] = Chapter::query()
-                ->select(['id', "{$locale}_title as title", 'image'])
+            $chapters = Chapter::query()
+                ->select(['id', 'image'])
+                ->with('translations')
                 ->whereForKids(false)
                 ->whereStatus(true)
                 ->limit(20)
                 ->get();
+            $data['chapters'] = $chapters->map(fn($chapter) => $quranTransformer->transformChapter($chapter));
 
-            $data['athkar'] = AthkarCategory::query()
-                ->select(['id', "{$locale}_title as title", 'image'])
+            $athkarCategories = AthkarCategory::query()
+                ->select(['id', 'image'])
+                ->with('translations')
                 ->whereForKids(false)
                 ->withCount('favorite', 'subcategory')
                 ->whereStatus(true)
                 ->limit(20)
                 ->get();
+            $data['athkar'] = $athkarCategories->map(fn($category) => $athkarTransformer->transformCategory($category));
 
             $timeslot = TimeSlot::where('start_time', '<=', date('H:i'))->where('end_time', '>', date('H:i'))->first();
 
@@ -1389,12 +1404,13 @@ class UserController extends ApiController
             });
         }
 
-        $data['reciters'] = Reciter::query()
-            ->select('id', "{$locale}_title as title", "{$locale}_description as description", 'image', 'is_favourite')
+        $reciters = Reciter::query()
+            ->select('id', 'image', 'is_favourite')
+            ->with('translations')
             ->whereStatusAndIsFavourite(true, true)
             ->limit(20)
-            ->get()
-            ->toArray();
+            ->get();
+        $data['reciters'] = $reciters->map(fn($reciter) => $reciterTransformer->transformReciter($reciter))->toArray();
 
         $data['reels'] = Reel::query()
             ->whereStatus(1)

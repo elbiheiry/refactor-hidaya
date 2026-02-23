@@ -2,6 +2,7 @@
 
 namespace Modules\Athkar\Entities;
 
+use App\Traits\BelongsToTenant;
 use App\Interfaces\HasAudio;
 use Modules\Reciter\Entities\Reciter;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +13,7 @@ use Astrotomic\Translatable\Translatable;
 
 class AthkarSubcategory extends Model implements HasAudio, TranslatableContract
 {
-    use Translatable;
+    use Translatable, BelongsToTenant;
 
     protected $primaryKey = 'id';
     public $table = "athkar_subcategories";
@@ -20,6 +21,7 @@ class AthkarSubcategory extends Model implements HasAudio, TranslatableContract
     protected $appends = ['is_favourite'];
 
     protected $fillable = [
+        'tenant_id',
         'athkar_category_id',
         'type',
         'audio',

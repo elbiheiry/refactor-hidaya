@@ -3,6 +3,7 @@
 namespace Modules\Dua\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\Tenant;
 use Modules\Dua\Http\Requests\DuaRequest;
 use Modules\Dua\Entities\{DuaCategory, DuaSubcategory};
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -93,11 +94,13 @@ class DuaCategoryController extends Controller
 
     public function create(): View
     {
+        $tenants = Tenant::pluck('name', 'id')->toArray();
         return view("dua::dua_category.create", [
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
-            'regions' => []
+            'regions' => [],
+            'tenants' => $tenants
         ]);
     }
 
@@ -124,11 +127,13 @@ class DuaCategoryController extends Controller
 
     public function edit($id): View
     {
+        $tenants = Tenant::pluck('name', 'id')->toArray();
         return view("dua::dua_category.edit", [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
-            'sdata' => $this->Models::findOrFail(decrypt($id)),
+            'sdata' => $this->Models::withoutGlobalScopes()->findOrFail(decrypt($id)),
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
+            'tenants' => $tenants
         ]);
     }
 

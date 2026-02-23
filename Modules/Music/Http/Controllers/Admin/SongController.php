@@ -3,6 +3,7 @@
 namespace Modules\Music\Http\Controllers\Admin;
 
 use Illuminate\Routing\Controller;
+use App\Models\Tenant;
 use Modules\Music\Http\Requests\SongRequest;
 use App\Lib\VIDEOSTREAM;
 use Modules\Music\Entities\{MusicAlbum, Song};
@@ -104,6 +105,7 @@ class SongController extends Controller
 
     public function create(): View
     {
+        $tenants = Tenant::pluck('name', 'id')->toArray();
         return view("music::admin.{$this->pageUrl}.create", [
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
             "langPath"   => $this->langPath,
@@ -111,6 +113,7 @@ class SongController extends Controller
             'categories' => MusicAlbum::whereStatus(true)->orderBy('id')->get()->pluck('title', 'id'),
             'reciters'   => Reciter::whereStatus(true)->orderBy('id')->get()->pluck('title', 'id'),
             'regions'    => [],
+            'tenants'    => $tenants,
         ]);
     }
 
@@ -151,13 +154,15 @@ class SongController extends Controller
 
     public function edit($id)
     {
+        $tenants = Tenant::pluck('name', 'id')->toArray();
         return view("music::admin.{$this->pageUrl}.edit", [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
-            'sdata'      => $this->Models::findOrfail(decrypt($id)),
+            'sdata'      => $this->Models::withoutGlobalScopes()->findOrfail(decrypt($id)),
             "langPath"   => $this->langPath,
             'pagePath'   => $this->pageUrl,
             'categories' => MusicAlbum::whereStatus(true)->orderBy('id')->get()->pluck('title', 'id'),
             'reciters'   => Reciter::whereStatus(true)->orderBy('id')->get()->pluck('title', 'id'),
+            'tenants'    => $tenants,
         ]);
     }
 

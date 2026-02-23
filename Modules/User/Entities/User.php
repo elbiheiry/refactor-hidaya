@@ -2,6 +2,7 @@
 
 namespace Modules\User\Entities;
 
+use App\Traits\BelongsToTenant;
 use Modules\Common\Entities\OauthAccessToken;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -13,7 +14,7 @@ use Illuminate\Auth\Passwords\CanResetPassword;
 
 class User extends Authenticatable
 {
-    use HasApiTokens, Notifiable, CanResetPassword, HasRoles;
+    use HasApiTokens, Notifiable, CanResetPassword, HasRoles, BelongsToTenant;
     protected $primaryKey = 'id';
     protected $hidden = [
         'password',
@@ -21,6 +22,7 @@ class User extends Authenticatable
         'remember_token',
     ];
     protected $fillable = [
+        'tenant_id',
         'name',
         'username',
         'email',

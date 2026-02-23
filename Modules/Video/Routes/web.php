@@ -14,7 +14,7 @@ use Modules\Video\Http\Controllers\{VideoController, VideoAlbumController};
 |
 */
 
-Route::group(['middleware' => ['auth:admin', 'admin'], 'prefix' => 'admin', 'as' => 'admin.'], function () {
+Route::group(['middleware' => ['auth:admin', 'admin', 'admin_tenant'], 'prefix' => 'admin', 'as' => 'admin.'], function () {
     // Video Routes
     Route::get('video/update_status', [VideoController::class, 'updateStatus'])->name('video.status');
     Route::post('video/delete', [VideoController::class, 'destroy'])->name('video.delete');
