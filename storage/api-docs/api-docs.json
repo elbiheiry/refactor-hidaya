@@ -5429,14 +5429,14 @@
                 ]
             }
         },
-        "/api/user/check": {
+        "/api/userCheck": {
             "post": {
                 "tags": [
                     "Authentication"
                 ],
                 "summary": "Check user credentials and send OTP",
                 "description": "Validates phone number and email, then sends OTP for verification",
-                "operationId": "54e63a4b461565335aeb6edc947a6026",
+                "operationId": "c9d868918dc42953c20d25db6ad36f95",
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -5544,14 +5544,14 @@
                 }
             }
         },
-        "/api/user/social": {
+        "/api/userSocial": {
             "post": {
                 "tags": [
                     "Authentication"
                 ],
                 "summary": "Social media login",
                 "description": "Login or register user via social media (Facebook, Google, Apple)",
-                "operationId": "041a4357e848b11f301aed011b2af1e0",
+                "operationId": "f21e672c830114741f9805a6b52d124a",
                 "requestBody": {
                     "required": true,
                     "content": {

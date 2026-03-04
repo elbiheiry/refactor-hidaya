@@ -94,8 +94,6 @@ class RegisterController extends Controller
      */
     protected function create(array $data)
     {
-        $city = City::getCityByGoogleLocation($data);
-
         $user = User::create([
             'first_name'        => $data['first_name'],
             'last_name'         => $data['last_name'],
@@ -104,7 +102,6 @@ class RegisterController extends Controller
             'username'          => $data['username'],
             'email'             => $data['email'],
             'password'          => bcrypt($data['password']),
-            'city_id'           => $city->id,
         ]);
 
         UserType::create([

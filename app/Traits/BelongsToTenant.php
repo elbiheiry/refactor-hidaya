@@ -14,7 +14,7 @@ trait BelongsToTenant
         // Automatically add tenant_id when creating models
         static::creating(function ($model) {
             if (!$model->tenant_id) {
-                $tenant = app('tenant');
+                $tenant = app()->bound('tenant') ? app('tenant') : null;
                 if ($tenant) {
                     $model->tenant_id = $tenant->id;
                 }
@@ -23,7 +23,7 @@ trait BelongsToTenant
 
         // Automatically filter by current tenant when querying
         static::addGlobalScope('tenant', function ($query) {
-            $tenant = app('tenant');
+            $tenant = app()->bound('tenant') ? app('tenant') : null;
             if ($tenant) {
                 $query->where('tenant_id', $tenant->id);
             }

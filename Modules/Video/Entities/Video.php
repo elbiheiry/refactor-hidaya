@@ -66,3 +66,4 @@ class Video extends Model implements TranslatableContract
         return $this->belongsTo(Reciter::class, 'reciter_id');
     }
 }
+

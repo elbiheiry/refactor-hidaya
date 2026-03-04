@@ -5,7 +5,7 @@ namespace Modules\Reel\Http\Controllers;
 use App\Http\Controllers\ApiController;
 use Modules\Reel\Entities\{Reel, ReelComment, ReelCommentReport, ReelLike, ReelReport, ReelView};
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\{App, Auth, Storage, Validator};
+use Illuminate\Support\Facades\{App, Auth, DB, Storage, Validator};
 
 class ReelApiController extends ApiController
 {
@@ -52,24 +52,83 @@ class ReelApiController extends ApiController
     {
         try {
             $user_id = Auth::user()->id;
-            $reels = Reel::where('status', 1)->whereRaw('(SELECT COUNT(*) from reel_reports where reel_id=reels.id and user_id = ' . $user_id . ')=0')->whereRaw('(SELECT COUNT(*) from reel_reports where reel_id=reels.id)<5');
+
+            // Pre-aggregated subqueries replace 8 correlated subqueries per row
+            $userReportQ  = DB::table('reel_reports')
+                ->selectRaw('reel_id, COUNT(*) as cnt')
+                ->where('user_id', $user_id)
+                ->groupBy('reel_id');
+
+            $totalReportQ = DB::table('reel_reports')
+                ->selectRaw('reel_id, COUNT(*) as cnt')
+                ->groupBy('reel_id');
+
+            $likesQ    = DB::table('reel_likes')->selectRaw('reel_id, COUNT(*) as cnt')->where('type', 'LIKE')->groupBy('reel_id');
+            $dislikesQ = DB::table('reel_likes')->selectRaw('reel_id, COUNT(*) as cnt')->where('type', 'DISLIKE')->groupBy('reel_id');
+            $myLikeQ   = DB::table('reel_likes')->selectRaw('reel_id, COUNT(*) as cnt')->where('user_id', $user_id)->where('type', 'LIKE')->groupBy('reel_id');
+            $myDisQ    = DB::table('reel_likes')->selectRaw('reel_id, COUNT(*) as cnt')->where('user_id', $user_id)->where('type', 'DISLIKE')->groupBy('reel_id');
+            $viewsQ    = DB::table('reel_views')->selectRaw('reel_id, COUNT(*) as cnt')->groupBy('reel_id');
+            $commentsQ = DB::table('reel_comments')->selectRaw('reel_id, COUNT(*) as cnt')->groupBy('reel_id');
+
+            $query = DB::table('reels')
+                ->leftJoin('users', 'users.id', '=', 'reels.user_id')
+                ->leftJoinSub($userReportQ,  'ur',  fn($j) => $j->on('ur.reel_id',  '=', 'reels.id'))
+                ->leftJoinSub($totalReportQ, 'tr',  fn($j) => $j->on('tr.reel_id',  '=', 'reels.id'))
+                ->leftJoinSub($likesQ,       'lk',  fn($j) => $j->on('lk.reel_id',  '=', 'reels.id'))
+                ->leftJoinSub($dislikesQ,    'dlk', fn($j) => $j->on('dlk.reel_id', '=', 'reels.id'))
+                ->leftJoinSub($myLikeQ,      'ml',  fn($j) => $j->on('ml.reel_id',  '=', 'reels.id'))
+                ->leftJoinSub($myDisQ,       'mdl', fn($j) => $j->on('mdl.reel_id', '=', 'reels.id'))
+                ->leftJoinSub($viewsQ,       'vw',  fn($j) => $j->on('vw.reel_id',  '=', 'reels.id'))
+                ->leftJoinSub($commentsQ,    'cm',  fn($j) => $j->on('cm.reel_id',  '=', 'reels.id'))
+                ->select([
+                    'reels.id',
+                    'reels.video',
+                    'reels.image',
+                    'reels.description',
+                    'reels.user_id',
+                    'reels.created_at',
+                    'reels.updated_at',
+                    'users.name as _user_name',
+                    'users.profile_picture as _user_pic',
+                    DB::raw('COALESCE(lk.cnt,  0) as likes_count'),
+                    DB::raw('COALESCE(dlk.cnt, 0) as dislikes_count'),
+                    DB::raw('COALESCE(ml.cnt,  0) as is_like_count'),
+                    DB::raw('COALESCE(mdl.cnt, 0) as is_dislike_count'),
+                    DB::raw('COALESCE(vw.cnt,  0) as views_count'),
+                    DB::raw('COALESCE(cm.cnt,  0) as comments_count'),
+                ])
+                ->where('reels.status', 1)
+                ->where(fn($q) => $q->whereNull('ur.cnt')->orWhere('ur.cnt', 0))
+                ->where(fn($q) => $q->whereNull('tr.cnt')->orWhere('tr.cnt', '<', 5))
+                ->orderBy('reels.id', 'desc');
+
             if ($request->user_id) {
-                $reels = $reels->where('user_id', $request->user_id);
+                $query->where('reels.user_id', $request->user_id);
             }
-            $reels = $reels->with('user')->withCount('likes', 'dislikes', 'isLike', 'isDislike', 'views', 'comments')->orderBy('id', 'desc')->paginate(20);
+
+            $reels = $query->paginate(20);
+
+            $reels->getCollection()->transform(function ($reel) {
+                $reel->video = file_checker($reel->video, 'avatar');
+                $reel->image = file_checker($reel->image, 'avatar');
+                $reel->user  = (object) ['id' => $reel->user_id, 'name' => $reel->_user_name, 'profile_picture' => $reel->_user_pic];
+                unset($reel->_user_name, $reel->_user_pic);
+                return $reel;
+            });
+
             if (isset($reels[0])) {
-                $this->status = 'true';
+                $this->status  = 'true';
                 $this->message = trans('api_common.reels.success');
-                $this->data = $reels;
+                $this->data    = $reels;
             } else {
-                $this->status = 'true';
+                $this->status  = 'true';
                 $this->message = trans('api_common.reels.not_found');
-                $this->data = [];
+                $this->data    = [];
             }
         } catch (\Exception $ex) {
-            $this->status = 'false';
+            $this->status  = 'false';
             $this->message = trans('api_common.somewrong');
-            $this->data = [];
+            $this->data    = [];
         }
         $this->response();
     }
@@ -108,20 +167,69 @@ class ReelApiController extends ApiController
     {
         try {
             $user_id = Auth::user()->id;
-            $reel = Reel::where('id', base64_decode($request->reel_id))->where('status', 1)->whereRaw('(SELECT COUNT(*) from reel_reports where reel_id=reels.id and user_id = ' . $user_id . ')=0')->whereRaw('(SELECT COUNT(*) from reel_reports where reel_id=reels.id)<5')->with('user')->withCount('likes', 'dislikes', 'isLike', 'isDislike', 'views', 'comments')->first();
+            $reel_id = base64_decode($request->reel_id);
+
+            // Pre-aggregated subqueries replace 8 correlated subqueries
+            $userReportQ  = DB::table('reel_reports')->selectRaw('reel_id, COUNT(*) as cnt')->where('user_id', $user_id)->groupBy('reel_id');
+            $totalReportQ = DB::table('reel_reports')->selectRaw('reel_id, COUNT(*) as cnt')->groupBy('reel_id');
+            $likesQ       = DB::table('reel_likes')->selectRaw('reel_id, COUNT(*) as cnt')->where('type', 'LIKE')->groupBy('reel_id');
+            $dislikesQ    = DB::table('reel_likes')->selectRaw('reel_id, COUNT(*) as cnt')->where('type', 'DISLIKE')->groupBy('reel_id');
+            $myLikeQ      = DB::table('reel_likes')->selectRaw('reel_id, COUNT(*) as cnt')->where('user_id', $user_id)->where('type', 'LIKE')->groupBy('reel_id');
+            $myDisQ       = DB::table('reel_likes')->selectRaw('reel_id, COUNT(*) as cnt')->where('user_id', $user_id)->where('type', 'DISLIKE')->groupBy('reel_id');
+            $viewsQ       = DB::table('reel_views')->selectRaw('reel_id, COUNT(*) as cnt')->groupBy('reel_id');
+            $commentsQ    = DB::table('reel_comments')->selectRaw('reel_id, COUNT(*) as cnt')->groupBy('reel_id');
+
+            $reel = DB::table('reels')
+                ->leftJoin('users', 'users.id', '=', 'reels.user_id')
+                ->leftJoinSub($userReportQ,  'ur',  fn($j) => $j->on('ur.reel_id',  '=', 'reels.id'))
+                ->leftJoinSub($totalReportQ, 'tr',  fn($j) => $j->on('tr.reel_id',  '=', 'reels.id'))
+                ->leftJoinSub($likesQ,       'lk',  fn($j) => $j->on('lk.reel_id',  '=', 'reels.id'))
+                ->leftJoinSub($dislikesQ,    'dlk', fn($j) => $j->on('dlk.reel_id', '=', 'reels.id'))
+                ->leftJoinSub($myLikeQ,      'ml',  fn($j) => $j->on('ml.reel_id',  '=', 'reels.id'))
+                ->leftJoinSub($myDisQ,       'mdl', fn($j) => $j->on('mdl.reel_id', '=', 'reels.id'))
+                ->leftJoinSub($viewsQ,       'vw',  fn($j) => $j->on('vw.reel_id',  '=', 'reels.id'))
+                ->leftJoinSub($commentsQ,    'cm',  fn($j) => $j->on('cm.reel_id',  '=', 'reels.id'))
+                ->select([
+                    'reels.id',
+                    'reels.video',
+                    'reels.image',
+                    'reels.description',
+                    'reels.user_id',
+                    'reels.created_at',
+                    'reels.updated_at',
+                    'users.name as _user_name',
+                    'users.profile_picture as _user_pic',
+                    DB::raw('COALESCE(lk.cnt,  0) as likes_count'),
+                    DB::raw('COALESCE(dlk.cnt, 0) as dislikes_count'),
+                    DB::raw('COALESCE(ml.cnt,  0) as is_like_count'),
+                    DB::raw('COALESCE(mdl.cnt, 0) as is_dislike_count'),
+                    DB::raw('COALESCE(vw.cnt,  0) as views_count'),
+                    DB::raw('COALESCE(cm.cnt,  0) as comments_count'),
+                ])
+                ->where('reels.id', $reel_id)
+                ->where('reels.status', 1)
+                ->where(fn($q) => $q->whereNull('ur.cnt')->orWhere('ur.cnt', 0))
+                ->where(fn($q) => $q->whereNull('tr.cnt')->orWhere('tr.cnt', '<', 5))
+                ->first();
+
             if ($reel) {
-                $this->status = 'true';
+                $reel->video = file_checker($reel->video, 'avatar');
+                $reel->image = file_checker($reel->image, 'avatar');
+                $reel->user  = (object) ['id' => $reel->user_id, 'name' => $reel->_user_name, 'profile_picture' => $reel->_user_pic];
+                unset($reel->_user_name, $reel->_user_pic);
+
+                $this->status  = 'true';
                 $this->message = trans('api_common.reels.details_success');
-                $this->data = $reel->toArray();
+                $this->data    = $reel;
             } else {
-                $this->status = 'true';
+                $this->status  = 'true';
                 $this->message = trans('api_common.reels.not_found');
-                $this->data = [];
+                $this->data    = [];
             }
         } catch (\Exception $ex) {
-            $this->status = 'false';
+            $this->status  = 'false';
             $this->message = trans('api_common.somewrong');
-            $this->data = [];
+            $this->data    = [];
         }
         $this->response();
     }
@@ -285,7 +393,51 @@ class ReelApiController extends ApiController
                         $reels->save();
                     }
                 }
-                $reel = Reel::with('user')->withCount('likes', 'dislikes', 'isLike', 'isDislike', 'views', 'comments')->find($request->reel_id);
+                $userReportQ  = DB::table('reel_reports')->selectRaw('reel_id, COUNT(*) as cnt')->where('user_id', $user_id)->groupBy('reel_id');
+                $totalReportQ = DB::table('reel_reports')->selectRaw('reel_id, COUNT(*) as cnt')->groupBy('reel_id');
+                $likesQ       = DB::table('reel_likes')->selectRaw('reel_id, COUNT(*) as cnt')->where('type', 'LIKE')->groupBy('reel_id');
+                $dislikesQ    = DB::table('reel_likes')->selectRaw('reel_id, COUNT(*) as cnt')->where('type', 'DISLIKE')->groupBy('reel_id');
+                $myLikeQ      = DB::table('reel_likes')->selectRaw('reel_id, COUNT(*) as cnt')->where('user_id', $user_id)->where('type', 'LIKE')->groupBy('reel_id');
+                $myDisQ       = DB::table('reel_likes')->selectRaw('reel_id, COUNT(*) as cnt')->where('user_id', $user_id)->where('type', 'DISLIKE')->groupBy('reel_id');
+                $viewsQ       = DB::table('reel_views')->selectRaw('reel_id, COUNT(*) as cnt')->groupBy('reel_id');
+                $commentsQ    = DB::table('reel_comments')->selectRaw('reel_id, COUNT(*) as cnt')->groupBy('reel_id');
+
+                $reel = DB::table('reels')
+                    ->leftJoin('users', 'users.id', '=', 'reels.user_id')
+                    ->leftJoinSub($userReportQ,  'ur',  fn($j) => $j->on('ur.reel_id',  '=', 'reels.id'))
+                    ->leftJoinSub($totalReportQ, 'tr',  fn($j) => $j->on('tr.reel_id',  '=', 'reels.id'))
+                    ->leftJoinSub($likesQ,       'lk',  fn($j) => $j->on('lk.reel_id',  '=', 'reels.id'))
+                    ->leftJoinSub($dislikesQ,    'dlk', fn($j) => $j->on('dlk.reel_id', '=', 'reels.id'))
+                    ->leftJoinSub($myLikeQ,      'ml',  fn($j) => $j->on('ml.reel_id',  '=', 'reels.id'))
+                    ->leftJoinSub($myDisQ,       'mdl', fn($j) => $j->on('mdl.reel_id', '=', 'reels.id'))
+                    ->leftJoinSub($viewsQ,       'vw',  fn($j) => $j->on('vw.reel_id',  '=', 'reels.id'))
+                    ->leftJoinSub($commentsQ,    'cm',  fn($j) => $j->on('cm.reel_id',  '=', 'reels.id'))
+                    ->select([
+                        'reels.id',
+                        'reels.video',
+                        'reels.image',
+                        'reels.description',
+                        'reels.user_id',
+                        'reels.created_at',
+                        'reels.updated_at',
+                        'users.name as _user_name',
+                        'users.profile_picture as _user_pic',
+                        DB::raw('COALESCE(lk.cnt,  0) as likes_count'),
+                        DB::raw('COALESCE(dlk.cnt, 0) as dislikes_count'),
+                        DB::raw('COALESCE(ml.cnt,  0) as is_like_count'),
+                        DB::raw('COALESCE(mdl.cnt, 0) as is_dislike_count'),
+                        DB::raw('COALESCE(vw.cnt,  0) as views_count'),
+                        DB::raw('COALESCE(cm.cnt,  0) as comments_count'),
+                    ])
+                    ->where('reels.id', $request->reel_id)
+                    ->first();
+
+                if ($reel) {
+                    $reel->video = file_checker($reel->video, 'avatar');
+                    $reel->image = file_checker($reel->image, 'avatar');
+                    $reel->user  = (object) ['id' => $reel->user_id, 'name' => $reel->_user_name, 'profile_picture' => $reel->_user_pic];
+                    unset($reel->_user_name, $reel->_user_pic);
+                }
                 $this->status = 'true';
                 $this->message = trans('api_common.reels.like_dislike');
                 $this->data = $reel;
@@ -390,15 +542,51 @@ class ReelApiController extends ApiController
     {
         try {
             $user_id = Auth::user()->id;
-            $reels = ReelComment::where('reel_id', $request->reel_id)->whereRaw('(SELECT COUNT(*) from reel_comment_reports where reel_comment_id=reel_comments.id and user_id = ' . $user_id . ')=0')->whereRaw('(SELECT COUNT(*) from reel_comment_reports where reel_comment_id=reel_comments.id)<5')->with('user')->orderBy('id', 'desc')->paginate(20);
+
+            // Replace correlated subqueries with pre-aggregated LEFT JOINs
+            $userRptQ  = DB::table('reel_comment_reports')
+                ->selectRaw('reel_comment_id, COUNT(*) as cnt')
+                ->where('user_id', $user_id)
+                ->groupBy('reel_comment_id');
+
+            $totalRptQ = DB::table('reel_comment_reports')
+                ->selectRaw('reel_comment_id, COUNT(*) as cnt')
+                ->groupBy('reel_comment_id');
+
+            $reels = DB::table('reel_comments')
+                ->leftJoin('users', 'users.id', '=', 'reel_comments.user_id')
+                ->leftJoinSub($userRptQ,  'ucr', fn($j) => $j->on('ucr.reel_comment_id',  '=', 'reel_comments.id'))
+                ->leftJoinSub($totalRptQ, 'tcr', fn($j) => $j->on('tcr.reel_comment_id',  '=', 'reel_comments.id'))
+                ->select([
+                    'reel_comments.id',
+                    'reel_comments.reel_id',
+                    'reel_comments.user_id',
+                    'reel_comments.comment',
+                    'reel_comments.created_at',
+                    'reel_comments.updated_at',
+                    'users.name as _user_name',
+                    'users.profile_picture as _user_pic',
+                ])
+                ->where('reel_comments.reel_id', $request->reel_id)
+                ->where(fn($q) => $q->whereNull('ucr.cnt')->orWhere('ucr.cnt', 0))
+                ->where(fn($q) => $q->whereNull('tcr.cnt')->orWhere('tcr.cnt', '<', 5))
+                ->orderBy('reel_comments.id', 'desc')
+                ->paginate(20);
+
+            $reels->getCollection()->transform(function ($row) {
+                $row->user = (object) ['id' => $row->user_id, 'name' => $row->_user_name, 'profile_picture' => $row->_user_pic];
+                unset($row->_user_name, $row->_user_pic);
+                return $row;
+            });
+
             if (isset($reels[0])) {
-                $this->status = 'true';
+                $this->status  = 'true';
                 $this->message = trans('api_common.reels.list_comment');
-                $this->data = $reels;
+                $this->data    = $reels;
             } else {
-                $this->status = 'true';
+                $this->status  = 'true';
                 $this->message = trans('api_common.reels.comment_not_found');
-                $this->data = [];
+                $this->data    = [];
             }
         } catch (\Exception $ex) {
             $this->status = 'false';

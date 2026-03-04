@@ -14,6 +14,8 @@ class AthkarCategory extends Model implements TranslatableContract
 {
     use Translatable, BelongsToTenant;
 
+    protected $hidden = ['translations'];
+
     protected $primaryKey = 'id';
     public $table = "athkar_categories";
     public $translatedAttributes = ['title'];
@@ -66,3 +68,4 @@ class AthkarCategory extends Model implements TranslatableContract
         return $this->hasMany("\Modules\Athkar\Entities\AthkarSubcategory", 'athkar_category_id', 'id');
     }
 }
+

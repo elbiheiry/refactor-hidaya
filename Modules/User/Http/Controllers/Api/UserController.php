@@ -54,7 +54,7 @@ class UserController extends ApiController
      * Check if user credentials are available and send OTP for verification
      *
      * @OA\Post(
-     *     path="/api/user/check",
+     *     path="/api/userCheck",
      *     tags={"Authentication"},
      *     summary="Check user credentials and send OTP",
      *     description="Validates phone number and email, then sends OTP for verification",
@@ -98,18 +98,16 @@ class UserController extends ApiController
      */
     public function userCheck(Request $request)
     {
-        $message = [
-            'phone_number.unique' => 'The Phone Number entered is already registered.',
-            'email.unique' => 'The email entered is already registered.',
-        ];
-        $input = $request->all();
-        $rules = [
+        $validator = Validator::make($request->all(), [
             'phone_code' => 'required',
             'phone_number' => 'required|unique:users,phone_number,NULL,id,is_deleted,0',
             'email' => 'required|email|unique:users,email,NULL,id,is_deleted,0',
-        ];
-        $validator = Validator::make($request->all(), $rules, $message);
+        ], [
+            'phone_number.unique' => 'The Phone Number entered is already registered.',
+            'email.unique' => 'The email entered is already registered.',
+        ]);
         if ($this->validate($validator)) {
+
             $otp_code = generateOtp();
             $otp = UserOtp::where(['phone_code' => $request->phone_code, 'phone_number' => $request->phone_number])->first();
             if (!isset($otp)) {
@@ -121,16 +119,16 @@ class UserController extends ApiController
             }
             $otp->otp_code = $otp_code;
             $otp->save();
-            sendInfobipMessage('Hidaya: Your OTP for verification is ' . $otp_code, $request->phone_code, $request->phone_number);
-            app(Infobip::class)->whatsappOtp($otp_code, $request->phone_code . $request->phone_number);
-            if (isset($input['email']) && $input['email'] != '') {
-                $data = ['email' => $input['email'], 'otp_code' => $otp_code, 'user_name' => @$input['name']];
-                $email_subject = 'Account verification code';
-                Mail::send('emails.registration_otp', $data, function ($message) use ($email_subject, $data) {
-                    $message->to($data['email'], config('app.name'))->subject($email_subject);
-                });
-            }
-            //sendOtp($user->phone_number, $user->phone_code, 'signup', $temp_passord);
+            // sendInfobipMessage('Hidaya: Your OTP for verification is ' . $otp_code, $request->phone_code, $request->phone_number);
+            // app(Infobip::class)->whatsappOtp($otp_code, $request->phone_code . $request->phone_number);
+            // if (isset($input['email']) && $input['email'] != '') {
+            //     $data = ['email' => $input['email'], 'otp_code' => $otp_code, 'user_name' => @$input['name']];
+            //     $email_subject = 'Account verification code';
+            //     Mail::send('emails.registration_otp', $data, function ($message) use ($email_subject, $data) {
+            //         $message->to($data['email'], config('app.name'))->subject($email_subject);
+            //     });
+            // }
+            // sendOtp($user->phone_number, $user->phone_code, 'signup', $temp_passord);
             $this->status = "true";
             $this->message = trans('api_common.new_otp');
             $this->data = $otp;
@@ -142,7 +140,7 @@ class UserController extends ApiController
      * Handle user social login (Facebook, Google, Apple)
      *
      * @OA\Post(
-     *     path="/api/user/social",
+     *     path="/api/userSocial",
      *     tags={"Authentication"},
      *     summary="Social media login",
      *     description="Login or register user via social media (Facebook, Google, Apple)",
@@ -345,20 +343,9 @@ class UserController extends ApiController
         if ($this->validate($validator)) {
             $otp = UserOtp::where(['phone_code' => $request->phone_code, 'phone_number' => $request->phone_number, 'otp_code' => $input['otp_code']])->first();
             if (isset($otp)) {
-                $user = new User;
-                $user->name = isset($input['name']) ? $input['name'] : '';
-                $user->email = $input['email'];
-                $user->phone_code = $input['phone_code'];
-                $user->phone_number = $input['phone_number'];
-                $user->password = bcrypt($input['password']);
-                $user->device_unique_id = Arr::get($input, 'device_unique_id');
-                $user->lat = !empty($input['lat']) ? $input['lat'] : '';
-                $user->lng = !empty($input['lng']) ? $input['lng'] : '';
-                $user->role_id = 2;
-                $user->status = '1';
-                $msg = trans('api_common.singup.user_add_success');
-                $user->is_default_password = 0;
-                $otp->delete();
+                $input['status'] = 1;
+                $input['is_default_password'] = 0;
+                $input['password'] = Hash::make($input['password']);
 
                 if (!empty($request->file('profile_picture'))) {
                     $extension = $request->file('profile_picture')->getClientOriginalExtension();
@@ -367,40 +354,34 @@ class UserController extends ApiController
                         $fileName = $fileNameExt . '.' . $extension;
                         $imagePath = 'users';
                         $s = Storage::put($imagePath, $request->file('profile_picture'));
-                        $user->profile_picture = $s;
+                        $input['profile_picture'] = $s;
                         //make thumb
                         $thumb_path = 'users/thumb/' . $fileName;
                         $image = Image::make($request->file('profile_picture')->getRealPath())->resize(100, 100);
                         Storage::put($thumb_path, $image->stream());
-                        $user->thumb_image = $thumb_path;
+                        $input['thumb_image'] = $thumb_path;
                     } else {
-                        $user->profile_picture = '';
-                        $user->thumb_image = '';
+                        $input['profile_picture'] = '';
+                        $input['thumb_image'] = '';
                     }
                 } else {
-                    $user->profile_picture = '';
-                    $user->thumb_image = '';
+                    $input['profile_picture'] = '';
+                    $input['thumb_image'] = '';
                 }
-                $user->save();
+
+                $user = User::create($input);
+                $msg = trans('api_common.singup.user_add_success');
+                $otp->delete();
+
                 /* UserDevices */
-                $userDevice = UserDevices::where('device_type', $input['device_type'])->where('user_id', $user->id)->first();
-                // if (!isset($userDevice)) {
-                $userDevice = new UserDevices;
-                $userDevice->user_id = $user->id;
-                $userDevice->device_type = $input['device_type'];
-                // } else {
-                $userDevice->device_id = $input['device_id'];
-                // }
-                $userDevice->save();
-                $user->sendEmailVerificationNotification();
-                //$data = ['register'=>$input['registration_code'],'user_name'=>$input['preferred_name'],'password'=>$input['password'],'universtiy'=>$uni->name];
-                //$email_subject = __('api_common.welcome_to_the_campus');
-                /* if(isset($input['email']))
-                  {
-                  Mail::send('emails.singup', $data, function($message) use ($email_subject,$user) {
-                  $message->to($user->email, config('app.name'))->subject($email_subject);
-                  });
-                  } */
+                if (!UserDevices::where('device_type', $input['device_type'])->where('user_id', $user->id)->exists()) {
+                    UserDevices::create([
+                        'user_id' => $user->id,
+                        'device_type' => $input['device_type'],
+                        'device_id' => $input['device_id']
+                    ]);
+                }
+                // $user->sendEmailVerificationNotification();
                 $token = $user->createToken(config('app.name'))->accessToken;
                 $user->is_plan_purchase = PlanPurchase::isPlanPurchase($user->id);
                 $this->status = "true";
@@ -563,8 +544,14 @@ class UserController extends ApiController
         ];
         $validator = Validator::make($request->all(), $rules);
         if ($this->validate($validator)) {
-            $user = User::find(2);
+            $user = User::withoutGlobalScope('tenant')->find(2);
+            if (!$user) {
+                $this->status = "false";
+                $this->message = trans('api_user.guest_login.no_user');
+                $this->response();
+            }
             $guestLogin = GuestLogin::where('device_unique_id', $request->device_unique_id)->first();
+
             if (!isset($guestLogin)) {
                 $guestLogin = new GuestLogin;
                 $guestLogin->device_unique_id = $request->device_unique_id;
@@ -635,10 +622,13 @@ class UserController extends ApiController
         $validator = Validator::make($request->all(), $rules);
 
         if ($this->validate($validator)) {
-            $user = User::find(2);
+            $user = User::withoutGlobalScope('tenant')->find(2);
             $guestLogin = GuestLogin::where('device_unique_id', $request->device_unique_id)->first();
 
-            if (!isset($guestLogin)) {
+            if (!$user) {
+                $this->status = "false";
+                $this->message = trans('api_user.guest_login.no_user');
+            } elseif (!isset($guestLogin)) {
                 $this->status = "false";
                 $this->message = trans('api_user.guest_login.no_user');
             } else {
@@ -1355,7 +1345,6 @@ class UserController extends ApiController
 
             $duaCategories = EntitiesDuaCategory::query()
                 ->select(['id', 'image'])
-                ->with('translations')
                 ->whereStatus(true)
                 ->whereForKids(false)
                 ->withCount('favorite', 'subcategory')
@@ -1365,7 +1354,6 @@ class UserController extends ApiController
 
             $anasheedAlbums = MusicAlbum::query()
                 ->select(['id', 'image'])
-                ->with('translations')
                 ->whereForKids(false)
                 ->whereStatus(true)
                 ->has('songs')
@@ -1376,7 +1364,6 @@ class UserController extends ApiController
 
             $chapters = Chapter::query()
                 ->select(['id', 'image'])
-                ->with('translations')
                 ->whereForKids(false)
                 ->whereStatus(true)
                 ->limit(20)
@@ -1385,7 +1372,6 @@ class UserController extends ApiController
 
             $athkarCategories = AthkarCategory::query()
                 ->select(['id', 'image'])
-                ->with('translations')
                 ->whereForKids(false)
                 ->withCount('favorite', 'subcategory')
                 ->whereStatus(true)
@@ -1393,11 +1379,7 @@ class UserController extends ApiController
                 ->get();
             $data['athkar'] = $athkarCategories->map(fn($category) => $athkarTransformer->transformCategory($category));
 
-            $timeslot = TimeSlot::where('start_time', '<=', date('H:i'))->where('end_time', '>', date('H:i'))->first();
-
-            $data['admin_radio_url'] = $timeslot && Playlist::whereIn('day', [0, date("N")])->where('time_slot_id', $timeslot->id)->where('song_uploaded', 1)->exists()
-                ? config('app.admin_station_url')
-                : null;
+            $data['admin_radio_url'] =  null;
 
             Cache::remember($cacheKey, now()->addHour(), function () use ($data) {
                 return $data;
@@ -1406,7 +1388,6 @@ class UserController extends ApiController
 
         $reciters = Reciter::query()
             ->select('id', 'image', 'is_favourite')
-            ->with('translations')
             ->whereStatusAndIsFavourite(true, true)
             ->limit(20)
             ->get();
@@ -1422,14 +1403,7 @@ class UserController extends ApiController
             ->limit(15)
             ->get();
 
-        $data['streams'] = Stream::query()
-            ->where('date', date('Y-m-d'))
-            ->where('start_time', '<=', date('H:i'))
-            ->where('end_time', '>', date('H:i'))
-            ->with('user')
-            ->latest('id')
-            ->limit(20)
-            ->get();
+        $data['streams'] = null;
 
         $data['guest_expire'] = "false";
 
@@ -1696,208 +1670,6 @@ class UserController extends ApiController
     public function broker()
     {
         return Password::broker();
-    }
-
-    /**
-     * Get list of all active countries
-     *
-     * @OA\Post(
-     *     path="/api/country",
-     *     tags={"Users"},
-     *     summary="Get countries",
-     *     description="Get list of all active countries",
-     *     @OA\Response(
-     *         response=200,
-     *         description="Countries retrieved successfully",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="status", type="string", example="true"),
-     *             @OA\Property(property="message", type="string", example="Countries retrieved successfully"),
-     *             @OA\Property(property="data", type="array",
-     *                 @OA\Items(
-     *                     @OA\Property(property="id", type="integer", example=1),
-     *                     @OA\Property(property="name", type="string", example="United States"),
-     *                     @OA\Property(property="phonecode", type="string", example="+1"),
-     *                     @OA\Property(property="sortname", type="string", example="US")
-     *                 )
-     *             )
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response=404,
-     *         description="No countries found",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="status", type="string", example="false"),
-     *             @OA\Property(property="message", type="string", example="No countries found")
-     *         )
-     *     )
-     * )
-     *
-     * @return void
-     */
-    public function getCountry()
-    {
-        try {
-            $data = Country::where('status', 1)->get();
-            if (isset($data[0])) {
-                $this->status = "true";
-                $this->message = trans('api_common.country.success');
-                $this->data = $data;
-            } else {
-                $this->status = "false";
-                $this->message = trans('api_common.country.not_found');
-                $this->data = $data;
-            }
-        } catch (ModelNotFoundException $e) {
-            $this->status = "false";
-            $this->message = trans('api_common.record_not_found');
-            $this->data = [];
-        }
-        $this->response();
-    }
-
-    /**
-     * Get regions by country code
-     *
-     * @OA\Post(
-     *     path="/api/region",
-     *     tags={"Users"},
-     *     summary="Get regions",
-     *     description="Get list of regions by country phone code",
-     *     @OA\RequestBody(
-     *         required=true,
-     *         @OA\JsonContent(
-     *             required={"country_code"},
-     *             @OA\Property(property="country_code", type="string", example="+1", description="Country phone code")
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response=200,
-     *         description="Regions retrieved successfully",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="status", type="string", example="true"),
-     *             @OA\Property(property="message", type="string", example="Regions retrieved successfully"),
-     *             @OA\Property(property="data", type="array",
-     *                 @OA\Items(
-     *                     @OA\Property(property="id", type="integer", example=1),
-     *                     @OA\Property(property="name", type="string", example="California"),
-     *                     @OA\Property(property="country_id", type="integer", example=1)
-     *                 )
-     *             )
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response=404,
-     *         description="No regions found",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="status", type="string", example="true"),
-     *             @OA\Property(property="message", type="string", example="No regions found")
-     *         )
-     *     )
-     * )
-     *
-     * @param Request $request
-     * @return void
-     */
-    public function getRegion(Request $request)
-    {
-        $input = $request->all();
-        $validator = Validator::make($input, [
-            'country_code' => 'required'
-        ]);
-        if ($this->validate($validator)) {
-            try {
-                $country_id = Country::where('phonecode', $request->country_code)->pluck('id')->first();
-                $data = Region::where('status', 1)
-                    ->where('country_id', $country_id)
-                    ->orderBy('name', 'asc')->get();
-                if (isset($data[0])) {
-                    $this->status = "true";
-                    $this->message = trans('api_common.region.success');
-                    $this->data = $data;
-                } else {
-                    $this->status = "true";
-                    $this->message = trans('api_common.region.not_found');
-                    $this->data = $data;
-                }
-            } catch (\Exception $e) {
-                $this->status = "false";
-                $this->message = trans('api_common.somewrong');
-                $this->data = [];
-            }
-        }
-        $this->response();
-    }
-
-    /**
-     * Get cities by region ID
-     *
-     * @OA\Post(
-     *     path="/api/city",
-     *     tags={"Users"},
-     *     summary="Get cities",
-     *     description="Get list of cities by region ID",
-     *     @OA\RequestBody(
-     *         required=true,
-     *         @OA\JsonContent(
-     *             required={"region_id"},
-     *             @OA\Property(property="region_id", type="integer", example=1)
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response=200,
-     *         description="Cities retrieved successfully",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="status", type="string", example="true"),
-     *             @OA\Property(property="message", type="string", example="Cities retrieved successfully"),
-     *             @OA\Property(property="data", type="array",
-     *                 @OA\Items(
-     *                     @OA\Property(property="id", type="integer", example=1),
-     *                     @OA\Property(property="name", type="string", example="Los Angeles"),
-     *                     @OA\Property(property="region_id", type="integer", example=1)
-     *                 )
-     *             )
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response=404,
-     *         description="No cities found",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="status", type="string", example="true"),
-     *             @OA\Property(property="message", type="string", example="No cities found")
-     *         )
-     *     )
-     * )
-     *
-     * @param Request $request
-     * @return void
-     */
-    public function getCity(Request $request)
-    {
-        $input = $request->all();
-        $validator = Validator::make($input, [
-            'region_id' => 'required'
-        ]);
-        if ($this->validate($validator)) {
-            try {
-                $data = City::where('status', 1)
-                    ->where('region_id', $input['region_id'])
-                    ->orderBy('name', 'asc')->get();
-                if (isset($data[0])) {
-                    $this->status = "true";
-                    $this->message = trans('api_common.city.success');
-                    $this->data = $data;
-                } else {
-                    $this->status = "true";
-                    $this->message = trans('api_common.city.not_found');
-                    $this->data = $data;
-                }
-            } catch (\Exception $e) {
-                $this->status = "false";
-                $this->message = trans('api_common.somewrong');
-                $this->data = [];
-            }
-        }
-        $this->response();
     }
 
     /**

@@ -3,10 +3,9 @@
 namespace Modules\Athkar\Http\Controllers;
 
 use App\Http\Controllers\ApiController;
-use App\Transformers\AthkarTransformer;
-use Illuminate\Support\Facades\{Validator, Auth, App};
+use Illuminate\Support\Facades\{Validator, Auth, App, Cache, DB};
 use Illuminate\Http\Request;
-use Modules\Athkar\Entities\{AthkarCategory, AthkarSubcategory, AthkarSubcategoryFavourite};
+use Modules\Athkar\Entities\{AthkarSubcategory, AthkarSubcategoryFavourite};
 
 class AthkarApiController extends ApiController
 {
@@ -50,32 +49,80 @@ class AthkarApiController extends ApiController
     public function getAthkarCategory(Request $request)
     {
         $input = $request->all();
-        $validator = Validator::make($request->all(), []);
-        if ($this->validate($validator)) {
+        if ($this->validate(Validator::make($input, []))) {
             try {
-                $for_kids = isset($input['for_kids']) ? $input['for_kids'] : 0;
-                $athkars = AthkarCategory::select(['id', 'image'])->with('translations')->where(['status' => 1, 'for_kids' => $for_kids])->orderBy('id', 'asc')->withCount('favorite', 'subcategory')->paginate(20);
+                $for_kids = $input['for_kids'] ?? 0;
+                $page     = (int) ($input['page'] ?? 1);
+                $locale   = App::getLocale();
+                $fallback = config('app.fallback_locale', 'en');
+                // Skip expensive Auth::user() for anonymous requests
+                $userId   = $request->bearerToken() ? (Auth::id() ?? 0) : 0;
+                $cacheKey = "athkar_categories:{$locale}:{$for_kids}:{$page}:{$userId}";
 
-                $transformer = new AthkarTransformer();
+                $athkars = Cache::remember($cacheKey, now()->addMinutes(5), function () use ($for_kids, $locale, $fallback, $page, $userId) {
+                    // Pre-aggregated subcategory count (replaces correlated withCount subquery)
+                    $subQ = DB::table('athkar_subcategories')
+                        ->selectRaw('athkar_category_id, COUNT(*) as subcategory_count')
+                        ->where('status', 1)
+                        ->groupBy('athkar_category_id');
 
-                if (isset($athkars[0])) {
-                    // Transform the collection
-                    $athkars->getCollection()->transform(function ($category) use ($transformer) {
-                        return $transformer->transformCategory($category);
+                    $query = DB::table('athkar_categories')
+                        ->leftJoin('athkar_category_translations as act_locale', function ($j) use ($locale) {
+                            $j->on('act_locale.athkar_category_id', '=', 'athkar_categories.id')
+                                ->where('act_locale.locale', '=', $locale);
+                        })
+                        ->leftJoin('athkar_category_translations as act_fallback', function ($j) use ($fallback) {
+                            $j->on('act_fallback.athkar_category_id', '=', 'athkar_categories.id')
+                                ->where('act_fallback.locale', '=', $fallback);
+                        })
+                        ->leftJoinSub($subQ, 'sc', fn($j) => $j->on('sc.athkar_category_id', '=', 'athkar_categories.id'))
+                        ->select([
+                            'athkar_categories.id',
+                            'athkar_categories.image',
+                            DB::raw('COALESCE(act_locale.title, act_fallback.title) as title'),
+                            DB::raw('COALESCE(sc.subcategory_count, 0) as subcategory_count'),
+                        ])
+                        ->where('athkar_categories.status', 1)
+                        ->where('athkar_categories.for_kids', $for_kids);
+
+                    // Pre-aggregated favorite count (only for authenticated users)
+                    if ($userId > 0) {
+                        $favQ = DB::table('athkar_subcategory_favourites')
+                            ->selectRaw('athkar_category_id, COUNT(*) as favorite_count')
+                            ->where('user_id', $userId)
+                            ->groupBy('athkar_category_id');
+
+                        $query->leftJoinSub($favQ, 'afc', fn($j) => $j->on('afc.athkar_category_id', '=', 'athkar_categories.id'))
+                            ->addSelect(DB::raw('COALESCE(afc.favorite_count, 0) as favorite_count'));
+                    } else {
+                        $query->addSelect(DB::raw('0 as favorite_count'));
+                    }
+
+                    $results = $query->orderBy('athkar_categories.id', 'asc')
+                        ->simplePaginate(20, ['*'], 'page', $page);
+
+                    // Apply image accessor (replaces Eloquent getImageAttribute)
+                    $results->getCollection()->transform(function ($row) {
+                        $row->image = file_checker($row->image, 'avatar');
+                        return $row;
                     });
 
-                    $this->status = "true";
+                    return $results;
+                });
+
+                if (isset($athkars[0])) {
+                    $this->status  = "true";
                     $this->message = trans('api_common.athkar.success');
-                    $this->data = $athkars;
+                    $this->data    = $athkars;
                 } else {
-                    $this->status = "true";
+                    $this->status  = "true";
                     $this->message = trans('api_common.athkar.not_found');
-                    $this->data = [];
+                    $this->data    = [];
                 }
             } catch (\Exception $ex) {
-                $this->status = "false";
+                $this->status  = "false";
                 $this->message = trans('api_common.somewrong');
-                $this->data = [];
+                $this->data    = [];
             }
         }
         $this->response();
@@ -114,53 +161,88 @@ class AthkarApiController extends ApiController
     public function getAthkarSubCategory(Request $request)
     {
         $input = $request->all();
-        $validator = Validator::make($request->all(), [
-            //'athkar_category_id' => 'required',
-        ]);
-        if ($this->validate($validator)) {
+        if ($this->validate(Validator::make($input, []))) {
             try {
-                if ($request->reciter_id) {
-                    $reciter_id = $request->reciter_id;
+                $locale      = App::getLocale();
+                $fallback    = config('app.fallback_locale', 'en');
+                $reciter_id  = $request->reciter_id ?? 0;
+                $category_id = $request->athkar_category_id ?? 0;
+                $keyword     = $request->keyword ?? '';
+                $page        = (int) ($request->page ?? 1);
+                // Skip auth resolution for anonymous requests
+                $userId      = $request->bearerToken() ? (Auth::id() ?? 0) : 0;
+
+                $query = DB::table('athkar_subcategories')
+                    ->leftJoin('athkar_subcategory_translations as ast_locale', function ($j) use ($locale) {
+                        $j->on('ast_locale.athkar_subcategory_id', '=', 'athkar_subcategories.id')
+                            ->where('ast_locale.locale', '=', $locale);
+                    })
+                    ->leftJoin('athkar_subcategory_translations as ast_fallback', function ($j) use ($fallback) {
+                        $j->on('ast_fallback.athkar_subcategory_id', '=', 'athkar_subcategories.id')
+                            ->where('ast_fallback.locale', '=', $fallback);
+                    })
+                    ->select([
+                        'athkar_subcategories.id',
+                        'athkar_subcategories.type',
+                        'athkar_subcategories.audio',
+                        'athkar_subcategories.reciter_id',
+                        'athkar_subcategories.ar_description',
+                        'athkar_subcategories.athkar_category_id',
+                        DB::raw('COALESCE(ast_locale.title, ast_fallback.title) as title'),
+                        DB::raw('COALESCE(ast_locale.description, ast_fallback.description) as description'),
+                    ])
+                    ->where('athkar_subcategories.status', 1);
+
+                // is_favourite via LEFT JOIN — replaces N+1 getIsFavouriteAttribute() accessor in $appends
+                if ($userId > 0) {
+                    $favQ = DB::table('athkar_subcategory_favourites')
+                        ->selectRaw('athkar_subcategory_id, 1 as is_favourite')
+                        ->where('user_id', $userId)
+                        ->groupBy('athkar_subcategory_id');
+
+                    $query->leftJoinSub($favQ, 'asf', fn($j) => $j->on('asf.athkar_subcategory_id', '=', 'athkar_subcategories.id'))
+                        ->addSelect(DB::raw('COALESCE(asf.is_favourite, 0) as is_favourite'));
                 } else {
-                    $reciter_id = 0;
+                    $query->addSelect(DB::raw('0 as is_favourite'));
                 }
 
-                $athkars = AthkarSubcategory::select(['id', 'type', 'audio', 'reciter_id', 'ar_description', 'athkar_category_id'])->with('translations')->where('status', 1);
-                if ($request->athkar_category_id) {
-                    $athkars = $athkars->where('athkar_category_id', $request->athkar_category_id);
-                } elseif ($request->keyword) {
-                    $search = $request->keyword;
-                    $athkars->whereTranslationLike('title', '%' . $search . '%')
-                        ->orWhereTranslationLike('description', '%' . $search . '%');
+                if ($category_id) {
+                    $query->where('athkar_subcategories.athkar_category_id', $category_id);
+                } elseif ($keyword) {
+                    $query->where(function ($q) use ($keyword) {
+                        $q->whereRaw('LOWER(COALESCE(ast_locale.title, ast_fallback.title)) LIKE ?', ['%' . strtolower($keyword) . '%'])
+                            ->orWhereRaw('LOWER(COALESCE(ast_locale.description, ast_fallback.description)) LIKE ?', ['%' . strtolower($keyword) . '%']);
+                    });
                 }
 
-                $athkars = $athkars->when($reciter_id, function ($q) use ($reciter_id) {
-                    return $q->where('reciter_id', $reciter_id);
-                }, function ($q) {
-                    return $q->where('reciter_id', 0);
-                })
-                    ->orderBy('id', 'asc')->paginate(10);
+                if ($reciter_id) {
+                    $query->where('athkar_subcategories.reciter_id', $reciter_id);
+                } else {
+                    $query->where('athkar_subcategories.reciter_id', 0);
+                }
 
-                $transformer = new AthkarTransformer();
+                $athkars = $query->orderBy('athkar_subcategories.id', 'asc')
+                    ->paginate(10, ['*'], 'page', $page);
+
+                // Apply audio accessor manually (replaces Eloquent getAudioAttribute)
+                $athkars->getCollection()->transform(function ($row) {
+                    $row->audio = file_checker($row->audio, '');
+                    return $row;
+                });
 
                 if (isset($athkars[0])) {
-                    // Transform the collection
-                    $athkars->getCollection()->transform(function ($subcategory) use ($transformer) {
-                        return $transformer->transformSubcategory($subcategory);
-                    });
-
-                    $this->status = "true";
+                    $this->status  = "true";
                     $this->message = trans('api_common.subathkar.success');
-                    $this->data = $athkars;
+                    $this->data    = $athkars;
                 } else {
-                    $this->status = "true";
+                    $this->status  = "true";
                     $this->message = trans('api_common.subathkar.not_found');
-                    $this->data = [];
+                    $this->data    = [];
                 }
             } catch (\Exception $ex) {
-                $this->status = "false";
+                $this->status  = "false";
                 $this->message = trans('api_common.somewrong');
-                $this->data = [];
+                $this->data    = [];
             }
         }
         $this->response();
@@ -287,53 +369,121 @@ class AthkarApiController extends ApiController
      */
     public function athkar_subcategory_favourite_list(Request $request)
     {
-        $input = $request->all();
-        $user_id = Auth::user()->id;
+        $user_id  = Auth::user()->id;
+        $locale   = App::getLocale();
+        $fallback = config('app.fallback_locale', 'en');
         try {
-            $athkars = AthkarSubcategoryFavourite::select('athkar_categories.id')
-                ->with('category.translations')
-                ->leftjoin('athkar_categories', 'athkar_category_id', 'athkar_categories.id')
+            // Step 1: Get all category IDs the user has favourited (distinct)
+            $allCatIds = DB::table('athkar_subcategory_favourites')
                 ->where('user_id', $user_id)
-                ->groupBy('athkar_category_id')
-                ->paginate(10);
+                ->distinct()
+                ->pluck('athkar_category_id');
 
-            $transformer = new AthkarTransformer();
-
-            if (isset($athkars[0])) {
-                foreach ($athkars as $athkar) {
-                    // Transform category
-                    $athkar->title = $transformer->transformRelation($athkar, 'category', ['id', 'image'], ['title'])['title'] ?? null;
-                    $athkar->image = $athkar->category->image ?? null;
-
-                    // Get the actual AthkarSubcategory models to utilize the getAudioAttribute accessor
-                    $sub_athkar_ids = AthkarSubcategoryFavourite::where('user_id', $user_id)
-                        ->where('athkar_category_id', $athkar->id)
-                        ->pluck('athkar_subcategory_id');
-
-                    $sub_athkars = AthkarSubcategory::whereIn('id', $sub_athkar_ids)
-                        ->select(['id', 'ar_description', 'audio', 'duration'])
-                        ->with('translations')
-                        ->get();
-
-                    // Transform subcategories
-                    $athkar->sub_athkar = $sub_athkars->map(function ($sub) use ($transformer) {
-                        return $transformer->transformSubcategory($sub);
-                    });
-                }
-                $this->status = "true";
-                $this->message = trans('api_common.subathkar.favourite_list_success');
-                $this->data = $athkars;
-            } else {
-                $this->status = "true";
+            if ($allCatIds->isEmpty()) {
+                $this->status  = "true";
                 $this->message = trans('api_common.subathkar.favourite_list_fail');
-                $this->data = [];
+                $this->data    = [];
+                $this->response();
+                return;
             }
-        } catch (\Exception $ex) {
-            $this->status = "false";
-            $this->message = trans('api_common.somewrong');
-            $this->data = [];
-        }
 
+            // Paginate category IDs manually
+            $page    = (int) (request('page', 1));
+            $perPage = 10;
+            $paginator = new \Illuminate\Pagination\LengthAwarePaginator(
+                $allCatIds->forPage($page, $perPage)->values(),
+                $allCatIds->count(),
+                $perPage,
+                $page,
+                ['path' => request()->url()]
+            );
+            $pageIds = $paginator->getCollection();
+
+            if ($pageIds->isEmpty()) {
+                $this->status  = "true";
+                $this->message = trans('api_common.subathkar.favourite_list_fail');
+                $this->data    = [];
+                $this->response();
+                return;
+            }
+
+            // Step 2: Batch-load category info with translations (1 query)
+            $categories = DB::table('athkar_categories')
+                ->leftJoin('athkar_category_translations as act_locale', function ($j) use ($locale) {
+                    $j->on('act_locale.athkar_category_id', '=', 'athkar_categories.id')
+                        ->where('act_locale.locale', '=', $locale);
+                })
+                ->leftJoin('athkar_category_translations as act_fallback', function ($j) use ($fallback) {
+                    $j->on('act_fallback.athkar_category_id', '=', 'athkar_categories.id')
+                        ->where('act_fallback.locale', '=', $fallback);
+                })
+                ->whereIn('athkar_categories.id', $pageIds)
+                ->select([
+                    'athkar_categories.id',
+                    'athkar_categories.image',
+                    DB::raw('COALESCE(act_locale.title, act_fallback.title) as title'),
+                ])
+                ->get()
+                ->keyBy('id');
+
+            // Step 3: Batch-load all favourite subcategory IDs for these categories (1 query)
+            $favourites = DB::table('athkar_subcategory_favourites')
+                ->where('user_id', $user_id)
+                ->whereIn('athkar_category_id', $pageIds)
+                ->select(['athkar_category_id', 'athkar_subcategory_id'])
+                ->get()
+                ->groupBy('athkar_category_id');
+
+            $allSubIds = $favourites->flatten()->pluck('athkar_subcategory_id')->unique();
+
+            // Step 4: Batch-load all subcategory data with translations (1 query)
+            $subcategories = collect();
+            if ($allSubIds->isNotEmpty()) {
+                $subcategories = DB::table('athkar_subcategories')
+                    ->leftJoin('athkar_subcategory_translations as ast_locale', function ($j) use ($locale) {
+                        $j->on('ast_locale.athkar_subcategory_id', '=', 'athkar_subcategories.id')
+                            ->where('ast_locale.locale', '=', $locale);
+                    })
+                    ->leftJoin('athkar_subcategory_translations as ast_fallback', function ($j) use ($fallback) {
+                        $j->on('ast_fallback.athkar_subcategory_id', '=', 'athkar_subcategories.id')
+                            ->where('ast_fallback.locale', '=', $fallback);
+                    })
+                    ->whereIn('athkar_subcategories.id', $allSubIds)
+                    ->select([
+                        'athkar_subcategories.id',
+                        'athkar_subcategories.ar_description',
+                        'athkar_subcategories.audio',
+                        'athkar_subcategories.duration',
+                        DB::raw('COALESCE(ast_locale.title, ast_fallback.title) as title'),
+                        DB::raw('COALESCE(ast_locale.description, ast_fallback.description) as description'),
+                    ])
+                    ->get()
+                    ->each(fn($sub) => $sub->audio = file_checker($sub->audio, ''))
+                    ->keyBy('id');
+            }
+
+            // Step 5: Assemble response in PHP (0 extra queries)
+            $result = $pageIds->map(function ($catId) use ($categories, $favourites, $subcategories) {
+                $cat = $categories->get($catId);
+                if (!$cat) {
+                    return null;
+                }
+                $cat->image      = file_checker($cat->image, 'avatar');
+                $subIds          = $favourites->get($catId, collect())->pluck('athkar_subcategory_id');
+                $cat->sub_athkar = $subIds->map(fn($sid) => $subcategories->get($sid))->filter()->values();
+                return $cat;
+            })->filter()->values();
+
+            $paginator->setCollection($result);
+
+            $this->status  = "true";
+            $this->message = trans('api_common.subathkar.favourite_list_success');
+            $this->data    = $paginator;
+        } catch (\Exception $ex) {
+            $this->status  = "false";
+            $this->message = trans('api_common.somewrong');
+            $this->data    = [];
+        }
         $this->response();
     }
 }

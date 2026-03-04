@@ -15,9 +15,10 @@ return new class extends Migration
             foreach ($locales as $locale) {
                 $titleColumn = $locale . '_title';
                 if (isset($chapter->$titleColumn)) {
-                    DB::table('chapter_translations')->insert([
+                    DB::table('chapter_translations')->updateOrInsert([
                         'chapter_id' => $chapter->id,
                         'locale' => $locale,
+                    ], [
                         'title' => $chapter->$titleColumn,
                         'created_at' => now(),
                         'updated_at' => now(),
@@ -27,31 +28,25 @@ return new class extends Migration
         }
 
         // Migrate verses (in batches due to large data)
-        $verseCount = DB::table('verses')->count();
-        $batchSize = 1000;
-        $batches = ceil($verseCount / $batchSize);
-
-        for ($i = 0; $i < $batches; $i++) {
-            $verses = DB::table('verses')
-                ->offset($i * $batchSize)
-                ->limit($batchSize)
-                ->get();
-
-            foreach ($verses as $verse) {
-                foreach ($locales as $locale) {
-                    $titleColumn = $locale . '_title';
-                    if (isset($verse->$titleColumn)) {
-                        DB::table('verse_translations')->insert([
-                            'verse_id' => $verse->id,
-                            'locale' => $locale,
-                            'title' => $verse->$titleColumn,
-                            'created_at' => now(),
-                            'updated_at' => now(),
-                        ]);
+        DB::table('verses')
+            ->orderBy('id')
+            ->chunkById(1000, function ($verses) use ($locales) {
+                foreach ($verses as $verse) {
+                    foreach ($locales as $locale) {
+                        $titleColumn = $locale . '_title';
+                        if (isset($verse->$titleColumn)) {
+                            DB::table('verse_translations')->updateOrInsert([
+                                'verse_id' => $verse->id,
+                                'locale' => $locale,
+                            ], [
+                                'title' => $verse->$titleColumn,
+                                'created_at' => now(),
+                                'updated_at' => now(),
+                            ]);
+                        }
                     }
                 }
-            }
-        }
+            });
     }
 
     public function down()

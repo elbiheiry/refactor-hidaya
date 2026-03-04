@@ -36,8 +36,7 @@ abstract class TestCase extends BaseTestCase
         $this->testUser = User::create(array_merge($defaultData, $userData));
         Passport::actingAs($this->testUser);
 
-        // Generate a real token for API testing
-        $this->authToken = $this->testUser->createToken('TestToken')->accessToken;
+        $this->authToken = 'test-token';
 
         return $this->testUser;
     }

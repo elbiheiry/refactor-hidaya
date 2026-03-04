@@ -50,7 +50,7 @@ class PlanController extends ApiController
         $data = Plan::query()
             ->select(['id', 'gcc_amount', 'egypt_amount', 'other_amount', 'discount', 'validity'])
             ->with(['translations', 'purchase.renewPlan' => function ($q) {
-                return $q->select('id', 'validity')->with('translations');
+                return $q->select('id', 'validity');
             }])
             ->whereStatus(true)
             ->orderBy('validity')
@@ -170,7 +170,7 @@ class PlanController extends ApiController
     public function planHistory(): JsonResponse
     {
         $plans = PlanPurchase::with([
-            'planInfo' => fn($query) => $query->select(['id', 'gcc_amount', 'egypt_amount', 'other_amount', 'discount', 'validity'])->with('translations'),
+            'planInfo' => fn($query) => $query->select(['id', 'gcc_amount', 'egypt_amount', 'other_amount', 'discount', 'validity']),
         ])->where('user_id', Auth::id())->latest('id')->paginate(10);
 
         $transformer = new SubscriptionTransformer();

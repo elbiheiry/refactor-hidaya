@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\App;
 
 class VerseResource extends JsonResource
 {
@@ -14,17 +15,24 @@ class VerseResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        // Use the locale already resolved by the controller constructor
+        // (safe against missing/differently-cased lang header)
+        $locale      = App::getLocale();
+        $verseTitle  = $this->translations->firstWhere('locale', $locale)?->title
+            ?? $this->translations->firstWhere('locale', 'ar')?->title
+            ?? '';
+
         return [
             'id' => (int) $this->id,
-            'en_title' => (string) $this->en_title,
-            'ar_title' => (string) $this->ar_title,
-            'fr_title' => (string) $this->fr_title,
-            'ur_title' => (string) $this->ur_title,
-            'hi_title' => (string) $this->hi_title,
-            'id_title' => (string) $this->id_title,
-            'ms_title' => (string) $this->ms_title,
-            'tr_title' => (string) $this->tr_title,
-            'verse_title' => (string) $this->{getallheaders()['lang'] . '_title'},
+            'en_title' => (string) ($this->translations->firstWhere('locale', 'en')?->title ?? ''),
+            'ar_title' => (string) ($this->translations->firstWhere('locale', 'ar')?->title ?? ''),
+            'fr_title' => (string) ($this->translations->firstWhere('locale', 'fr')?->title ?? ''),
+            'ur_title' => (string) ($this->translations->firstWhere('locale', 'ur')?->title ?? ''),
+            'hi_title' => (string) ($this->translations->firstWhere('locale', 'hi')?->title ?? ''),
+            'id_title' => (string) ($this->translations->firstWhere('locale', 'id')?->title ?? ''),
+            'ms_title' => (string) ($this->translations->firstWhere('locale', 'ms')?->title ?? ''),
+            'tr_title' => (string) ($this->translations->firstWhere('locale', 'tr')?->title ?? ''),
+            'verse_title' => (string) $verseTitle,
             'verse_number' => (int) $this->verse_number,
             'chapter_id' => (int) $this->chapter_id,
             'status' => (int) $this->status,

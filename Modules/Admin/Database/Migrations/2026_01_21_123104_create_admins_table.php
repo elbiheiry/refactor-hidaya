@@ -13,20 +13,22 @@ class CreateAdminsTable extends Migration
      */
     public function up()
     {
-        Schema::create('admins', function (Blueprint $table) {
-            $table->id();
-            $table->string('name');
-            $table->string('email')->unique();
-            $table->string('username')->unique()->nullable();
-            $table->string('password');
-            $table->string('phone_number')->nullable();
-            $table->boolean('is_active')->default(true);
-            $table->boolean('is_super_admin')->default(false);
-            $table->timestamp('email_verified_at')->nullable();
-            $table->rememberToken();
-            $table->timestamps();
-            $table->softDeletes();
-        });
+        if (! Schema::hasTable('admins')) {
+            Schema::create('admins', function (Blueprint $table) {
+                $table->id();
+                $table->string('name');
+                $table->string('email')->unique();
+                $table->string('username')->unique()->nullable();
+                $table->string('password');
+                $table->string('phone_number')->nullable();
+                $table->boolean('is_active')->default(true);
+                $table->boolean('is_super_admin')->default(false);
+                $table->timestamp('email_verified_at')->nullable();
+                $table->rememberToken();
+                $table->timestamps();
+                $table->softDeletes();
+            });
+        }
     }
 
     /**

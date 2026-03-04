@@ -33,7 +33,11 @@ class VideoApiController extends ControllersApiController
                 }
 
                 $data = Video::select('videos.id', 'image', 'file', 'type', 'music_album_id', 'reciter_id', DB::raw('IFNULL(video_durations.duration,0) as duration'))
-                    ->leftJoin('video_durations', 'videos.id', DB::raw('video_durations.video_id AND video_durations.user_id= "' . $user->id . '"'))
+                    ->leftJoin('video_durations', function ($join) use ($user) {
+                        // Parameterized ON condition — prevents SQL injection from user->id
+                        $join->on('videos.id', '=', 'video_durations.video_id')
+                            ->where('video_durations.user_id', '=', $user->id);
+                    })
                     ->where(['videos.status' => 1])
                     ->when($music_album_id, function ($q) use ($music_album_id) {
                         return $q->where('music_album_id', $music_album_id);
@@ -42,9 +46,9 @@ class VideoApiController extends ControllersApiController
                         return $q->where('reciter_id', $reciter_id);
                     })
                     ->with(['translations', 'music_album' => function ($query) {
-                        $query->select('id')->with('translations');
+                        $query->select('id');
                     }, 'reciter' => function ($query) {
-                        $query->select('id', 'image', 'is_favourite')->with('translations');
+                        $query->select('id', 'image', 'is_favourite');
                     }])
                     ->orderBy('videos.id', 'desc')
                     ->paginate(10);

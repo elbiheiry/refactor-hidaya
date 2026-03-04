@@ -29,19 +29,11 @@ class SetTenant
                 $tenant = Tenant::find($tenantId);
                 if ($tenant) {
                     app()->instance('tenant', $tenant);
-                    return $next($request);
                 }
             }
 
-            // If no tenant specified, use the first available tenant
-            try {
-                $defaultTenant = Tenant::first();
-                if ($defaultTenant) {
-                    app()->instance('tenant', $defaultTenant);
-                }
-            } catch (\Exception $e) {
-                // If tenant lookup fails, continue without tenant
-            }
+            // For API requests without explicit tenant, do not force a default tenant.
+            // This avoids authenticating users against the wrong tenant scope.
             return $next($request);
         }
 
@@ -57,7 +49,6 @@ class SetTenant
 
         $request->attributes->set('tenant', $tenant);
         app()->instance('tenant', $tenant);
-
         return $next($request);
     }
 }

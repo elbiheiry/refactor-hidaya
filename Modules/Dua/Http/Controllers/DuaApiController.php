@@ -4,8 +4,8 @@ namespace Modules\Dua\Http\Controllers;
 
 use App\Http\Controllers\ApiController;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\{Auth, App, Validator};
-use Modules\Dua\Entities\{DuaCategory, DuaSubcategory, DuaSubcategoryFavourite};
+use Illuminate\Support\Facades\{Auth, App, Cache, DB, Validator};
+use Modules\Dua\Entities\{DuaSubcategory, DuaSubcategoryFavourite};
 
 
 class DuaApiController extends ApiController
@@ -54,13 +54,72 @@ class DuaApiController extends ApiController
         if ($this->validate($validator)) {
             try {
                 $for_kids = isset($input['for_kids']) ? $input['for_kids'] : 0;
-                $duas = DuaCategory::select(['id', 'image'])
-                    ->with('translations')
-                    ->where(['status' => 1])
-                    ->where('for_kids', $for_kids)
-                    ->withCount('favorite', 'subcategory')
-                    ->orderBy('id', 'asc')
-                    ->paginate(20);
+                $page = (int) ($input['page'] ?? 1);
+                $locale = App::getLocale();
+                $fallbackLocale = config('app.fallback_locale', 'en');
+                $userId = $request->bearerToken() ? (Auth::id() ?? 0) : 0;
+                $includeSubcategoryCount = filter_var($input['include_subcategory_count'] ?? true, FILTER_VALIDATE_BOOLEAN);
+                $cacheKey = "dua_categories:{$locale}:{$for_kids}:{$page}:{$userId}:subcount:" . (int) $includeSubcategoryCount;
+
+                $duas = Cache::remember($cacheKey, now()->addMinutes(5), function () use ($for_kids, $locale, $fallbackLocale, $page, $includeSubcategoryCount, $userId) {
+                    $query = DB::table('dua_categories')
+                        ->leftJoin('dua_category_translations as dct_locale', function ($join) use ($locale) {
+                            $join->on('dct_locale.dua_category_id', '=', 'dua_categories.id')
+                                ->where('dct_locale.locale', '=', $locale);
+                        })
+                        ->leftJoin('dua_category_translations as dct_fallback', function ($join) use ($fallbackLocale) {
+                            $join->on('dct_fallback.dua_category_id', '=', 'dua_categories.id')
+                                ->where('dct_fallback.locale', '=', $fallbackLocale);
+                        })
+                        ->select([
+                            'dua_categories.id',
+                            DB::raw('COALESCE(dct_locale.title, dct_fallback.title) as title')
+                        ])
+                        ->where(['dua_categories.status' => 1])
+                        ->where('dua_categories.for_kids', $for_kids);
+
+                    $cdnUrl = rtrim((string) config('filesystems.disks.s3.url', ''), '/');
+                    if ($cdnUrl !== '') {
+                        $query->selectRaw("CASE WHEN dua_categories.image IS NULL OR dua_categories.image = '' THEN '' ELSE CONCAT(?, '/', dua_categories.image) END as image", [$cdnUrl]);
+                    } else {
+                        $query->addSelect('dua_categories.image');
+                    }
+
+                    // Add subcategory count using pre-aggregated join subquery
+                    if ($includeSubcategoryCount) {
+                        $subcategoryCountQuery = DB::table('dua_subcategories')
+                            ->selectRaw('dua_category_id, COUNT(*) as subcategory_count')
+                            ->where('status', 1)
+                            ->groupBy('dua_category_id');
+
+                        $query->leftJoinSub($subcategoryCountQuery, 'dsc', function ($join) {
+                            $join->on('dsc.dua_category_id', '=', 'dua_categories.id');
+                        });
+
+                        $query->selectRaw('COALESCE(dsc.subcategory_count, 0) as subcategory_count');
+                    } else {
+                        $query->selectRaw('0 as subcategory_count');
+                    }
+
+                    // Add favorite count using pre-aggregated join subquery
+                    if ($userId > 0) {
+                        $favoriteCountQuery = DB::table('dua_subcategory_favourites')
+                            ->selectRaw('dua_category_id, COUNT(*) as favorite_count')
+                            ->where('user_id', $userId)
+                            ->groupBy('dua_category_id');
+
+                        $query->leftJoinSub($favoriteCountQuery, 'dfc', function ($join) {
+                            $join->on('dfc.dua_category_id', '=', 'dua_categories.id');
+                        });
+
+                        $query->selectRaw('COALESCE(dfc.favorite_count, 0) as favorite_count');
+                    } else {
+                        $query->selectRaw('0 as favorite_count');
+                    }
+
+                    $result = $query->orderBy('dua_categories.id', 'asc')->simplePaginate(20, ['*'], 'page', $page);
+                    return $result;
+                });
 
                 if (isset($duas[0])) {
                     $this->status = "true";
@@ -73,7 +132,7 @@ class DuaApiController extends ApiController
                 }
             } catch (\Exception $ex) {
                 $this->status = "false";
-                $this->message = trans('api_common.somewrong');
+                $this->message = $ex->getMessage();
                 $this->data = [];
             }
         }
@@ -112,35 +171,76 @@ class DuaApiController extends ApiController
     public function getDuaSubCategory(Request $request)
     {
         $input = $request->all();
-        $validator = Validator::make($request->all(), [
-            //'dua_category_id' => 'required',
-        ]);
+        $validator = Validator::make($request->all(), []);
         if ($this->validate($validator)) {
             try {
-                if ($request->reciter_id) {
-                    $reciter_id = $request->reciter_id;
+                $locale       = App::getLocale();
+                $fallback     = config('app.fallback_locale', 'en');
+                $reciter_id   = $request->reciter_id ?? 0;
+                $keyword      = $request->keyword ?? '';
+                $category_id  = $request->dua_category_id ?? 0;
+                $page         = (int) ($request->page ?? 1);
+                // Skip Auth::user() lookup for anonymous requests
+                $userId       = $request->bearerToken() ? (Auth::id() ?? 0) : 0;
+
+                // Use DB::table() instead of Eloquent to bypass the N+1 $appends ['is_favourite'] accessor
+                $duas = DB::table('dua_subcategories')
+                    ->leftJoin('dua_subcategory_translations as dst_locale', function ($join) use ($locale) {
+                        $join->on('dst_locale.dua_subcategory_id', '=', 'dua_subcategories.id')
+                            ->where('dst_locale.locale', '=', $locale);
+                    })
+                    ->leftJoin('dua_subcategory_translations as dst_fallback', function ($join) use ($fallback) {
+                        $join->on('dst_fallback.dua_subcategory_id', '=', 'dua_subcategories.id')
+                            ->where('dst_fallback.locale', '=', $fallback);
+                    })
+                    ->select([
+                        'dua_subcategories.id',
+                        'dua_subcategories.type',
+                        'dua_subcategories.audio',
+                        'dua_subcategories.reciter_id',
+                        'dua_subcategories.dua_category_id',
+                        DB::raw('COALESCE(dst_locale.title, dst_fallback.title) as title'),
+                        DB::raw('COALESCE(dst_locale.description, dst_fallback.description) as description'),
+                    ])
+                    ->where('dua_subcategories.status', 1);
+
+                // is_favourite via LEFT JOIN — replaces N+1 getIsFavouriteAttribute() accessor in $appends
+                if ($userId > 0) {
+                    $favQ = DB::table('dua_subcategory_favourites')
+                        ->selectRaw('dua_subcategory_id, 1 as is_favourite')
+                        ->where('user_id', $userId)
+                        ->groupBy('dua_subcategory_id');
+
+                    $duas->leftJoinSub($favQ, 'dsf', fn($j) => $j->on('dsf.dua_subcategory_id', '=', 'dua_subcategories.id'))
+                        ->addSelect(DB::raw('COALESCE(dsf.is_favourite, 0) as is_favourite'));
                 } else {
-                    $reciter_id = 0;
+                    $duas->addSelect(DB::raw('0 as is_favourite'));
                 }
 
-                $duas = DuaSubcategory::select(['id', 'type', 'audio', 'reciter_id', 'dua_category_id'])
-                    ->with('translations')
-                    ->where('status', 1);
-
-                if ($request->dua_category_id) {
-                    $duas = $duas->where('dua_category_id', $request->dua_category_id);
-                } elseif ($request->keyword) {
-                    $search = $request->keyword;
-                    $duas->whereTranslationLike('title', '%' . $search . '%')
-                        ->orWhereTranslationLike('description', '%' . $search . '%');
+                if ($category_id) {
+                    $duas->where('dua_subcategories.dua_category_id', $category_id);
+                } elseif ($keyword) {
+                    $duas->where(function ($q) use ($keyword) {
+                        $q->whereRaw("LOWER(COALESCE(`dst_locale`.`title`, `dst_fallback`.`title`)) LIKE ?", ['%' . strtolower($keyword) . '%'])
+                            ->orWhereRaw("LOWER(COALESCE(`dst_locale`.`description`, `dst_fallback`.`description`)) LIKE ?", ['%' . strtolower($keyword) . '%']);
+                    });
                 }
 
-                $duas = $duas->when($reciter_id, function ($q) use ($reciter_id) {
-                    return $q->where('reciter_id', $reciter_id);
+                $duas->when($reciter_id, function ($q) use ($reciter_id) {
+                    return $q->where('dua_subcategories.reciter_id', $reciter_id);
                 }, function ($q) {
-                    return $q->where('reciter_id', 0);
-                })
-                    ->orderBy('id', 'asc')->paginate(10);
+                    return $q->where('dua_subcategories.reciter_id', 0);
+                });
+
+                $duas = $duas->orderBy('dua_subcategories.id', 'asc')
+                    ->paginate(10, ['*'], 'page', $page);
+
+                // Apply audio accessor manually (replaces Eloquent getAudioAttribute on stdClass rows)
+                $duas->getCollection()->transform(function ($row) {
+                    $row->audio = file_checker($row->audio, '');
+                    return $row;
+                });
+
                 if (isset($duas[0])) {
                     $this->status = "true";
                     $this->message = trans('api_common.subdua.success');
@@ -277,42 +377,119 @@ class DuaApiController extends ApiController
      */
     public function dua_subcategory_favourite_list(Request $request)
     {
-        $input = $request->all();
-        $user_id = Auth::user()->id;
+        $user_id  = Auth::user()->id;
+        $locale   = App::getLocale();
+        $fallback = config('app.fallback_locale', 'en');
         try {
-            $duas = DuaSubcategoryFavourite::select(['dua_categories.id'])
-                ->with('category.translations')
-                ->leftjoin('dua_categories', 'dua_category_id', 'dua_categories.id')
+            // Step 1: Get all distinct category IDs this user favourited
+            $allCatIds = DB::table('dua_subcategory_favourites')
                 ->where('user_id', $user_id)
-                ->groupBy('dua_category_id')
-                ->paginate(10);
+                ->distinct()
+                ->pluck('dua_category_id');
 
-            if (isset($duas[0])) {
-                foreach ($duas as $dua) {
-                    // Get the actual DuaSubcategory models to utilize the getAudioAttribute accessor
-                    $sub_dua_ids = DuaSubcategoryFavourite::where('user_id', $user_id)
-                        ->where('dua_category_id', $dua->id)
-                        ->pluck('dua_subcategory_id');
-
-                    $sub_duas = DuaSubcategory::whereIn('id', $sub_dua_ids)
-                        ->select(['id', 'audio', 'duration'])
-                        ->with('translations')
-                        ->get();
-
-                    $dua->sub_dua = $sub_duas;
-                }
-                $this->status = "true";
-                $this->message = trans('api_common.subdua.favourite_list_success');
-                $this->data = $duas;
-            } else {
-                $this->status = "true";
+            if ($allCatIds->isEmpty()) {
+                $this->status  = "true";
                 $this->message = trans('api_common.subdua.favourite_list_fail');
-                $this->data = [];
+                $this->data    = [];
+                $this->response();
+                return;
             }
+
+            // Manual pagination over category IDs
+            $page    = (int) (request('page', 1));
+            $perPage = 10;
+            $paginator = new \Illuminate\Pagination\LengthAwarePaginator(
+                $allCatIds->forPage($page, $perPage)->values(),
+                $allCatIds->count(),
+                $perPage,
+                $page,
+                ['path' => request()->url()]
+            );
+            $pageIds = $paginator->getCollection();
+
+            if ($pageIds->isEmpty()) {
+                $this->status  = "true";
+                $this->message = trans('api_common.subdua.favourite_list_fail');
+                $this->data    = [];
+                $this->response();
+                return;
+            }
+
+            // Step 2: Batch-load category data with translations (1 query)
+            $categories = DB::table('dua_categories')
+                ->leftJoin('dua_category_translations as dct_locale', function ($j) use ($locale) {
+                    $j->on('dct_locale.dua_category_id', '=', 'dua_categories.id')
+                        ->where('dct_locale.locale', '=', $locale);
+                })
+                ->leftJoin('dua_category_translations as dct_fallback', function ($j) use ($fallback) {
+                    $j->on('dct_fallback.dua_category_id', '=', 'dua_categories.id')
+                        ->where('dct_fallback.locale', '=', $fallback);
+                })
+                ->whereIn('dua_categories.id', $pageIds)
+                ->select([
+                    'dua_categories.id',
+                    'dua_categories.image',
+                    DB::raw('COALESCE(dct_locale.title, dct_fallback.title) as title'),
+                ])
+                ->get()
+                ->keyBy('id');
+
+            // Step 3: Batch-load all favourite subcategory IDs for these categories (1 query)
+            $favourites = DB::table('dua_subcategory_favourites')
+                ->where('user_id', $user_id)
+                ->whereIn('dua_category_id', $pageIds)
+                ->select(['dua_category_id', 'dua_subcategory_id'])
+                ->get()
+                ->groupBy('dua_category_id');
+
+            $allSubIds = $favourites->flatten()->pluck('dua_subcategory_id')->unique();
+
+            // Step 4: Batch-load all subcategory data with translations (1 query)
+            $subcategories = collect();
+            if ($allSubIds->isNotEmpty()) {
+                $subcategories = DB::table('dua_subcategories')
+                    ->leftJoin('dua_subcategory_translations as dst_locale', function ($j) use ($locale) {
+                        $j->on('dst_locale.dua_subcategory_id', '=', 'dua_subcategories.id')
+                            ->where('dst_locale.locale', '=', $locale);
+                    })
+                    ->leftJoin('dua_subcategory_translations as dst_fallback', function ($j) use ($fallback) {
+                        $j->on('dst_fallback.dua_subcategory_id', '=', 'dua_subcategories.id')
+                            ->where('dst_fallback.locale', '=', $fallback);
+                    })
+                    ->whereIn('dua_subcategories.id', $allSubIds)
+                    ->select([
+                        'dua_subcategories.id',
+                        'dua_subcategories.audio',
+                        'dua_subcategories.duration',
+                        DB::raw('COALESCE(dst_locale.title, dst_fallback.title) as title'),
+                        DB::raw('COALESCE(dst_locale.description, dst_fallback.description) as description'),
+                    ])
+                    ->get()
+                    ->each(fn($sub) => $sub->audio = file_checker($sub->audio, ''))
+                    ->keyBy('id');
+            }
+
+            // Step 5: Assemble response in PHP (0 extra queries)
+            $result = $pageIds->map(function ($catId) use ($categories, $favourites, $subcategories) {
+                $cat = $categories->get($catId);
+                if (!$cat) {
+                    return null;
+                }
+                $cat->image   = file_checker($cat->image, 'avatar');
+                $subIds       = $favourites->get($catId, collect())->pluck('dua_subcategory_id');
+                $cat->sub_dua = $subIds->map(fn($sid) => $subcategories->get($sid))->filter()->values();
+                return $cat;
+            })->filter()->values();
+
+            $paginator->setCollection($result);
+
+            $this->status  = "true";
+            $this->message = trans('api_common.subdua.favourite_list_success');
+            $this->data    = $paginator;
         } catch (\Exception $ex) {
-            $this->status = "false";
+            $this->status  = "false";
             $this->message = trans('api_common.somewrong');
-            $this->data = [];
+            $this->data    = [];
         }
         $this->response();
     }

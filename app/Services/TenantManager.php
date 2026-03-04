@@ -11,7 +11,7 @@ class TenantManager
      */
     public static function getCurrent(): ?Tenant
     {
-        return app('tenant') ?? null;
+        return app()->bound('tenant') ? app('tenant') : null;
     }
 
     /**

@@ -70,3 +70,4 @@ class AthkarSubcategory extends Model implements HasAudio, TranslatableContract
         return $this->audio;
     }
 }
+

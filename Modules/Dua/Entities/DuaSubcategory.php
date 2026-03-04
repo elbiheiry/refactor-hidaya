@@ -74,3 +74,4 @@ class DuaSubcategory extends Model implements HasAudio, TranslatableContract
         return $this->audio;
     }
 }
+

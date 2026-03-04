@@ -8,8 +8,6 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Laravel\Passport\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
-use DB;
-use Auth;
 use Illuminate\Auth\Passwords\CanResetPassword;
 
 class User extends Authenticatable

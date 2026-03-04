@@ -6,7 +6,7 @@ use App\Http\Controllers\ApiController;
 use App\Transformers\MusicTransformer;
 use Illuminate\Http\Request;
 use Modules\Music\Entities\{MusicAlbum, Song, SongFavourite};
-use Illuminate\Support\Facades\{App, Auth, DB, Validator};
+use Illuminate\Support\Facades\{App, Auth, Cache, DB, Validator};
 use Modules\AlbumBanner\Entities\AlbumBanner as EntitiesAlbumBanner;
 
 class MusicAlbumController extends ApiController
@@ -50,26 +50,61 @@ class MusicAlbumController extends ApiController
     public function getMusicAlbum(Request $request)
     {
         $input = $request->all();
-        $validator = Validator::make($request->all(), []);
-        if ($this->validate($validator)) {
+        if ($this->validate(Validator::make($input, []))) {
             try {
-                $locale = App::getLocale();
-                $select_fields = "id," . $locale . "_title as title,image";
-                $for_kids = isset($input['for_kids']) ? $input['for_kids'] : 0;
-                $anasheeds = MusicAlbum::selectRaw($select_fields)->where('status', 1)->where('for_kids', $for_kids)->has('songs')->withCount('favorite', 'songs')->orderBy('id', 'asc')->paginate(20);
+                $locale   = App::getLocale();
+                $for_kids = $input['for_kids'] ?? 0;
+                $page     = (int) ($input['page'] ?? 1);
+                $userId   = Auth::id() ?? 0;
+                $cacheKey = "music_albums:{$locale}:{$for_kids}:{$page}:{$userId}";
+
+                $anasheeds = Cache::remember($cacheKey, now()->addMinutes(5), function () use ($locale, $for_kids, $page, $userId) {
+                    // Pre-aggregated songs count (INNER JOIN to filter albums with >0 songs, replaces ->has('songs'))
+                    $songsQ = DB::table('songs')
+                        ->selectRaw('music_album_id, COUNT(*) as songs_count')
+                        ->where('status', 1)
+                        ->groupBy('music_album_id');
+
+                    // Pre-aggregated favourite count (replaces withCount('favorite') correlated subquery)
+                    $favQ = DB::table('song_favourites')
+                        ->selectRaw('music_album_id, COUNT(*) as favorite_count')
+                        ->where('user_id', $userId)
+                        ->groupBy('music_album_id');
+
+                    $results = DB::table('music_album')
+                        // INNER JOIN filters out albums with no songs (replaces ->has('songs'))
+                        ->joinSub($songsQ, 'sc', fn($j) => $j->on('sc.music_album_id', '=', 'music_album.id'))
+                        ->leftJoinSub($favQ, 'fc', fn($j) => $j->on('fc.music_album_id', '=', 'music_album.id'))
+                        ->selectRaw("music_album.id, music_album.{$locale}_title as title, music_album.image,
+                            COALESCE(sc.songs_count, 0) as songs_count,
+                            COALESCE(fc.favorite_count, 0) as favorite_count")
+                        ->where('music_album.status', 1)
+                        ->where('music_album.for_kids', $for_kids)
+                        ->orderBy('music_album.id', 'asc')
+                        ->simplePaginate(20, ['*'], 'page', $page);
+
+                    // Apply image accessor
+                    $results->getCollection()->transform(function ($row) {
+                        $row->image = file_checker($row->image, 'avatar');
+                        return $row;
+                    });
+
+                    return $results;
+                });
+
                 if (isset($anasheeds[0])) {
-                    $this->status = "true";
+                    $this->status  = "true";
                     $this->message = trans('api_common.music_album.success');
-                    $this->data = $anasheeds;
+                    $this->data    = $anasheeds;
                 } else {
-                    $this->status = "true";
+                    $this->status  = "true";
                     $this->message = trans('api_common.music_album.not_found');
-                    $this->data = [];
+                    $this->data    = [];
                 }
             } catch (\Exception $ex) {
-                $this->status = "false";
+                $this->status  = "false";
                 $this->message = trans('api_common.somewrong');
-                $this->data = $ex->getMessage() . $ex->getLine();
+                $this->data    = $ex->getMessage() . $ex->getLine();
             }
         }
         $this->response();
@@ -126,7 +161,10 @@ class MusicAlbumController extends ApiController
                     $reciter_id = 0;
                 }
                 $data = Song::select('songs.id', 'image', 'file', 'type', 'music_album_id', 'reciter_id', DB::raw('IFNULL(song_durations.duration,0) as duration'))
-                    ->leftJoin('song_durations', 'songs.id', DB::raw('song_durations.song_id AND song_durations.user_id= "' . $user->id . '"'))
+                    ->leftJoin('song_durations', function ($join) use ($user) {
+                        $join->on('songs.id', '=', 'song_durations.song_id')
+                            ->where('song_durations.user_id', '=', $user->id);
+                    })
                     ->where(['status' => 1])
                     ->when($music_album_id, function ($q) use ($music_album_id) {
                         return $q->where('music_album_id', $music_album_id);
@@ -135,9 +173,9 @@ class MusicAlbumController extends ApiController
                         return $q->where('reciter_id', $reciter_id);
                     })
                     ->with(['translations', 'music_album' => function ($query) {
-                        $query->select(['id'])->with('translations');
+                        $query->select(['id']);
                     }, 'singer' => function ($query) {
-                        $query->select(['id', 'image', 'is_favourite'])->with('translations');
+                        $query->select(['id', 'image', 'is_favourite']);
                     }])
                     ->orderBy('songs.id', 'desc')->groupBy('songs.id')
                     ->get();
@@ -290,64 +328,81 @@ class MusicAlbumController extends ApiController
      */
     public function song_favourite_list(Request $request)
     {
-        $input = $request->all();
         $user_id = Auth::user()->id;
         try {
             $transformer = new MusicTransformer();
+            $locale      = App::getLocale();
+            $perPage     = 10;
+            $page        = (int) ($request->input('page', 1));
 
-            $albums = SongFavourite::distinct('music_album_id')
-                ->where('user_id', $user_id)
-                ->with('album.translations')
-                ->paginate(10);
-            if (isset($albums[0])) {
-                foreach ($albums as $album) {
-                    $songs = SongFavourite::where('user_id', $user_id)
-                        ->where('music_album_id', $album->music_album_id)
-                        ->with([
-                            'song' => fn($q) => $q->select(['id', 'image', 'file', 'type', 'duration', 'music_album_id', 'reciter_id'])->with('translations'),
-                            'song.music_album' => fn($q) => $q->select(['id'])->with('translations'),
-                            'song.singer' => fn($q) => $q->select(['id', 'image', 'is_favourite'])->with('translations')
-                        ])
-                        ->get();
+            // 1. Get all distinct album IDs for this user (one query)
+            $allAlbumIds = SongFavourite::where('user_id', $user_id)
+                ->distinct()
+                ->pluck('music_album_id');
 
-                    // Transform songs
-                    $album->songs = $songs->map(fn($favourite) => $transformer->transformSong($favourite->song));
-                }
-                $this->status = "true";
-                $this->message = trans('api_common.songs.favourite_list_success');
-                $this->data = $albums;
-            } else {
-                $this->status = "true";
+            $total = $allAlbumIds->count();
+
+            if ($total === 0) {
+                $this->status  = "true";
                 $this->message = trans('api_common.songs.favourite_list_fail');
-                $this->data = [];
+                $this->data    = [];
+                $this->response();
+                return;
             }
-            /*$locale = App::getLocale();
-                $select_field = "id,".$locale."_title as title,image,file,type,duration,music_album_id,reciter_id";
-                $select_fields = "id,".$locale."_title as title";
-                $select_fields_reciter = "id,".$locale."_title as title,".$locale."_description as description,image,is_favourite";
-                $songs = SongFavourite::where(['user_id'=>$user->id])
-                        ->with(array('song'=>function($query1) use ($select_field) {
-                            $query1->selectRaw($select_field);
-                        },'song.music_album'=>function($query) use ($select_fields) {
-                            $query->selectRaw($select_fields);
-                        },'song.singer'=>function($query) use ($select_fields_reciter) {
-                    $query->selectRaw($select_fields_reciter);
-                        }))
-                    ->orderBy('id','desc')
-                    ->get();
-                if ($songs) {
-                    $this->status = "true";
-                    $this->message = trans('api_common.songs.favourite_list_success');
-                    $this->data = $songs;
-                } else {
-                    $this->status = "true";
-                    $this->message = trans('api_common.songs.favourite_list_fail');
-                    $this->data = [];
-                }*/
+
+            // 2. Slice album IDs for current page in PHP
+            $pageAlbumIds = $allAlbumIds->slice(($page - 1) * $perPage, $perPage)->values();
+
+            // 3. Batch-load album data with translations (1 query)
+            $albumsMap = MusicAlbum::with('translations')
+                ->whereIn('id', $pageAlbumIds)
+                ->get()
+                ->keyBy('id');
+
+            // 4. Batch-load ALL favourite songs for these albums with all relations (1 query)
+            $allFavourites = SongFavourite::where('user_id', $user_id)
+                ->whereIn('music_album_id', $pageAlbumIds)
+                ->with([
+                    'song'             => fn($q) => $q->select(['id', 'image', 'file', 'type', 'duration', 'music_album_id', 'reciter_id']),
+                    'song.translations',
+                    'song.music_album' => fn($q) => $q->select(['id']),
+                    'song.singer'      => fn($q) => $q->select(['id', 'image', 'is_favourite']),
+                    'song.singer.translations',
+                ])
+                ->get()
+                ->groupBy('music_album_id');
+
+            // 5. Assemble output in PHP — zero extra queries
+            $result = $pageAlbumIds->map(function ($albumId) use ($albumsMap, $allFavourites, $transformer, $locale) {
+                $album = $albumsMap->get($albumId);
+                if (!$album) return null;
+
+                $translation = $album->translations->firstWhere('locale', $locale);
+                $songRows    = $allFavourites->get($albumId, collect());
+
+                return [
+                    'id'    => $album->id,
+                    'title' => $translation->title ?? null,
+                    'image' => file_checker($album->image, 'avatar'),
+                    'songs' => $songRows->map(fn($fav) => $transformer->transformSong($fav->song))->values()->all(),
+                ];
+            })->filter()->values();
+
+            $paginated = new \Illuminate\Pagination\LengthAwarePaginator(
+                $result,
+                $total,
+                $perPage,
+                $page,
+                ['path' => $request->url(), 'query' => $request->query()]
+            );
+
+            $this->status  = "true";
+            $this->message = trans('api_common.songs.favourite_list_success');
+            $this->data    = $paginated;
         } catch (\Exception $ex) {
-            $this->status = "false";
+            $this->status  = "false";
             $this->message = trans('api_common.somewrong');
-            $this->data = [];
+            $this->data    = $ex->getMessage() . $ex->getLine();
         }
         $this->response();
     }
@@ -360,26 +415,30 @@ class MusicAlbumController extends ApiController
      */
     public function album_banners(Request $request)
     {
-        $input = $request->all();
         try {
-            $locale = App::getLocale();
-            $select_fields = "id," . $locale . "_title as title";
-            $data = EntitiesAlbumBanner::with(array('music_album' => function ($query) use ($select_fields) {
-                $query->selectRaw($select_fields);
-            }))->where('status', 1)->get();
+            $locale   = App::getLocale();
+            $cacheKey = "album_banners:{$locale}";
+
+            $data = Cache::remember($cacheKey, now()->addMinutes(10), function () use ($locale) {
+                $select_fields = "id,{$locale}_title as title";
+                return EntitiesAlbumBanner::with(['music_album' => function ($query) use ($select_fields) {
+                    $query->selectRaw($select_fields);
+                }])->where('status', 1)->get();
+            });
+
             if (isset($data[0])) {
-                $this->status = "true";
+                $this->status  = "true";
                 $this->message = trans('api_common.album_banner.success');
-                $this->data = $data;
+                $this->data    = $data;
             } else {
-                $this->status = "false";
+                $this->status  = "false";
                 $this->message = trans('api_common.album_banner.not_found');
-                $this->data = [];
+                $this->data    = [];
             }
         } catch (\Exception $ex) {
-            $this->status = "false";
+            $this->status  = "false";
             $this->message = trans('api_common.somewrong');
-            $this->data = [];
+            $this->data    = [];
         }
         $this->response();
     }

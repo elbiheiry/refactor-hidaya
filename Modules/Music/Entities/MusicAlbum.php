@@ -12,6 +12,8 @@ class MusicAlbum extends Model implements TranslatableContract
 {
     use Translatable, BelongsToTenant;
 
+    protected $hidden = ['translations'];
+
     public $table = "music_album";
     public $translatedAttributes = ['title'];
     protected $guarded = [];
@@ -62,3 +64,4 @@ class MusicAlbum extends Model implements TranslatableContract
         return $this->hasMany(Song::class);
     }
 }
+

@@ -1,4 +1,4 @@
-<div class="sidebar sidebar-style-2">
+﻿<div class="sidebar sidebar-style-2">
     <div class="sidebar-wrapper scrollbar scrollbar-inner">
         <div class="sidebar-content">
             <div class="user">
@@ -58,39 +58,7 @@
                     </li>
                 @endcan
 
-                    {{-- <li class="nav-item {{ Request::is('admin/country') || Request::is('admin/country/*') || Request::is('admin/region') || Request::is('admin/region/*') || Request::is('admin/city') || Request::is('admin/city/*') || Request::is('admin/setting') || Request::is('admin/setting/*') ? 'active' : '' }}">
-                    <a data-toggle="collapse" href="#base4">
-                        <i class="fas fa-cog"></i>
-                        <p>{{\Illuminate\Support\Str::plural(__('admin_lang.setting')) }}</p>
-                        <span class="caret"></span>
-                    </a>
-                    <div class="collapse {{ Request::is('admin/country') || Request::is('admin/country/*') || Request::is('admin/region') || Request::is('admin/region/*') || Request::is('admin/city') || Request::is('admin/city/*') || Request::is('admin/setting') || Request::is('admin/setting/*') ? 'show' : '' }}" id="base4">
-                        <ul class="nav nav-collapse ">
-                            
-                            <li>
-                                <a href="{{ routeUser('country.index') }}">
-                                    <span class="sub-item">{{__('admin_lang.country') }}</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a href="{{ routeUser('setting.index') }}">
-                                    <span class="sub-item">{{__('admin_lang.setting') }}</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a href="{{ routeUser('region.index') }}">
-                                    <span class="sub-item">{{__('admin_lang.region') }}</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a href="{{ routeUser('city.index') }}">
-                                    <span class="sub-item">{{__('admin_lang.city') }}</span>
-                                </a>
-                            </li>
-                        </ul>
-                    </div>
-                </li> --}}
-                    @canany(['view-dua-category', 'view-dua-subcategory'])
+                @canany(['view-dua-category', 'view-dua-subcategory'])
                     <li
                         class="nav-item {{ Request::is('admin/dua_category') || Request::is('admin/dua_category/*') || Request::is('admin/dua_subcategory') || Request::is('admin/dua_subcategory/*') ? 'active' : '' }}">
                         <a data-toggle="collapse" href="#basedua">
@@ -552,3 +520,4 @@
         </div>
     </div>
 </div>
+

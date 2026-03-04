@@ -104,27 +104,6 @@
                             </div>
                         </div>
 
-                        <div class="form-group{{ $errors->has('google_id') ? ' has-error' : '' }}">
-                            <label for="google_id" class="col-md-4 control-label">City, State, Country<span>*</span></label>
-
-                            <div class="col-md-6">
-                                <div class="geo-details">
-                                    <input type="hidden" id="city" value="{{ old('city') }}" name="city" data-geo="locality">
-                                    <input type="hidden" id="state" value="{{ old('state') }}" name="state" data-geo="administrative_area_level_1">
-                                    <input type="hidden" id="country" value="{{ old('country') }}" name="country" data-geo="country">
-                                </div>
-                                <input id="city_state_country" type="text" class="form-control" name="city_state_country" value="{{ old('city_state_country') }}" placeholder="Enter a city" maxlength="100" required>
-                                <input id="google_id" type="hidden" class="form-control" name="google_id" value="{{ old('google_id') }}">
-                                <input id="google_place_id" type="hidden" class="form-control" name="place_id" value="{{ old('place_id') }}">
-
-                                @if ($errors->has('google_id'))
-                                    <span class="help-block">
-                                        <strong>{{ $errors->first('google_id') }}</strong>
-                                    </span>
-                                @endif
-                            </div>
-                        </div>
-
                         <div class="form-group{{ $errors->has('g-recaptcha-response') ? ' has-error' : '' }}">
                             <label for="g-recaptcha-response" class="col-md-4 control-label"></label>
 
@@ -169,24 +148,6 @@ $("#phone").intlTelInput({
 $("#phone").on("countrychange", function(e, countryData) {
     $("#ccode").val(countryData.dialCode);
     $("#iso2").val(countryData.iso2);
-});
-</script>
-
-<script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDkYcFk5rZMvW2Sf0JnCZm9YGvG-Zwgb2U&libraries=places" ></script>
-<script src="{{ asset('js/jquery.geocomplete.js') }}"></script>
-
-<script type="text/javascript">
-$(function(){
-    $("#city_state_country").geocomplete(
-        {
-            types: ['(cities)'],
-            details: ".geo-details", 
-            detailsAttribute: "data-geo"
-        }
-    ).bind("geocode:result", function(event, result){
-        $('#google_id').val(result.id);
-        $('#place_id').val(result.place_id);
-    });
 });
 </script>
 

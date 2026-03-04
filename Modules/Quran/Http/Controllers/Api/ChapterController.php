@@ -160,7 +160,10 @@ class ChapterController extends ApiController
                 $verse_id = $request->verse_id;
                 $select_fields = "reciter_chapters.id, file,status,chapter_id, type, file_duration, " . $locale . "_lyrics as lyrics," . $locale . "_lyrics_time as lyrics_time, ar_lyrics_time, IFNULL(reciter_chapter_durations.duration,0) as duration, IFNULL(reciter_chapter_durations.cell_number,-1) as cell_number";
                 $chapter = ReciterChapter::selectRaw($select_fields)
-                    ->leftJoin('reciter_chapter_durations', 'reciter_chapters.id', DB::raw('reciter_chapter_durations.reciter_chapter_id AND reciter_chapter_durations.user_id= "' . $user->id . '"'))
+                    ->leftJoin('reciter_chapter_durations', function ($join) use ($user) {
+                        $join->on('reciter_chapters.id', '=', 'reciter_chapter_durations.reciter_chapter_id')
+                            ->where('reciter_chapter_durations.user_id', '=', $user->id);
+                    })
                     ->with('chapter')
                     ->where('status', 1)
                     ->where('chapter_id', $request->chapter_id)
@@ -429,9 +432,9 @@ class ChapterController extends ApiController
                 $query = ReciterVerse::leftJoin('verses', 'verses.id', '=', 'reciter_verses.verse_id')
                     ->select('reciter_verses.id', 'verse_id', 'verses.ar_title', 'verses.ar_lyrics as lyrics', 'reciter_verses.file', 'reciter_verses.type', 'reciter_verses.chapter_id', 'reciter_verses.reciter_id', 'reciter_verses.file_duration')
                     ->with(['translations', 'chapter' => function ($q) {
-                        $q->select('id')->with('translations');
+                        $q->select('id');
                     }, 'reciter' => function ($q) {
-                        $q->select('id', 'image', 'is_favourite')->with('translations');
+                        $q->select('id', 'image', 'is_favourite');
                     }])
                     ->where('reciter_verses.status', 1)
                     ->when($keyword, function ($q) use ($keyword, $lang) {

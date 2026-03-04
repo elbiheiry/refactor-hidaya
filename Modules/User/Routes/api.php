@@ -14,7 +14,7 @@ Route::group(['middleware' => ['Apis']], function () {
     // Authentication & Registration
     Route::post('userCheck', [UserController::class, 'userCheck']);
     Route::post('userSocial', [UserController::class, 'userSocial']);
-    Route::post('signup', [UserController::class, 'signup']);
+    Route::post('signup', [UserController::class, 'register']);
     Route::post('login', [UserController::class, 'login']);
     Route::post('guest_login', [UserController::class, 'guestLogin']);
     Route::post('skip_guest_login', [UserController::class, 'skipGuestLogin']);
@@ -22,11 +22,6 @@ Route::group(['middleware' => ['Apis']], function () {
     Route::post('otp_verify', [UserController::class, 'otpVerify']);
     Route::post('reset_password', [UserController::class, 'resetPassword']);
     Route::post('resend_otp', [UserController::class, 'resendOtp']);
-
-    // Location
-    Route::post('country', [UserController::class, 'getCountry'])->name('country');
-    Route::post('region', [UserController::class, 'getRegion'])->name('region');
-    Route::post('city', [UserController::class, 'getCity'])->name('city');
 
     // Chat & User Interactions
     Route::post('user-online-offline', [UserController::class, 'userOnlineOffline']);

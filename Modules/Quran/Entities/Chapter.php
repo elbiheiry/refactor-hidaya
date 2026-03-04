@@ -52,3 +52,4 @@ class Chapter extends Model implements TranslatableContract
         return $this->hasMany(Verse::class, 'chapter_id');
     }
 }
+

@@ -14,12 +14,13 @@ return new class extends Migration
             foreach ($locales as $locale) {
                 $titleColumn = $locale . '_title';
                 if (isset($reciter->$titleColumn)) {
-                    DB::table('reciter_translations')->insert([
+                    DB::table('reciter_translations')->updateOrInsert([
                         'reciter_id' => $reciter->id,
                         'locale' => $locale,
+                    ], [
                         'title' => $reciter->$titleColumn,
-                        'created_at' => now(),
                         'updated_at' => now(),
+                        'created_at' => now(),
                     ]);
                 }
             }

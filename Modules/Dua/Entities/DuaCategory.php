@@ -12,6 +12,8 @@ class DuaCategory extends Model implements TranslatableContract
 {
     use Translatable, BelongsToTenant;
 
+    protected $hidden = ['translations'];
+
     protected $primaryKey = 'id';
     public $table = "dua_categories";
     public $translatedAttributes = ['title'];
@@ -67,3 +69,4 @@ class DuaCategory extends Model implements TranslatableContract
         return $this->hasMany(DuaSubcategory::class, 'dua_category_id', 'id');
     }
 }
+
