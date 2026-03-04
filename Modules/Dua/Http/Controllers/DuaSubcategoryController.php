@@ -2,6 +2,7 @@
 
 namespace Modules\Dua\Http\Controllers;
 
+use App\Models\Tenant;
 use Modules\Reciter\Entities\Reciter;
 use Modules\Dua\Entities\{DuaCategory, DuaSubcategory};
 use App\Lib\VIDEOSTREAM;
@@ -102,12 +103,14 @@ class DuaSubcategoryController extends Controller
             })
             ->toArray();
         $reciters = Reciter::where('status', 1)->orderBy('en_title', 'asc')->pluck('en_title', 'id')->toArray();
+        $tenants = Tenant::pluck('name', 'id')->toArray();
         $data = [
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
             'reciters' => $reciters,
             'categories' => $categories,
+            'tenants' => $tenants,
         ];
         return view('dua::dua_subcategory.create', $data);
     }
@@ -154,8 +157,9 @@ class DuaSubcategoryController extends Controller
                 return $translations->firstWhere('locale', 'en')->title ?? '';
             })
             ->toArray();
-        $datas = $this->Models::where('id', $id)->first();
+        $datas = $this->Models::withoutGlobalScopes()->where('id', $id)->first();
         $reciters = Reciter::where('status', 1)->orderBy('en_title', 'asc')->pluck('en_title', 'id')->toArray();
+        $tenants = Tenant::pluck('name', 'id')->toArray();
         $data = [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
             'sdata' => $datas,
@@ -163,6 +167,7 @@ class DuaSubcategoryController extends Controller
             'pagePath' => $this->pageUrl,
             'categories' => $categories,
             'reciters' => $reciters,
+            'tenants' => $tenants,
         ];
         return view('dua::dua_subcategory.edit', $data);
     }

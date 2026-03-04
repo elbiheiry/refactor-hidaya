@@ -2,6 +2,7 @@
 
 namespace Modules\Athkar\Entities;
 
+use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\DB;
@@ -11,12 +12,15 @@ use Astrotomic\Translatable\Translatable;
 
 class AthkarCategory extends Model implements TranslatableContract
 {
-    use Translatable;
+    use Translatable, BelongsToTenant;
+
+    protected $hidden = ['translations'];
 
     protected $primaryKey = 'id';
     public $table = "athkar_categories";
     public $translatedAttributes = ['title'];
     protected $fillable = [
+        'tenant_id',
         'search_title',
         'image',
         'status',
@@ -64,3 +68,4 @@ class AthkarCategory extends Model implements TranslatableContract
         return $this->hasMany("\Modules\Athkar\Entities\AthkarSubcategory", 'athkar_category_id', 'id');
     }
 }
+

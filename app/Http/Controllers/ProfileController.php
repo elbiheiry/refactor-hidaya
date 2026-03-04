@@ -80,8 +80,6 @@ class ProfileController extends Controller
                 // In case of email change
                 $email_changes_message = User::change_email($user, $input['email']);
 
-                $city = City::getCityByGoogleLocation($input);
-
                 $user->first_name = $input['first_name'];
                 $user->last_name = $input['last_name'];
                 $user->phone_code = $input['ccode'];
@@ -91,7 +89,6 @@ class ProfileController extends Controller
                 $user->gender = $input['gender'];
                 $user->address_one = $input['address_one'];
                 $user->address_two = $input['address_two'];
-                $user->city_id = $city->id;
                 $user->zip = $input['zip'];
                 $user->updated_at = time();
                 $user->save();

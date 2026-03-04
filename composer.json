@@ -8,7 +8,7 @@
         "php": "^8.1",
         "aporat/store-receipt-validator": "^4.4.3",
         "astrotomic/laravel-translatable": "^11.16",
-        "darkaonline/l5-swagger": "*",
+        "darkaonline/l5-swagger": "^8.6",
         "doctrine/dbal": "^3.8.3",
         "edamov/pushok": "^0.13.0",
         "imdhemy/laravel-purchases": "^1.10",

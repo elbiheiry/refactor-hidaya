@@ -2,6 +2,7 @@
 
 namespace Modules\Radio\Entities;
 
+use App\Traits\BelongsToTenant;
 use App\Enums\PlaylistModule;
 use Modules\Dua\Entities\DuaSubcategory;
 use Modules\Reciter\Entities\{Reciter, ReciterChapter, ReciterVerse};
@@ -18,7 +19,7 @@ use Astrotomic\Translatable\Translatable;
 
 class Playlist extends Model implements TranslatableContract
 {
-    use FormAccessible, Translatable;
+    use FormAccessible, Translatable, BelongsToTenant;
 
     public $translatedAttributes = ['title'];
 
@@ -26,6 +27,7 @@ class Playlist extends Model implements TranslatableContract
     public $table = "playlists";
     //public $timestamps = false;
     protected $fillable = [
+        'tenant_id',
         'reciter_id',
         'modules',
         'time_slot_id',

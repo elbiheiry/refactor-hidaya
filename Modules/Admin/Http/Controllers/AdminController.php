@@ -115,7 +115,7 @@ class AdminController extends Controller
             "page_title" => "Admin | Create Admin",
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
-            'roles' => $roles
+            'roles' => $roles,
         ];
         return view($this->viewPath . '.create', $data);
     }
@@ -179,7 +179,7 @@ class AdminController extends Controller
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
             'roles' => $roles,
-            'adminRoles' => $admin->roles->pluck('id')->toArray()
+            'adminRoles' => $admin->roles->pluck('id')->toArray(),
         ];
         return view($this->viewPath . '.edit', $data);
     }

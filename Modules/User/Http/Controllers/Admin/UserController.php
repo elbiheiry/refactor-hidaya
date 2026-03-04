@@ -2,6 +2,7 @@
 
 namespace Modules\User\Http\Controllers\Admin;
 
+use App\Models\Tenant;
 use Modules\User\Entities\{User, UserDevices};
 use Modules\Common\Entities\Role;
 use Modules\Subscription\Entities\PlanPurchase;
@@ -95,11 +96,13 @@ class UserController extends Controller
     {
         // $country = Country::all()->pluck('name', 'sortname')->toArray();
         $roles = Role::where('status', 1)->orderBy('display_name')->pluck('display_name', 'id')->toArray();
+        $tenants = Tenant::pluck('name', 'id')->toArray();
         $data = [
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
             'pagePath' => $this->pageUrl,
             // 'country' => $country,
-            'roles' => $roles
+            'roles' => $roles,
+            'tenants' => $tenants
         ];
         return view('user::' . $this->pageUrl . '.create', $data);
     }
@@ -151,13 +154,15 @@ class UserController extends Controller
         $id = decrypt($id);
 
         $country = Country::all()->pluck('name', 'sortname')->toArray();
-        $datas = User::where('id', $id)->first();
+        $datas = User::withoutGlobalScopes()->where('id', $id)->first();
+        $tenants = Tenant::pluck('name', 'id')->toArray();
         $data = [
             'page_title' => 'Admin | Update  ' . ucwords($this->pageUrl),
             'sdata' => $datas,
             'pagePath' => $this->pageUrl,
             "country" => $country,
             'typePath' => $request->type,
+            'tenants' => $tenants,
         ];
         return view('user::' . $this->pageUrl . '.edit', $data);
     }

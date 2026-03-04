@@ -24,7 +24,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
 });
 
 // Admin Management Routes (With middleware)
-Route::group(['prefix' => 'admin', 'as' => 'admin.', 'middleware' => ['auth:admin', 'admin', 'Apis']], function () {
+Route::group(['prefix' => 'admin', 'as' => 'admin.', 'middleware' => ['auth:admin', 'admin', 'admin_tenant', 'Apis']], function () {
     // Admin Users Management
     Route::get('admin-user/update_status', [AdminController::class, 'updateStatus'])->name('admin-user.status');
     Route::post('admin-user/delete', [AdminController::class, 'destroy'])->name('admin-user.delete');

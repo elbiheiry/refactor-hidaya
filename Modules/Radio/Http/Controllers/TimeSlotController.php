@@ -4,6 +4,7 @@ namespace Modules\Radio\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
+use App\Models\Tenant;
 use Modules\Radio\Http\Requests\TimeSlotRequest;
 use Modules\Dua\Entities\DuaCategory;
 use Illuminate\Support\Facades\{Validator, Auth};
@@ -91,10 +92,12 @@ class TimeSlotController extends Controller
 
     public function create(Request $request)
     {
+        $tenants = Tenant::pluck('name', 'id')->toArray();
         $data = [
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
+            'tenants' => $tenants,
         ];
         return view('radio::timeslots.create', $data);
     }
@@ -123,12 +126,14 @@ class TimeSlotController extends Controller
     {
         $id = decrypt($id);
 
-        $datas = $this->Models::where('id', $id)->first();
+        $datas = $this->Models::withoutGlobalScopes()->where('id', $id)->first();
+        $tenants = Tenant::pluck('name', 'id')->toArray();
         $data = [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
             'sdata' => $datas,
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
+            'tenants' => $tenants,
         ];
         return view('radio::timeslots.edit', $data);
     }

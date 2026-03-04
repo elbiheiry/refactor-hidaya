@@ -4,13 +4,13 @@ namespace Modules\Subscription\Http\Controllers\Api;
 
 use App\Enums\{TransactionStatus, TransactionType};
 use App\Http\Controllers\ApiController;
+use App\Transformers\SubscriptionTransformer;
 use Modules\Subscription\Entities\{Plan, PlanPurchase};
 use Modules\Common\Entities\Transaction;
 use Exception;
 use Illuminate\Http\{Request, JsonResponse};
 use Illuminate\Support\Facades\{App, Auth, Validator};
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 
 class PlanController extends ApiController
 {
@@ -47,27 +47,19 @@ class PlanController extends ApiController
      */
     public function getPlanList()
     {
-        $locale = app()->getLocale();
-
         $data = Plan::query()
-            ->select([
-                'id',
-                "{$locale}_title as title",
-                "{$locale}_description as description",
-                'gcc_amount',
-                'egypt_amount',
-                'other_amount',
-                'discount',
-                'validity',
-            ])
-            ->with(['purchase.renewPlan' => function ($q) use ($locale) {
-                return $q->select('id', "{$locale}_title as title", "{$locale}_description as description", 'validity');
+            ->select(['id', 'gcc_amount', 'egypt_amount', 'other_amount', 'discount', 'validity'])
+            ->with(['translations', 'purchase.renewPlan' => function ($q) {
+                return $q->select('id', 'validity');
             }])
             ->whereStatus(true)
             ->orderBy('validity')
             ->get();
 
-        return $this->successResponse($data);
+        $transformer = new SubscriptionTransformer();
+        $transformedData = $data->map(fn($plan) => $transformer->transformPlan($plan));
+
+        return $this->successResponse($transformedData);
     }
 
     /**
@@ -177,20 +169,16 @@ class PlanController extends ApiController
      */
     public function planHistory(): JsonResponse
     {
-        $locale = App::getLocale();
-
         $plans = PlanPurchase::with([
-            'planInfo' => fn($query) => $query->select([
-                'id',
-                "{$locale}_title as title",
-                "{$locale}_description as description",
-                'gcc_amount',
-                'egypt_amount',
-                'other_amount',
-                'discount',
-                'validity',
-            ]),
+            'planInfo' => fn($query) => $query->select(['id', 'gcc_amount', 'egypt_amount', 'other_amount', 'discount', 'validity']),
         ])->where('user_id', Auth::id())->latest('id')->paginate(10);
+
+        $transformer = new SubscriptionTransformer();
+
+        // Transform each item in the paginated collection
+        $plans->setCollection(
+            $plans->getCollection()->map(fn($purchase) => $transformer->transformPurchase($purchase))
+        );
 
         return $this->successResponse($plans, __('api_common.plan.history_success'));
     }

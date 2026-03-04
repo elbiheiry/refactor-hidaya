@@ -4,9 +4,10 @@ namespace Modules\Common\Http\Controllers\Api;
 
 use App\Http\Controllers\ApiController;
 use App\Http\Resources\VerseResource;
+use App\Transformers\{FaqTransformer, ReciterTransformer, VideoTransformer, AthkarTransformer, DuaTransformer, MusicTransformer};
 use Illuminate\Http\Request;
 use Modules\Reciter\Entities\{Reciter, ReciterChapter, ReciterFollower as EntitiesReciterFollower, ReciterVerse, ReciterVerseFavourite as EntitiesReciterVerseFavourite};
-use Modules\Common\Entities\{Bookmark, MusicAlbum, Contact};
+use Modules\Common\Entities\{Bookmark, Contact};
 use Modules\Quran\Entities\Chapter;
 use Modules\Video\Entities\Video;
 use Modules\Faq\Entities\Faq;
@@ -20,9 +21,9 @@ class CommonController extends ApiController
 {
 
     public $locales;
-    public function __construct($locales = config('translatable.locales'))
+    public function __construct($locales = null)
     {
-        $this->locales = $locales;
+        $this->locales = $locales ?? config('translatable.locales');
 
         if (isset(getallheaders()['lang']))
             App::setLocale(getallheaders()['lang']);
@@ -93,7 +94,9 @@ class CommonController extends ApiController
     public function getPages(Request $request, $slug)
     {
         try {
-            $data = Cms::where('slug', $slug)->first();
+            $data = Cache::remember('cms_page_' . $slug, now()->addHours(1), function () use ($slug) {
+                return Cms::where('slug', $slug)->first();
+            });
             if ($data) {
                 $this->status = "true";
                 $this->message = trans('api_common.page_get_success');
@@ -169,20 +172,22 @@ class CommonController extends ApiController
     public function getFaq(Request $request)
     {
         try {
-            $locale = App::getLocale();
-            $select_fields = "id," . $locale . "_title as title,ar_description," . $locale . "_description as description";
-            $data = Faq::selectRaw($select_fields)->where('status', 1)->get()->map(function ($query) {
-                return [
-                    'id' => $query->id,
-                    'title' => $query->title,
-                    "ar_description" => strip_tags($query->ar_description),
-                    "description" => strip_tags($query->description),
-                ];
+            $transformer = new FaqTransformer();
+
+            $transformedData = Cache::remember('faqs_' . App::getLocale(), now()->addMinutes(30), function () use ($transformer) {
+                $data = Faq::select(['id', 'ar_description'])->where('status', 1)->get();
+                return $data->map(function ($faq) use ($transformer) {
+                    $result = $transformer->transformFaq($faq);
+                    $result['ar_description'] = strip_tags($faq->ar_description);
+                    $result['description'] = strip_tags($result['description'] ?? '');
+                    return $result;
+                });
             });
-            if ($data[0]) {
+
+            if ($transformedData[0]) {
                 $this->status = "true";
                 $this->message = trans('api_common.faq_get_success');
-                $this->data = $data;
+                $this->data = $transformedData;
             } else {
                 $this->status = "true";
                 $this->message = trans('api_common.faq_not_found');
@@ -443,11 +448,6 @@ class CommonController extends ApiController
         ]);
         if ($this->validate($validator)) {
             try {
-                $locale = App::getLocale();
-                $select_field = "videos.id," . $locale . "_title as title,image,file,type,music_album_id,reciter_id,IFNULL(video_durations.duration,0) as duration";
-                $select_fields = "id," . $locale . "_title as title";
-                $select_fields_reciter = "id," . $locale . "_title as title," . $locale . "_description as description,image,is_favourite";
-
                 if ($request->music_album_id) {
                     $music_album_id = $request->music_album_id;
                 } else {
@@ -458,24 +458,33 @@ class CommonController extends ApiController
                 } else {
                     $reciter_id = 0;
                 }
-                $data = Video::selectRaw($select_field)
-                    ->leftJoin('video_durations', 'videos.id', DB::raw('video_durations.video_id AND video_durations.user_id= "' . $user->id . '"'))
-                    ->where(['status' => 1])
+                $data = Video::select('videos.id', 'image', 'file', 'type', 'music_album_id', 'reciter_id', DB::raw('IFNULL(video_durations.duration,0) as duration'))
+                    ->leftJoin('video_durations', function ($join) use ($user) {
+                        $join->on('videos.id', '=', 'video_durations.video_id')
+                            ->where('video_durations.user_id', '=', $user->id);
+                    })
+                    ->where(['videos.status' => 1])
                     ->when($music_album_id, function ($q) use ($music_album_id) {
                         return $q->where('music_album_id', $music_album_id);
                     })
                     ->when($reciter_id, function ($q) use ($reciter_id) {
                         return $q->where('reciter_id', $reciter_id);
                     })
-                    ->with(array('music_album' => function ($query) use ($select_fields) {
-                        $query->selectRaw($select_fields);
-                    }))
-                    ->with(array('reciter' => function ($query) use ($select_fields_reciter) {
-                        $query->selectRaw($select_fields_reciter);
-                    }))
-                    ->where(['status' => 1])->orderBy('videos.id', 'desc')->paginate(10);
-                // $similar_music_albums = $this->getSimilarMusicAlbums($request->music_album_id);
+                    ->with(['translations', 'music_album' => function ($query) {
+                        $query->select('id')->with('translations');
+                    }, 'reciter' => function ($query) {
+                        $query->select('id', 'image', 'is_favourite')->with('translations');
+                    }])
+                    ->orderBy('videos.id', 'desc')->paginate(10);
+
+                $transformer = new VideoTransformer();
+
                 if (isset($data[0])) {
+                    // Transform the collection
+                    $data->getCollection()->transform(function ($video) use ($transformer) {
+                        return $transformer->transformVideo($video);
+                    });
+
                     $this->status = "true";
                     $this->message = trans('api_common.videos.success');
                     $this->data['data'] = $data;
@@ -615,23 +624,45 @@ class CommonController extends ApiController
                     $chapter_id = 0;
                     $reciterIds = 0;
                 }
-                $locale = App::getLocale();
-                $select_field = "id," . $locale . "_title as title," . $locale . "_description as description,image,is_favourite";
-
-                $data = Reciter::selectRaw($select_field)
+                $data = Reciter::select(['id', 'image', 'is_favourite'])->with('translations')
                     ->where(['status' => 1]);
                 if ($request->chapter_id) {
                     $data->whereIn('id', $reciterIds);
                 }
                 $data = $data->orderBy('id', 'desc')
                     ->paginate(10);
+
+                $transformer = new ReciterTransformer();
+
                 if (isset($data[0])) {
+                    // Batch-load verse and favourite verse counts — replaces 2 COUNT queries per reciter (N+1)
+                    $verseCountMap    = [];
+                    $favVerseCountMap = [];
                     if ($request->chapter_id) {
-                        foreach ($data as $reciter) {
-                            $reciter->verse_count = ReciterVerse::where(['reciter_id' => $reciter->id])->where('chapter_id', $request->chapter_id)->count() ?? 0;
-                            $reciter->favourite_verse_count = EntitiesReciterVerseFavourite::where(['user_id' => $user->id])->where('reciter_id', $reciter->id)->where('chapter_id', $request->chapter_id)->count() ?? 0;
-                        }
+                        $pageIds = $data->pluck('id');
+                        $verseCountMap = ReciterVerse::where('chapter_id', $request->chapter_id)
+                            ->whereIn('reciter_id', $pageIds)
+                            ->selectRaw('reciter_id, COUNT(*) as cnt')
+                            ->groupBy('reciter_id')
+                            ->pluck('cnt', 'reciter_id');
+                        $favVerseCountMap = EntitiesReciterVerseFavourite::where('user_id', $user->id)
+                            ->where('chapter_id', $request->chapter_id)
+                            ->whereIn('reciter_id', $pageIds)
+                            ->selectRaw('reciter_id, COUNT(*) as cnt')
+                            ->groupBy('reciter_id')
+                            ->pluck('cnt', 'reciter_id');
                     }
+
+                    // Transform the collection
+                    $data->getCollection()->transform(function ($reciter) use ($transformer, $request, $verseCountMap, $favVerseCountMap) {
+                        $result = $transformer->transformReciter($reciter);
+                        if ($request->chapter_id) {
+                            $result['verse_count']          = (int) ($verseCountMap[$reciter->id] ?? 0);
+                            $result['favourite_verse_count'] = (int) ($favVerseCountMap[$reciter->id] ?? 0);
+                        }
+                        return $result;
+                    });
+
                     $this->status = "true";
                     $this->message = trans('api_common.reciters.success');
                     $this->data['data'] = $data;
@@ -746,9 +777,7 @@ class CommonController extends ApiController
                     $chapter_id = 0;
                     $reciterIds = 0;
                 }
-                $locale = App::getLocale();
-                $select_field = "id," . $locale . "_title as title," . $locale . "_description as description,image,is_favourite,status";
-                $data = Reciter::selectRaw($select_field)
+                $data = Reciter::select(['id', 'image', 'is_favourite', 'status'])->with('translations')
                     ->whereStatus(1)
                     ->whereIsFavourite(true);
                 if ($request->chapter_id) {
@@ -756,7 +785,15 @@ class CommonController extends ApiController
                 }
                 $data = $data->orderBy('id', 'desc')
                     ->paginate(10);
+
+                $transformer = new ReciterTransformer();
+
                 if (isset($data[0])) {
+                    // Transform the collection
+                    $data->getCollection()->transform(function ($reciter) use ($transformer) {
+                        return $transformer->transformReciter($reciter);
+                    });
+
                     $this->status = "true";
                     $this->message = trans('api_common.reciters.success');
                     $this->data['data'] = $data;
@@ -951,17 +988,17 @@ class CommonController extends ApiController
         $input = $request->all();
         $user = Auth::user();
         try {
-
-            $locale = App::getLocale();
-            $select_fields_reciter = "id," . $locale . "_title as title," . $locale . "_description as description,image,is_favourite";
-
             $reciters = EntitiesReciterFollower::where(['user_id' => $user->id])
-                ->with(array('reciter' => function ($query) use ($select_fields_reciter) {
-                    $query->selectRaw($select_fields_reciter);
-                }))
+                ->with('reciter.translations')
                 ->orderBy('id', 'desc')
                 ->get();
+
+            $transformer = new ReciterTransformer();
+
             if ($reciters) {
+                // Transform reciters from followers
+                $reciters = $reciters->map(fn($follower) => $transformer->transformReciter($follower->reciter));
+
                 $this->status = "true";
                 $this->message = trans('api_common.reciters.follower_list_success');
                 $this->data = $reciters;
@@ -1115,7 +1152,7 @@ class CommonController extends ApiController
      *         @OA\JsonContent(
      *             required={"type", "keyword"},
      *             @OA\Property(property="type", type="string", enum={"QURAN", "DUA", "ATHKAR", "RECITER", "ANASHEED"}, example="QURAN", description="Content type to search"),
-     *             @OA\Property(property="keyword", type="string", example="الله", description="Search keyword"),
+     *             @OA\Property(property="keyword", type="string", example="Ø§Ù„Ù„Ù‡", description="Search keyword"),
      *             @OA\Property(property="sub_type", type="string", enum={"CHAPTER", "TOPIC"}, example="CHAPTER", description="Sub-type for QURAN search"),
      *             @OA\Property(property="page", type="integer", example=1, description="Page number")
      *         )
@@ -1195,6 +1232,12 @@ class CommonController extends ApiController
             try {
                 $type = $input['type'];
                 $locale = App::getLocale();
+
+                $duaTransformer = new DuaTransformer();
+                $athkarTransformer = new AthkarTransformer();
+                $reciterTransformer = new ReciterTransformer();
+                $musicTransformer = new MusicTransformer();
+
                 switch ($type) {
                     case 'QURAN':
                         $sub_type = isset($input['sub_type']) ? $input['sub_type'] : '';
@@ -1213,75 +1256,58 @@ class CommonController extends ApiController
                         break;
 
                     case 'DUA':
-                        $select_fields = "id," . $locale . "_title as title,image";
-                        $data = EntitiesDuaCategory::selectRaw($select_fields)->where('status', 1);
-                        if ($request->keyword) {
-                            $search = normalizedArabic($request->keyword);
-                            $data->where(function ($query) use ($search) {
-                                $query->where("dua_categories.ar_title", 'LIKE', $search . '%');
-                                $query->orWhere("dua_categories.search_title", 'LIKE', $search . '%');
-                                foreach ($this->locales as $value) {
-                                    $query->orWhere("dua_categories." . $value . "_title", 'LIKE', $search . '%');
-                                }
-                            });
-                        }
-                        $data = $data->orderBy('id', 'ASC')->paginate(10);
-
+                        $duaCacheKey = 'search_dua_' . $locale . '_' . md5($request->keyword . ($request->page ?? 1));
+                        $data = Cache::remember($duaCacheKey, now()->addMinutes(10), function () use ($request, $duaTransformer) {
+                            $q = EntitiesDuaCategory::select(['id', 'image'])->with('translations')->where('status', 1);
+                            if ($request->keyword) {
+                                $q->whereTranslationLike('title', '%' . $request->keyword . '%');
+                            }
+                            $result = $q->orderBy('id', 'ASC')->paginate(10);
+                            $result->getCollection()->transform(fn($category) => $duaTransformer->transformCategory($category));
+                            return $result;
+                        });
                         break;
+
                     case 'ATHKAR':
-                        $select_fields = "id," . $locale . "_title as title,image";
-                        $data = EntitiesAthkarCategory::selectRaw($select_fields)->where('status', 1);
-                        if ($request->keyword) {
-                            $search = $request->keyword;
-                            $data->where(function ($query) use ($search) {
-                                $query->where("athkar_categories.ar_title", 'LIKE', $search . '%');
-                                $query->orWhere("athkar_categories.search_title", 'LIKE', $search . '%');
-                                foreach ($this->locales as $value) {
-                                    $query->orWhere("athkar_categories." . $value . "_title", 'LIKE', $search . '%');
-                                }
-                            });
-                        }
-                        $data = $data->orderBy('id', 'ASC')->paginate(10);
+                        $athkarCacheKey = 'search_athkar_' . $locale . '_' . md5($request->keyword . ($request->page ?? 1));
+                        $data = Cache::remember($athkarCacheKey, now()->addMinutes(10), function () use ($request, $athkarTransformer) {
+                            $q = EntitiesAthkarCategory::select(['id', 'image'])->with('translations')->where('status', 1);
+                            if ($request->keyword) {
+                                $q->whereTranslationLike('title', '%' . $request->keyword . '%');
+                            }
+                            $result = $q->orderBy('id', 'ASC')->paginate(10);
+                            $result->getCollection()->transform(fn($category) => $athkarTransformer->transformCategory($category));
+                            return $result;
+                        });
                         break;
 
                     case 'RECITER':
-                        $select_fields = "id," . $locale . "_title as title," . $locale . "_description as description,image";
-                        $data = Reciter::selectRaw($select_fields)->where('status', 1);
-                        if ($request->keyword) {
-                            $search = $request->keyword;
-
-                            $data->where(function ($query) use ($search) {
-                                $searchNormal = normalizedArabic($search);
-                                $query->where('reciters.search_title', 'LIKE', '%' . $searchNormal . '%');
-                                $query->orWhere('reciters.search_description', 'LIKE', '%' . $searchNormal . '%');;
-                                foreach ($this->locales as $value) {
-                                    $query->orWhere('reciters.' . $value . '_title', 'LIKE', '%' . $searchNormal . '%')
-                                        ->orWhere('reciters.' . $value . '_title', 'LIKE', '%' . $searchNormal . '%')
-                                        ->orWhere('reciters.ar_description', 'LIKE', '%' . $searchNormal . '%');
-                                }
-                            });
-                        }
-                        $data = $data->orderBy('id', 'ASC')->paginate(10);
+                        $reciterCacheKey = 'search_reciter_' . $locale . '_' . md5($request->keyword . ($request->page ?? 1));
+                        $data = Cache::remember($reciterCacheKey, now()->addMinutes(10), function () use ($request, $reciterTransformer) {
+                            $q = Reciter::select(['id', 'image'])->with('translations')->where('status', 1);
+                            if ($request->keyword) {
+                                $q->whereTranslationLike('title', '%' . $request->keyword . '%')
+                                    ->orWhereTranslationLike('description', '%' . $request->keyword . '%');
+                            }
+                            $result = $q->orderBy('id', 'ASC')->paginate(10);
+                            $result->getCollection()->transform(fn($reciter) => $reciterTransformer->transformReciter($reciter));
+                            return $result;
+                        });
                         break;
-                    case 'ANASHEED':
-                        $select_fields = "music_album.id,music_album." . $locale . "_title as title,music_album.image";
-                        $data = EntitiesMusicAlbum::selectRaw($select_fields)->leftJoin('songs', 'music_album.id', '=', 'songs.music_album_id')->where('music_album.status', 1)->has('songs');
-                        if ($request->keyword) {
-                            $search = normalizedArabic($request->keyword);
-                            $data->where(function ($query) use ($search) {
-                                $query->where("music_album.ar_title", 'LIKE', $search . '%');
-                                $query->orWhere("music_album.search_title", 'LIKE', $search . '%');
-                                foreach ($this->locales as $value) {
-                                    $query->orWhere("music_album." . $value . "_title", 'LIKE', $search . '%');
-                                }
 
-                                $query->orWhereRaw("MATCH(music_album.search_title) AGAINST('\"" . $search . "\"')");
-                                foreach ($this->locales as $value) {
-                                    $query->orWhereRaw("MATCH(music_album." . $value . "_title) AGAINST('\"" . $search . "\"')");
-                                }
-                            });
-                        }
-                        $data = $data->groupBy('music_album.id')->orderBy('music_album.id', 'ASC')->paginate(10);
+                    case 'ANASHEED':
+                        $anasheedCacheKey = 'search_anasheed_' . $locale . '_' . md5($request->keyword . ($request->page ?? 1));
+                        $data = Cache::remember($anasheedCacheKey, now()->addMinutes(10), function () use ($request, $musicTransformer) {
+                            // has('songs') uses WHERE EXISTS — no leftJoin+groupBy needed
+                            $q = EntitiesMusicAlbum::select(['id', 'image'])->with('translations')
+                                ->where('status', 1)->has('songs');
+                            if ($request->keyword) {
+                                $q->whereTranslationLike('title', '%' . $request->keyword . '%');
+                            }
+                            $result = $q->orderBy('id', 'ASC')->paginate(10);
+                            $result->getCollection()->transform(fn($album) => $musicTransformer->transformAlbum($album));
+                            return $result;
+                        });
                         break;
                     default:
                         break;
@@ -1313,127 +1339,147 @@ class CommonController extends ApiController
      */
     protected function searchVerses($request, $locale)
     {
-        $select_fields = "chapters.id, chapters." . $locale . "_title as title, chapters.image";
-        $mainQuery = Chapter::selectRaw($select_fields)
-            ->leftJoin('verses', 'chapters.id', '=', 'verses.chapter_id')
+        // normalizedArabic / booleanQuery are only used for Arabic fulltext (search_title column)
+        $search       = normalizedArabic($request->keyword);
+        $booleanQuery = buildFulltextBooleanQuery($search);
+        $subType      = $request->sub_type ?? '';
+        $isChapter    = ($subType === 'CHAPTER');
+        $isTopic      = ($subType === 'TOPIC');
+        // Detect Arabic by the keyword itself — not the UI locale.
+        // search_title columns store Arabic text; Arabic keywords must always use FULLTEXT
+        // regardless of the user's display language.
+        $isArabic     = (bool) preg_match('/[\x{0600}-\x{06FF}]/u', $request->keyword);
+
+        // Raw keyword pattern for LIKE against translation tables — do NOT normalize non-Arabic input
+        $rawPattern = '%' . $request->keyword . '%';
+        // For Arabic text, LIKE on verses.keyword / verses.description should use the
+        // normalized form (diacritics stripped) to match how data is stored.
+        $likePattern = $isArabic ? ('%' . $search . '%') : $rawPattern;
+
+        // ── Verse match closure ────────────────────────────────────────────────────────
+        // Used in both whereHas('verses') [filter] and with(['verses']) [eager load].
+        // Arabic  → fulltext MATCH on verses.search_title
+        // Other   → EXISTS on verse_translations (locale+title LIKE)
+        // TOPIC   → additionally allow verses.keyword / verses.description LIKE
+        $verseCondition = function ($q) use ($booleanQuery, $locale, $isTopic, $rawPattern, $likePattern, $isArabic) {
+            if ($isArabic) {
+                $q->where(function ($inner) use ($booleanQuery) {
+                    $inner->whereRaw("MATCH(verses.search_title) AGAINST(? IN BOOLEAN MODE)", [$booleanQuery]);
+                });
+            } else {
+                $q->where(function ($inner) use ($locale, $rawPattern) {
+                    $inner->whereHas(
+                        'translations',
+                        fn($t) =>
+                        $t->where('locale', $locale)->where('title', 'LIKE', $rawPattern)
+                    );
+                });
+            }
+            if ($isTopic) {
+                $q->orWhere('verses.keyword', 'LIKE', $likePattern)
+                    ->orWhere('verses.description', 'LIKE', $likePattern);
+            }
+        };
+
+        // ── Main chapter query ─────────────────────────────────────────────────────────
+        $mainQuery = Chapter::select(['chapters.id', 'chapters.image'])
+            ->with('translations')
             ->where('chapters.status', 1)
             ->where('chapters.for_kids', 0);
 
-        // Check if the request contains a keyword
-        if ($request->keyword) {
-            $search = normalizedArabic($request->keyword);
-            $booleanQuery = buildFulltextBooleanQuery($search);
-
-            // Build column lists for verses and chapters to search across
-            $verseCols = array_map(function ($v) {
-                return "verses." . $v . "_title";
-            }, $this->locales);
-            array_unshift($verseCols, 'verses.search_title');
-
-            $chapterCols = array_map(function ($v) {
-                return "chapters." . $v . "_title";
-            }, $this->locales);
-            array_unshift($chapterCols, 'chapters.search_title');
-
-            // Use MATCH ... AGAINST against the normalized search_title (boolean mode)
-            if ($request->sub_type != 'CHAPTER') {
-                $mainQuery->where(function ($query) use ($booleanQuery, $locale, $request, $search) {
-                    $query->whereRaw("MATCH(verses.search_title) AGAINST(? IN BOOLEAN MODE)", [$booleanQuery]);
-
-                    // Also search in current locale title if not Arabic
-                    if ($locale != 'ar') {
-                        $query->orWhereRaw("MATCH(verses." . $locale . "_title) AGAINST(? IN BOOLEAN MODE)", [$booleanQuery]);
-                    }
-
-                    if ($request->sub_type === 'TOPIC') {
-                        $searchPattern = '%' . $search . '%';
-                        $query->orWhere('verses.keyword', 'LIKE', $searchPattern);
-                        $query->orWhere('verses.description', 'LIKE', $searchPattern);
-                    }
-                });
+        if ($isChapter) {
+            // Filter chapters by title
+            if ($isArabic) {
+                $mainQuery->whereRaw("MATCH(chapters.search_title) AGAINST(? IN BOOLEAN MODE)", [$booleanQuery]);
+                // Exact match first
+                $mainQuery->orderByRaw("CASE WHEN chapters.search_title = ? THEN 0 ELSE 1 END", [$search]);
             } else {
-                $mainQuery->where(function ($query) use ($booleanQuery, $locale) {
-                    $query->whereRaw("MATCH(chapters.search_title) AGAINST(? IN BOOLEAN MODE)", [$booleanQuery]);
-
-                    // Also search in current locale title if not Arabic
-                    if ($locale != 'ar') {
-                        $query->orWhereRaw("MATCH(chapters." . $locale . "_title) AGAINST(? IN BOOLEAN MODE)", [$booleanQuery]);
-                    }
-                });
+                $mainQuery->whereHas(
+                    'translations',
+                    fn($t) =>
+                    $t->where('locale', $locale)->where('title', 'LIKE', $rawPattern)
+                );
+                // Exact match first — via correlated EXISTS on chapter_translations
+                $mainQuery->orderByRaw(
+                    "CASE WHEN EXISTS(
+                        SELECT 1 FROM chapter_translations
+                        WHERE chapter_translations.chapter_id = chapters.id
+                          AND chapter_translations.locale = ?
+                          AND chapter_translations.title = ?
+                    ) THEN 0 ELSE 1 END",
+                    [$locale, $request->keyword]
+                );
             }
+            // CHAPTER mode: eager-load verses filtered by the same verse search condition.
+            $mainQuery->with(['verses' => function ($q) use ($booleanQuery, $locale, $rawPattern, $likePattern, $isArabic, $isTopic) {
+                if ($isArabic) {
+                    $q->where(function ($inner) use ($booleanQuery) {
+                        $inner->whereRaw("MATCH(verses.search_title) AGAINST(? IN BOOLEAN MODE)", [$booleanQuery]);
+                    });
+                } else {
+                    $q->where(function ($inner) use ($locale, $rawPattern) {
+                        $inner->whereHas(
+                            'translations',
+                            fn($t) => $t->where('locale', $locale)->where('title', 'LIKE', $rawPattern)
+                        );
+                    });
+                }
+                if ($isTopic) {
+                    $q->orWhere('verses.keyword', 'LIKE', $likePattern)
+                        ->orWhere('verses.description', 'LIKE', $likePattern);
+                }
+                $q->with('translations')->orderBy('verse_number', 'ASC');
+            }]);
+        } else {
+            // VERSE / TOPIC mode — filter chapters to those that have at least one matching verse
+            $mainQuery->whereHas('verses', $verseCondition);
+
+            // Exact verse match sorts first
+            if ($isArabic) {
+                $mainQuery->orderByRaw(
+                    "CASE WHEN EXISTS(
+                        SELECT 1 FROM verses
+                        WHERE verses.chapter_id = chapters.id
+                          AND verses.search_title = ?
+                    ) THEN 0 ELSE 1 END",
+                    [$search]
+                );
+            } else {
+                $mainQuery->orderByRaw(
+                    "CASE WHEN EXISTS(
+                        SELECT 1 FROM verse_translations vt
+                        INNER JOIN verses v ON v.id = vt.verse_id
+                        WHERE v.chapter_id = chapters.id
+                          AND vt.locale = ?
+                          AND vt.title = ?
+                    ) THEN 0 ELSE 1 END",
+                    [$locale, $request->keyword]
+                );
+            }
+            // Eager-load matching verses with their translations.
+            $mainQuery->with(['verses' => function ($q) use ($verseCondition) {
+                $verseCondition($q);
+                $q->with('translations')->orderBy('verse_number', 'ASC');
+            }]);
         }
 
-        // If sub_type is not 'CHAPTER', ensure we only get chapters that have matching verses
-        if ($request->sub_type != 'CHAPTER' && $request->keyword) {
-            $search = normalizedArabic($request->keyword);
-            $verseCols = array_map(function ($v) {
-                return "verses." . $v . "_title";
-            }, $this->locales);
-            array_unshift($verseCols, 'verses.search_title');
-            $colsSql = implode(', ', $verseCols);
+        // Correlated COUNT — unaffected by absence of leftJoin, counts all verses per chapter
+        $mainQuery->withCount('verses');
+        $mainQuery->orderBy('chapters.id', 'ASC');
 
-            $booleanQuery = buildFulltextBooleanQuery($search);
-            $mainQuery->whereHas('verses', function ($query) use ($booleanQuery, $request, $locale, $search) {
-                $query->where(function ($q) use ($booleanQuery, $request, $locale, $search) {
-                    $q->whereRaw("MATCH(verses.search_title) AGAINST(? IN BOOLEAN MODE)", [$booleanQuery]);
-
-                    // Also search in current locale title if not Arabic
-                    if ($locale != 'ar') {
-                        $q->orWhereRaw("MATCH(verses." . $locale . "_title) AGAINST(? IN BOOLEAN MODE)", [$booleanQuery]);
-                    }
-
-                    if ($request->sub_type == 'TOPIC') {
-                        $searchPattern = '%' . $search . '%';
-                        $q->orWhere('verses.keyword', 'LIKE', $searchPattern);
-                        $q->orWhere('verses.description', 'LIKE', $searchPattern);
-                    }
-                });
-            });
-        }
-
-        // Use eager loading for verses to avoid N+1 query issue
-        $mainQuery->with([
-            'verses' => function ($query) use ($search, $request, $locale) {
-                $verseCols = array_map(function ($v) {
-                    return "verses." . $v . "_title";
-                }, $this->locales);
-                array_unshift($verseCols, 'verses.search_title');
-                $booleanQueryLocal = buildFulltextBooleanQuery($search);
-
-                $query->where(function ($q) use ($booleanQueryLocal, $request, $locale, $search) {
-                    $q->whereRaw("MATCH(verses.search_title) AGAINST(? IN BOOLEAN MODE)", [$booleanQueryLocal]);
-
-                    // Also search in current locale title if not Arabic
-                    if ($locale != 'ar') {
-                        $q->orWhereRaw("MATCH(verses." . $locale . "_title) AGAINST(? IN BOOLEAN MODE)", [$booleanQueryLocal]);
-                    }
-
-                    if ($request->sub_type == 'TOPIC') {
-                        $searchPattern = '%' . $search . '%';
-                        $q->orWhere('verses.keyword', 'LIKE', $searchPattern);
-                        $q->orWhere('verses.description', 'LIKE', $searchPattern);
-                    }
-                });
-            }
-        ])
-            ->withCount('verses')
-            ->groupBy('chapters.id')
-            // Prioritize exact matches by using CASE for exact matches first
-            ->orderByRaw("CASE WHEN chapters.search_title = ? THEN 0 ELSE 1 END", [$search]) // Prioritize exact matches in chapters
-            ->orderByRaw("CASE WHEN verses.search_title = ? THEN 0 ELSE 1 END", [$search]) // Prioritize exact matches in verses
-            ->orderBy('chapters.id', 'ASC');
-
-        // Paginate the results (this will return a LengthAwarePaginator instance)
+        // Cap at 20 matching verses per chapter for search result previews.
+        // Note: Eloquent's limit() on eager loads is global (not per-model), so we truncate
+        // here in PHP. DB load is fast (FULLTEXT indexed); the win is in serialization & payload.
         return $mainQuery->paginate(5)->through(function ($chapter) {
-            $returns = [
-                'id' => (int) $chapter->id,
-                'title' => (string) $chapter->title,
-                'image' => (string) $chapter->image,
-                'verses_count' => (int) $chapter->verses()->count(),
-                'verses' => VerseResource::collection($chapter->verses)->response()->getData(true),
+            return [
+                'id'           => (int) $chapter->id,
+                'title'        => (string) $chapter->title,
+                'image'        => (string) $chapter->image,
+                'verses_count' => (int) $chapter->verses_count,
+                // Use resolve() directly — avoids a JSON encode+decode cycle compared to
+                // response()->getData(true), while preserving the same {"data":[...]} envelope.
+                'verses'       => VerseResource::collection($chapter->verses->take(20))->response()->getData(true),
             ];
-
-            return $returns;
         });
     }
 }

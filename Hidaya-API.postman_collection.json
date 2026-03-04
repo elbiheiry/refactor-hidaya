@@ -1,0 +1,2050 @@
+{
+    "info": {
+        "_postman_id": "hidaya-api-collection",
+        "name": "Hidaya API Documentation",
+        "description": "Islamic content management platform API Collection",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+        "version": "1.0.0"
+    },
+    "item": [{
+            "name": "Authentication",
+            "item": [{
+                    "name": "Check User Credentials & Send OTP",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                            "key": "Content-Type",
+                            "value": "application/json"
+                        }],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"phone_number\": \"1234567890\",\n  \"email\": \"user@example.com\",\n  \"phone_code\": \"+1\",\n  \"username\": \"johndoe\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/userCheck",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "userCheck"]
+                        }
+                    }
+                },
+                {
+                    "name": "Social Media Login",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                            "key": "Content-Type",
+                            "value": "application/json"
+                        }],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"social_type\": \"google\",\n  \"social_id\": \"1234567890\",\n  \"device_id\": \"device123\",\n  \"device_type\": \"ANDROID\",\n  \"device_token\": \"fcm_token_here\",\n  \"name\": \"John Doe\",\n  \"email\": \"john@example.com\",\n  \"profile_picture\": \"https://example.com/avatar.jpg\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/userSocial",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "userSocial"]
+                        }
+                    }
+                },
+                {
+                    "name": "User Registration",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                            "key": "Content-Type",
+                            "value": "application/json"
+                        }],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"name\": \"John Doe\",\n  \"email\": \"user@example.com\",\n  \"phone_code\": \"+1\",\n  \"phone_number\": \"1234567890\",\n  \"otp_code\": \"123456\",\n  \"password\": \"password123\",\n  \"device_type\": \"ANDROID\",\n  \"device_id\": \"device123\",\n  \"device_unique_id\": \"unique123\",\n  \"lat\": \"40.7128\",\n  \"lng\": \"-74.0060\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/signup",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "signup"]
+                        }
+                    }
+                },
+                {
+                    "name": "User Login",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                            "key": "Content-Type",
+                            "value": "application/json"
+                        }],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"email\": \"user@example.com\",\n  \"password\": \"password123\",\n  \"device_type\": \"ANDROID\",\n  \"device_id\": \"device123\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/login",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "login"]
+                        }
+                    }
+                },
+                {
+                    "name": "Guest Login",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                            "key": "Content-Type",
+                            "value": "application/json"
+                        }],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"device_unique_id\": \"unique_device_123\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/guest_login",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "guest_login"]
+                        }
+                    }
+                },
+                {
+                    "name": "Skip Guest Login",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                            "key": "Content-Type",
+                            "value": "application/json"
+                        }],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"device_unique_id\": \"unique_device_123\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/skip_guest_login",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "skip_guest_login"]
+                        }
+                    }
+                },
+                {
+                    "name": "Logout",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"device_type\": \"ANDROID\",\n  \"device_id\": \"device123\",\n  \"from_all_device\": 0\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/logout",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "logout"]
+                        }
+                    }
+                },
+                {
+                    "name": "Forgot Password",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                            "key": "Content-Type",
+                            "value": "application/json"
+                        }],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"email\": \"user@example.com\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/forgot",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "forgot"]
+                        }
+                    }
+                },
+                {
+                    "name": "Verify OTP",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                            "key": "Content-Type",
+                            "value": "application/json"
+                        }],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"phone_code\": \"+1\",\n  \"phone_number\": \"1234567890\",\n  \"otp_code\": \"123456\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/otp_verify",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "otp_verify"]
+                        }
+                    }
+                },
+                {
+                    "name": "Reset Password",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                            "key": "Content-Type",
+                            "value": "application/json"
+                        }],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"phone_code\": \"+1\",\n  \"phone_number\": \"1234567890\",\n  \"otp_code\": \"123456\",\n  \"password\": \"newpassword123\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/reset_password",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "reset_password"]
+                        }
+                    }
+                },
+                {
+                    "name": "Resend OTP",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                            "key": "Content-Type",
+                            "value": "application/json"
+                        }],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"phone_code\": \"+1\",\n  \"phone_number\": \"1234567890\",\n  \"email\": \"user@example.com\",\n  \"username\": \"johndoe\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/resend_otp",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "resend_otp"]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Users",
+            "item": [{
+                    "name": "Get Profile",
+                    "request": {
+                        "method": "GET",
+                        "header": [{
+                            "key": "Authorization",
+                            "value": "Bearer {{token}}"
+                        }],
+                        "url": {
+                            "raw": "{{base_url}}/api/get_profile?device_unique_id=unique_device_123",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "get_profile"],
+                            "query": [{
+                                "key": "device_unique_id",
+                                "value": "unique_device_123"
+                            }]
+                        }
+                    }
+                },
+                {
+                    "name": "Update Profile",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                            "key": "Authorization",
+                            "value": "Bearer {{token}}"
+                        }],
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [{
+                                    "key": "name",
+                                    "value": "John Doe",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "email",
+                                    "value": "user@example.com",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "phone_code",
+                                    "value": "+1",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "phone_number",
+                                    "value": "1234567890",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "gender",
+                                    "value": "male",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "profile_picture",
+                                    "type": "file",
+                                    "src": []
+                                }
+                            ]
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/update_profile",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "update_profile"]
+                        }
+                    }
+                },
+                {
+                    "name": "Remove Profile Picture",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"status\": 1\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/remove_profile",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "remove_profile"]
+                        }
+                    }
+                },
+                {
+                    "name": "Send Verification Link",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                            "key": "Authorization",
+                            "value": "Bearer {{token}}"
+                        }],
+                        "url": {
+                            "raw": "{{base_url}}/api/send-verification-link",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "send-verification-link"]
+                        }
+                    }
+                },
+                {
+                    "name": "Change Password",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"old_password\": \"oldpassword123\",\n  \"new_password\": \"newpassword123\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/change_password",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "change_password"]
+                        }
+                    }
+                },
+                {
+                    "name": "Update Language",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"lang\": \"en\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/update-lang",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "update-lang"]
+                        }
+                    }
+                },
+                {
+                    "name": "Update Profile Visibility",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"status\": 1\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/profile_seen_permissions",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "profile_seen_permissions"]
+                        }
+                    }
+                },
+                {
+                    "name": "Get Home Data",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"iOSAppVersion\": \"1.0.0\",\n  \"androidAppVersion\": \"1.0.0\",\n  \"device_unique_id\": \"unique_device_123\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/home-data",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "home-data"]
+                        }
+                    }
+                },
+                {
+                    "name": "Upload Chat Media",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                            "key": "Authorization",
+                            "value": "Bearer {{token}}"
+                        }],
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [{
+                                "key": "chat_media",
+                                "type": "file",
+                                "src": []
+                            }]
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/add-chat-media",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "add-chat-media"]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Quran",
+            "item": [{
+                    "name": "Get Chapters",
+                    "request": {
+                        "method": "GET",
+                        "header": [{
+                            "key": "Authorization",
+                            "value": "Bearer {{token}}"
+                        }],
+                        "url": {
+                            "raw": "{{base_url}}/api/chapters?for_kids=0&reciter_id=1",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "chapters"],
+                            "query": [{
+                                    "key": "for_kids",
+                                    "value": "0"
+                                },
+                                {
+                                    "key": "reciter_id",
+                                    "value": "1"
+                                },
+                                {
+                                    "key": "is_quran_streaming",
+                                    "value": "false"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Get Reciter Chapter",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"chapter_id\": 1,\n  \"reciter_id\": 1,\n  \"verse_id\": 1\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/reciter_chapter",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "reciter_chapter"]
+                        }
+                    }
+                },
+                {
+                    "name": "Get Chapter Reciters",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"chapter_id\": 1,\n  \"page\": 1\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/chapter-reciters",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "chapter-reciters"]
+                        }
+                    }
+                },
+                {
+                    "name": "Get Verses",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"chapter_id\": 1,\n  \"reciter_id\": 1,\n  \"keyword\": \"\",\n  \"lang\": \"en\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/verses",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "verses"]
+                        }
+                    }
+                },
+                {
+                    "name": "Get Interactive Verses",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"chapter_id\": 1,\n  \"reciter_id\": 1\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/interactive-verses",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "interactive-verses"]
+                        }
+                    }
+                },
+                {
+                    "name": "Toggle Verse Favourite",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"status\": 1,\n  \"reciter_id\": 1,\n  \"chapter_id\": 1,\n  \"verse_id\": 1\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/reciter-verse-favourite",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "reciter-verse-favourite"]
+                        }
+                    }
+                },
+                {
+                    "name": "Get Favourite Verses",
+                    "request": {
+                        "method": "GET",
+                        "header": [{
+                            "key": "Authorization",
+                            "value": "Bearer {{token}}"
+                        }],
+                        "url": {
+                            "raw": "{{base_url}}/api/reciter-verse-favourite-list",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "reciter-verse-favourite-list"]
+                        }
+                    }
+                },
+                {
+                    "name": "Toggle Chapter Favourite",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"status\": 1,\n  \"reciter_id\": 1,\n  \"chapter_id\": 1,\n  \"verse_number\": -1\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/reciter_chapter_favourite",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "reciter_chapter_favourite"]
+                        }
+                    }
+                },
+                {
+                    "name": "Get Favourite Chapters",
+                    "request": {
+                        "method": "GET",
+                        "header": [{
+                            "key": "Authorization",
+                            "value": "Bearer {{token}}"
+                        }],
+                        "url": {
+                            "raw": "{{base_url}}/api/reciter-chapter-favourite-list",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "reciter-chapter-favourite-list"]
+                        }
+                    }
+                },
+                {
+                    "name": "Update Stage Progress",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"current_chapter_id\": 1,\n  \"current_group\": 1\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/update-stage",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "update-stage"]
+                        }
+                    }
+                },
+                {
+                    "name": "Save Pronunciation Accuracy",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"chapter_id\": 1,\n  \"verse_id\": 1,\n  \"accuracy\": 85.5,\n  \"description\": \"Good pronunciation\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/save-accuracy",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "save-accuracy"]
+                        }
+                    }
+                },
+                {
+                    "name": "Search Audio/Shazam",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"keyword\": \"الله\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/search-shazam",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "search-shazam"]
+                        }
+                    }
+                },
+                {
+                    "name": "Generate Verse Numbers",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                            "key": "Authorization",
+                            "value": "Bearer {{token}}"
+                        }],
+                        "url": {
+                            "raw": "{{base_url}}/api/generate-verse-number",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "generate-verse-number"]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Common",
+            "item": [{
+                    "name": "Get Page Content",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                            "key": "lang",
+                            "value": "en"
+                        }],
+                        "url": {
+                            "raw": "{{base_url}}/api/pages/about-us",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "pages", "about-us"]
+                        }
+                    }
+                },
+                {
+                    "name": "Get FAQ",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                            "key": "lang",
+                            "value": "en"
+                        }],
+                        "url": {
+                            "raw": "{{base_url}}/api/faq",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "faq"]
+                        }
+                    }
+                },
+                {
+                    "name": "Submit Contact Form",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                            "key": "Content-Type",
+                            "value": "application/json"
+                        }],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"name\": \"John Doe\",\n  \"email\": \"john@example.com\",\n  \"subject\": \"General Inquiry\",\n  \"message\": \"I would like to know more about your services.\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/contact-us",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "contact-us"]
+                        }
+                    }
+                },
+                {
+                    "name": "Get Settings",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/api/settings",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "settings"]
+                        }
+                    }
+                },
+                {
+                    "name": "Get Videos",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"music_album_id\": 1,\n  \"reciter_id\": 5,\n  \"page\": 1\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/videos",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "videos"]
+                        }
+                    }
+                },
+                {
+                    "name": "Get Reciters",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"chapter_id\": 1,\n  \"page\": 1\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/reciters",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "reciters"]
+                        }
+                    }
+                },
+                {
+                    "name": "Follow/Unfollow Reciter",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"reciter_id\": 5\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/reciter-follower",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "reciter-follower"]
+                        }
+                    }
+                },
+                {
+                    "name": "Get Followed Reciters",
+                    "request": {
+                        "method": "GET",
+                        "header": [{
+                            "key": "Authorization",
+                            "value": "Bearer {{token}}"
+                        }],
+                        "url": {
+                            "raw": "{{base_url}}/api/reciter-follower-list",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "reciter-follower-list"]
+                        }
+                    }
+                },
+                {
+                    "name": "Add/Remove Bookmark",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"reciter_id\": 5,\n  \"chapter_id\": 1,\n  \"verse_number\": 10,\n  \"status\": 1\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/bookmark",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "bookmark"]
+                        }
+                    }
+                },
+                {
+                    "name": "Global Search",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"type\": \"QURAN\",\n  \"keyword\": \"الله\",\n  \"sub_type\": \"CHAPTER\",\n  \"page\": 1\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/search",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "search"]
+                        }
+                    }
+                },
+                {
+                    "name": "Get API Logs",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/api/api-log",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "api-log"]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Athkar",
+            "item": [{
+                    "name": "Get Athkar Categories",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                            "key": "Content-Type",
+                            "value": "application/json"
+                        }],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"for_kids\": 0\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/athkar-category",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "athkar-category"]
+                        }
+                    }
+                },
+                {
+                    "name": "Get Athkar Subcategories",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                            "key": "Content-Type",
+                            "value": "application/json"
+                        }],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"athkar_category_id\": 1,\n  \"keyword\": \"morning\",\n  \"reciter_id\": 1\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/athkar-sub-category",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "athkar-sub-category"]
+                        }
+                    }
+                },
+                {
+                    "name": "Toggle Athkar Favourite",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"status\": 1,\n  \"athkar_id\": 1,\n  \"sub_athkar_id\": 5\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/athkar-subcategory-favourite",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "athkar-subcategory-favourite"]
+                        }
+                    }
+                },
+                {
+                    "name": "Get Favourite Athkar List",
+                    "request": {
+                        "method": "GET",
+                        "header": [{
+                            "key": "Authorization",
+                            "value": "Bearer {{token}}"
+                        }],
+                        "url": {
+                            "raw": "{{base_url}}/api/athkar-subcategory-favourite-list",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "athkar-subcategory-favourite-list"]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Dua",
+            "item": [{
+                    "name": "Get Dua Categories",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                            "key": "Content-Type",
+                            "value": "application/json"
+                        }],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"for_kids\": 0\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/dua-category",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "dua-category"]
+                        }
+                    }
+                },
+                {
+                    "name": "Get Dua Subcategories",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                            "key": "Content-Type",
+                            "value": "application/json"
+                        }],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"dua_category_id\": 1,\n  \"keyword\": \"travel\",\n  \"reciter_id\": 1\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/dua-sub-category",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "dua-sub-category"]
+                        }
+                    }
+                },
+                {
+                    "name": "Toggle Dua Favourite",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"status\": 1,\n  \"dua_id\": 1,\n  \"sub_dua_id\": 5\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/dua-subcategory-favourite",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "dua-subcategory-favourite"]
+                        }
+                    }
+                },
+                {
+                    "name": "Get Favourite Dua List",
+                    "request": {
+                        "method": "GET",
+                        "header": [{
+                            "key": "Authorization",
+                            "value": "Bearer {{token}}"
+                        }],
+                        "url": {
+                            "raw": "{{base_url}}/api/dua-subcategory-favourite-list",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "dua-subcategory-favourite-list"]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Music",
+            "item": [{
+                    "name": "Get Music Albums",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                            "key": "Content-Type",
+                            "value": "application/json"
+                        }],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"for_kids\": 0\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/music-album",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "music-album"]
+                        }
+                    }
+                },
+                {
+                    "name": "Get Songs",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"music_album_id\": 1,\n  \"reciter_id\": 1\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/songs",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "songs"]
+                        }
+                    }
+                },
+                {
+                    "name": "Toggle Song Favourite",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"status\": 1,\n  \"music_album_id\": 1,\n  \"song_id\": 5\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/song-favourite",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "song-favourite"]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Quiz",
+            "item": [{
+                    "name": "Get Quizzes by Type",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"type\": \"islamic_history\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/get-quiz",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "get-quiz"]
+                        }
+                    }
+                },
+                {
+                    "name": "Get Quiz Questions",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"quiz_id\": 1\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/get-question",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "get-question"]
+                        }
+                    }
+                },
+                {
+                    "name": "Submit Quiz Answers",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"quiz_id\": 1,\n  \"time_spent\": 300,\n  \"answers\": \"[{\\\"question_id\\\": 1, \\\"answer\\\": 2}]\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/quiz-answer",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "quiz-answer"]
+                        }
+                    }
+                },
+                {
+                    "name": "Get Leaderboard",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                            "key": "Authorization",
+                            "value": "Bearer {{token}}"
+                        }],
+                        "url": {
+                            "raw": "{{base_url}}/api/get-leaderboard",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "get-leaderboard"]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Radio",
+            "item": [{
+                    "name": "Get Radio Channels",
+                    "request": {
+                        "method": "GET",
+                        "header": [{
+                            "key": "Authorization",
+                            "value": "Bearer {{token}}"
+                        }],
+                        "url": {
+                            "raw": "{{base_url}}/api/radio-channels",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "radio-channels"]
+                        }
+                    }
+                },
+                {
+                    "name": "Add Radio Stream",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"title\": \"Morning Nasheed\",\n  \"sub_title\": \"Islamic Songs Collection\",\n  \"song_id\": \"[1,2,3]\",\n  \"start_time\": \"08:00\",\n  \"end_time\": \"10:00\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/radio/add-stream",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "radio", "add-stream"]
+                        }
+                    }
+                },
+                {
+                    "name": "Get Active Streams",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/api/radio/get-stream",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "radio", "get-stream"]
+                        }
+                    }
+                },
+                {
+                    "name": "Get Radio Station Details",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                            "key": "Content-Type",
+                            "value": "application/json"
+                        }],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"station_id\": 1\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/radio/station-detail",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "radio", "station-detail"]
+                        }
+                    }
+                },
+                {
+                    "name": "Get Playlist Songs",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                            "key": "Content-Type",
+                            "value": "application/json"
+                        }],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"timeslot\": \"MORNING\",\n  \"channel_id\": 1\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/radio/playlist-songs",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "radio", "playlist-songs"]
+                        }
+                    }
+                },
+                {
+                    "name": "Get Active Timeslot",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/api/radio/active-timeslot",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "radio", "active-timeslot"]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Reels",
+            "item": [{
+                    "name": "Get Reels List",
+                    "request": {
+                        "method": "GET",
+                        "header": [{
+                            "key": "Authorization",
+                            "value": "Bearer {{token}}"
+                        }],
+                        "url": {
+                            "raw": "{{base_url}}/api/reels/list?user_id=1",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "reels", "list"],
+                            "query": [{
+                                "key": "user_id",
+                                "value": "1"
+                            }]
+                        }
+                    }
+                },
+                {
+                    "name": "Get Reel Details",
+                    "request": {
+                        "method": "GET",
+                        "header": [{
+                            "key": "Authorization",
+                            "value": "Bearer {{token}}"
+                        }],
+                        "url": {
+                            "raw": "{{base_url}}/api/reels/details?reel_id=base64_encoded_id",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "reels", "details"],
+                            "query": [{
+                                "key": "reel_id",
+                                "value": "base64_encoded_id"
+                            }]
+                        }
+                    }
+                },
+                {
+                    "name": "Upload Reel",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                            "key": "Authorization",
+                            "value": "Bearer {{token}}"
+                        }],
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [{
+                                    "key": "video",
+                                    "type": "file",
+                                    "src": []
+                                },
+                                {
+                                    "key": "description",
+                                    "value": "Reel description",
+                                    "type": "text"
+                                }
+                            ]
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/reels/add",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "reels", "add"]
+                        }
+                    }
+                },
+                {
+                    "name": "Delete Reel",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"reel_id\": 1\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/reels/delete",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "reels", "delete"]
+                        }
+                    }
+                },
+                {
+                    "name": "Like/Dislike Reel",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"reel_id\": 1,\n  \"type\": \"LIKE\",\n  \"status\": 1\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/reels/like-dislike",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "reels", "like-dislike"]
+                        }
+                    }
+                },
+                {
+                    "name": "Add Reel Comment",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"reel_id\": 1,\n  \"comment\": \"Great content!\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/reels/comment/add",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "reels", "comment", "add"]
+                        }
+                    }
+                },
+                {
+                    "name": "Get Reel Comments",
+                    "request": {
+                        "method": "GET",
+                        "header": [{
+                            "key": "Authorization",
+                            "value": "Bearer {{token}}"
+                        }],
+                        "url": {
+                            "raw": "{{base_url}}/api/reels/comment/list?reel_id=1",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "reels", "comment", "list"],
+                            "query": [{
+                                "key": "reel_id",
+                                "value": "1"
+                            }]
+                        }
+                    }
+                },
+                {
+                    "name": "Delete Comment",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"comment_id\": 1\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/reels/comment/delete",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "reels", "comment", "delete"]
+                        }
+                    }
+                },
+                {
+                    "name": "Add View to Reel",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"reel_id\": 1\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/reels/view",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "reels", "view"]
+                        }
+                    }
+                },
+                {
+                    "name": "Report Reel",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"reel_id\": 1,\n  \"message\": \"Inappropriate content\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/reels/report",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "reels", "report"]
+                        }
+                    }
+                },
+                {
+                    "name": "Report Comment",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"reel_id\": 1,\n  \"reel_comment_id\": 1,\n  \"message\": \"Inappropriate comment\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/reels/comment/report",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "reels", "comment", "report"]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Plans & Subscription",
+            "item": [{
+                    "name": "Get Subscription Plans",
+                    "request": {
+                        "method": "GET",
+                        "header": [{
+                            "key": "Authorization",
+                            "value": "Bearer {{token}}"
+                        }],
+                        "url": {
+                            "raw": "{{base_url}}/api/plans",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "plans"]
+                        }
+                    }
+                },
+                {
+                    "name": "Purchase Plan",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"plan_id\": 1,\n  \"transaction_id\": \"txn_123456\",\n  \"receipt\": \"receipt_data\",\n  \"device_type\": \"ios\",\n  \"currency\": \"USD\",\n  \"device_id\": \"device123\",\n  \"payment_amount\": 9.99\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/plan/purchase",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "plan", "purchase"]
+                        }
+                    }
+                },
+                {
+                    "name": "Get Purchase History",
+                    "request": {
+                        "method": "GET",
+                        "header": [{
+                            "key": "Authorization",
+                            "value": "Bearer {{token}}"
+                        }],
+                        "url": {
+                            "raw": "{{base_url}}/api/plan/history",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "plan", "history"]
+                        }
+                    }
+                },
+                {
+                    "name": "Stop Subscription",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"plan_id\": 1\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/plan/stop",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "plan", "stop"]
+                        }
+                    }
+                },
+                {
+                    "name": "Initiate Transaction",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                            "key": "Authorization",
+                            "value": "Bearer {{token}}"
+                        }],
+                        "url": {
+                            "raw": "{{base_url}}/api/plan/initiate",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "plan", "initiate"]
+                        }
+                    }
+                },
+                {
+                    "name": "Cancel Auto-Renewal",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                            "key": "Authorization",
+                            "value": "Bearer {{token}}"
+                        }],
+                        "url": {
+                            "raw": "{{base_url}}/api/plan/cancel",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "plan", "cancel"]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Groups",
+            "item": [{
+                    "name": "Create Group",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                            "key": "Authorization",
+                            "value": "Bearer {{token}}"
+                        }],
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [{
+                                    "key": "group_name",
+                                    "value": "My Study Group",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "image",
+                                    "type": "file",
+                                    "src": []
+                                },
+                                {
+                                    "key": "members",
+                                    "value": "1,2,3",
+                                    "type": "text"
+                                }
+                            ]
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/group/create",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "group", "create"]
+                        }
+                    }
+                },
+                {
+                    "name": "Get Group Details",
+                    "request": {
+                        "method": "GET",
+                        "header": [{
+                            "key": "Authorization",
+                            "value": "Bearer {{token}}"
+                        }],
+                        "url": {
+                            "raw": "{{base_url}}/api/group/detail?group_id=1",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "group", "detail"],
+                            "query": [{
+                                "key": "group_id",
+                                "value": "1"
+                            }]
+                        }
+                    }
+                },
+                {
+                    "name": "Get My Groups",
+                    "request": {
+                        "method": "GET",
+                        "header": [{
+                            "key": "Authorization",
+                            "value": "Bearer {{token}}"
+                        }],
+                        "url": {
+                            "raw": "{{base_url}}/api/group/my-groups",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "group", "my-groups"]
+                        }
+                    }
+                },
+                {
+                    "name": "Delete Group",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"group_id\": 1\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/group/delete",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "group", "delete"]
+                        }
+                    }
+                },
+                {
+                    "name": "Edit Group",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                            "key": "Authorization",
+                            "value": "Bearer {{token}}"
+                        }],
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [{
+                                    "key": "group_id",
+                                    "value": "1",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "group_name",
+                                    "value": "Updated Group Name",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "image",
+                                    "type": "file",
+                                    "src": []
+                                }
+                            ]
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/group/edit",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "group", "edit"]
+                        }
+                    }
+                },
+                {
+                    "name": "Add Group Members",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"group_id\": 1,\n  \"members\": \"4,5,6\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/group/add-members",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "group", "add-members"]
+                        }
+                    }
+                },
+                {
+                    "name": "Delete Group Member",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"group_id\": 1,\n  \"members\": 2\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/group/delete-member",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "group", "delete-member"]
+                        }
+                    }
+                },
+                {
+                    "name": "Search Groups",
+                    "request": {
+                        "method": "GET",
+                        "header": [{
+                            "key": "Authorization",
+                            "value": "Bearer {{token}}"
+                        }],
+                        "url": {
+                            "raw": "{{base_url}}/api/group/search?keyword=study",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "group", "search"],
+                            "query": [{
+                                "key": "keyword",
+                                "value": "study"
+                            }]
+                        }
+                    }
+                },
+                {
+                    "name": "Accept/Decline Group Request",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"group_id\": 1,\n  \"status\": \"ACCEPT\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/group/request-action",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "group", "request-action"]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Location",
+            "item": [{
+                    "name": "Resolve Current Tenant (GET)",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/api/tenant/current?lat=24.7136&lng=46.6753",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "tenant", "current"],
+                            "query": [{
+                                    "key": "lat",
+                                    "value": "24.7136"
+                                },
+                                {
+                                    "key": "lng",
+                                    "value": "46.6753"
+                                },
+                                {
+                                    "key": "ip",
+                                    "value": "8.8.8.8"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Resolve Current Tenant (POST)",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                            "key": "Content-Type",
+                            "value": "application/json"
+                        }],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"lat\": 24.7136,\n  \"lng\": 46.6753,\n  \"ip\": \"8.8.8.8\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/tenant/current",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "tenant", "current"]
+                        }
+                    }
+                }
+            ]
+        }
+    ],
+    "variable": [{
+            "key": "base_url",
+            "value": "http://localhost:8000",
+            "type": "string"
+        },
+        {
+            "key": "token",
+            "value": "",
+            "type": "string"
+        }
+    ],
+    "auth": {
+        "type": "bearer",
+        "bearer": [{
+            "key": "token",
+            "value": "{{token}}",
+            "type": "string"
+        }]
+    }
+}

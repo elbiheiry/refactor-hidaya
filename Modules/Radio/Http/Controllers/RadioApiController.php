@@ -14,7 +14,7 @@ use Modules\Radio\Entities\{Playlist, TimeSlot};
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\{App, Auth, Bus, Validator};
+use Illuminate\Support\Facades\{App, Auth, Bus, Cache, Validator};
 use Modules\Music\Entities\Song as EntitiesSong;
 
 class RadioApiController extends ApiController
@@ -162,7 +162,16 @@ class RadioApiController extends ApiController
         ]);
         if ($this->validate($validator)) {
             try {
-                $streams = Stream::where('date', date('Y-m-d'))->where('start_time', '<=', date('H:i'))->where('end_time', '>', date('H:i'))->with('user')->orderBY('id', 'desc')->paginate(20);
+                // Cache per-minute window (stream list only changes at minute boundaries)
+                $cacheKey = 'radio_streams:' . date('Y-m-d_H:i');
+                $streams  = Cache::remember($cacheKey, 60, function () {
+                    return Stream::where('date', date('Y-m-d'))
+                        ->where('start_time', '<=', date('H:i'))
+                        ->where('end_time', '>', date('H:i'))
+                        ->with('user')
+                        ->orderBy('id', 'desc')
+                        ->paginate(20);
+                });
                 if (isset($streams[0])) {
                     $this->status  = "true";
                     $this->message = trans('api_common.radio.get_stream');

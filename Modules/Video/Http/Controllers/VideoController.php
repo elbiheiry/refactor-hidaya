@@ -3,6 +3,7 @@
 namespace Modules\Video\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\Tenant;
 use Modules\Reciter\Entities\Reciter;
 use Modules\Music\Entities\MusicAlbum;
 use Modules\Video\Entities\Video;
@@ -102,13 +103,15 @@ class VideoController extends Controller
 
     public function create(): View
     {
+        $tenants = Tenant::pluck('name', 'id')->toArray();
         return view("video::create", [
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
             'categories' => MusicAlbum::whereStatus(true)->orderBy('en_title')->get()->pluck('title', 'id'),
             'reciters' => Reciter::whereStatus(true)->orderBy('en_title')->get()->pluck('title', 'id'),
-            'regions' => []
+            'regions' => [],
+            'tenants' => $tenants
         ]);
     }
 
@@ -142,13 +145,15 @@ class VideoController extends Controller
 
     public function edit($id): View
     {
+        $tenants = Tenant::pluck('name', 'id')->toArray();
         return view("video::edit", [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
-            'sdata' => $this->Models::findOrFail(decrypt($id)),
+            'sdata' => $this->Models::withoutGlobalScopes()->findOrFail(decrypt($id)),
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
             'categories' => MusicAlbum::whereStatus(true)->orderBy('en_title')->get()->pluck('title', 'id'),
             'reciters' => Reciter::whereStatus(true)->orderBy('en_title')->get()->pluck('title', 'id'),
+            'tenants' => $tenants,
         ]);
     }
 

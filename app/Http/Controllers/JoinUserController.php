@@ -86,10 +86,6 @@ class JoinUserController extends Controller
             try {
                 $user = User::findOrFail($id);
 
-                $city = City::getCityByGoogleLocation($input);
-
-                $user->city_id = $city->id;
-
                 $user->first_name = $input['first_name'];
                 $user->last_name = $input['last_name'];
                 $user->phone_code = empty($input['phone']) ? null : $input['ccode'];

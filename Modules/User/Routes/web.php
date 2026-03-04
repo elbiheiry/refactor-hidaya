@@ -14,7 +14,7 @@ Route::group(['middleware' => ['web']], function () {
 });
 
 // Admin routes for User management
-Route::prefix('admin')->name('admin.')->middleware(['auth:admin', 'admin'])->group(function () {
+Route::prefix('admin')->name('admin.')->middleware(['auth:admin', 'admin', 'admin_tenant'])->group(function () {
     Route::get('user/update_status', [UserController::class, 'updateStatus'])->name('user.status');
     Route::resource('user', UserController::class);
 });

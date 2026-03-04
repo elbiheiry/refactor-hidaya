@@ -2,9 +2,11 @@
 
 namespace Modules\Subscription\Providers;
 
+use Modules\Subscription\Services\DigiMatrix;
+use Modules\Subscription\Services\MobiMind as MobiMindService;
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Database\Eloquent\Factory;
 use Illuminate\Support\Facades\Config;
+use Modules\Subscription\Factories\SubscriptionOperationFactory;
 
 class SubscriptionServiceProvider extends ServiceProvider
 {
@@ -39,6 +41,13 @@ class SubscriptionServiceProvider extends ServiceProvider
     public function register()
     {
         $this->app->register(RouteServiceProvider::class);
+
+        $this->app->singleton(SubscriptionOperationFactory::class, function ($app) {
+            return new SubscriptionOperationFactory(
+                $app->make(MobiMindService::class),
+                $app->make(DigiMatrix::class)
+            );
+        });
     }
 
     /**

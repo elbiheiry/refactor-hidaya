@@ -4,6 +4,7 @@ namespace Modules\Athkar\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
+use App\Models\Tenant;
 use Modules\Athkar\Http\Requests\AthkarCategoryRequest;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\{Auth, Storage, Validator};
@@ -95,11 +96,13 @@ class AthkarCategoryController extends Controller
 
     public function create(Request $request)
     {
+        $tenants = Tenant::pluck('name', 'id')->toArray();
         $data = [
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
-            'regions' => []
+            'regions' => [],
+            'tenants' => $tenants,
         ];
         return view('athkar::athkar_category.create', $data);
     }
@@ -136,12 +139,14 @@ class AthkarCategoryController extends Controller
     {
         $id = decrypt($id);
 
-        $datas = $this->Models::where('id', $id)->first();
+        $datas = $this->Models::withoutGlobalScopes()->where('id', $id)->first();
+        $tenants = Tenant::pluck('name', 'id')->toArray();
         $data = [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
             'sdata' => $datas,
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
+            'tenants' => $tenants,
         ];
         return view('athkar::athkar_category.edit', $data);
     }

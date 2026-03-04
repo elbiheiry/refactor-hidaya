@@ -4,6 +4,7 @@ namespace Modules\Music\Http\Controllers\Admin;
 
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use App\Models\Tenant;
 use Modules\Music\Http\Requests\MusicAlbumRequest;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -101,11 +102,13 @@ class MusicAlbumController extends Controller
 
     public function create(Request $request)
     {
+        $tenants = Tenant::pluck('name', 'id')->toArray();
         $data = [
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
-            'regions' => []
+            'regions' => [],
+            'tenants' => $tenants,
         ];
         return view('music::admin.' . $this->pageUrl . '.create', $data);
     }
@@ -145,12 +148,14 @@ class MusicAlbumController extends Controller
     {
         $id = decrypt($id);
 
-        $datas = $this->Models::where('id', $id)->first();
+        $datas = $this->Models::withoutGlobalScopes()->where('id', $id)->first();
+        $tenants = Tenant::pluck('name', 'id')->toArray();
         $data = [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
             'sdata' => $datas,
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
+            'tenants' => $tenants,
         ];
         return view('music::admin.' . $this->pageUrl . '.edit', $data);
     }

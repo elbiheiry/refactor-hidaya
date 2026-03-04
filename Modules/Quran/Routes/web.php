@@ -9,7 +9,7 @@ use Modules\Quran\Http\Controllers\{ChapterController, VerseController};
 |--------------------------------------------------------------------------
 */
 
-Route::group(['middleware' => ['auth:admin', 'admin'], 'prefix' => 'admin', 'as' => 'admin.'], function () {
+Route::group(['middleware' => ['auth:admin', 'admin', 'admin_tenant'], 'prefix' => 'admin', 'as' => 'admin.'], function () {
 
     /* chapter management */
     Route::get('chapter/update_status', [ChapterController::class, 'updateStatus'])->name('chapter.status');

@@ -2,12 +2,15 @@
 
 namespace Modules\Banner\Entities;
 
+use App\Traits\BelongsToTenant;
 use Modules\Common\Entities\MobileScreen;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Banner extends Model
 {
+    use BelongsToTenant;
+
     protected $guarded = [];
 
     public function getModel($limit = null, $offset = null, $search = null, $orderby = null, $order = null)

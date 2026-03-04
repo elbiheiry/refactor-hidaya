@@ -3,6 +3,7 @@
 namespace Modules\Radio\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\Tenant;
 use Modules\Radio\Http\Requests\ChannelRequest;
 use Modules\Radio\Entities\Channel;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -118,12 +119,14 @@ class ChannelController extends Controller
     {
         $id = decrypt($id);
 
-        $datas = $this->Models::where('id', $id)->first();
+        $datas = $this->Models::withoutGlobalScopes()->where('id', $id)->first();
+        $tenants = Tenant::pluck('name', 'id')->toArray();
         $data = [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
             'sdata' => $datas,
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
+            'tenants' => $tenants,
         ];
         return view('radio::channel.edit', $data);
     }

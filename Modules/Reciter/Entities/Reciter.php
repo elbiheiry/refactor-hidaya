@@ -53,3 +53,4 @@ class Reciter extends Model implements TranslatableContract
         return ReciterFollower::where('reciter_id', $this->id)->count();
     }
 }
+

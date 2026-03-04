@@ -5,6 +5,18 @@
             <div class="card-body">
                 <div class="row">
                     <div class="col-md-6">
+                        <div class="form-group">
+                            <label class="control-label label-custom required">{{ trans('admin_lang.tenant') }}*</label>
+                            {!! Form::select('tenant_id', $tenants ?? [], isset($sdata) ? $sdata->tenant_id : app('tenant')->id ?? null, [
+                                'class' => 'form-control tenant-selector',
+                                'placeholder' => trans('admin_lang.select_the') . ' ' . trans('admin_lang.tenant'),
+                                'required' => 'required',
+                            ]) !!}
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6">
                         <label for="athkar_category"
                             class="control-label label-custom required">{!! trans('admin_lang.athkar_category') !!}*</label>
                         <div class="form-group @if ($errors->has('athkar_category_id')) has-error @endif">

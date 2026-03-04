@@ -2,6 +2,7 @@
 
 namespace Modules\Video\Entities;
 
+use App\Traits\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Reciter\Entities\Reciter;
@@ -11,11 +12,12 @@ use Astrotomic\Translatable\Translatable;
 
 class Video extends Model implements TranslatableContract
 {
-    use HasFactory, Translatable;
+    use HasFactory, Translatable, BelongsToTenant;
 
     public $translatedAttributes = ['title'];
 
     protected $fillable = [
+        'tenant_id',
         'music_album_id',
         'reciter_id',
         'image',
@@ -64,3 +66,4 @@ class Video extends Model implements TranslatableContract
         return $this->belongsTo(Reciter::class, 'reciter_id');
     }
 }
+

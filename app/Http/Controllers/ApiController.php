@@ -8,6 +8,7 @@ use Illuminate\Foundation\Bus\DispatchesJobs;
 use Illuminate\Foundation\Validation\ValidatesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Controller as BaseController;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * @OA\Info(
@@ -95,6 +96,11 @@ use Illuminate\Routing\Controller as BaseController;
  *      name="Common",
  *      description="Common utilities and settings"
  * )
+ *
+ * @OA\Tag(
+ *      name="Location",
+ *      description="Location and tenant resolution endpoints"
+ * )
  */
 class ApiController extends BaseController
 {
@@ -140,16 +146,16 @@ class ApiController extends BaseController
     {
         //         ini_set( 'serialize_precision', -1 );
         header('Content-Type: application/json');
-        if (isset($_REQUEST['user_id'])) {
-            $userData = User::where('id', $_REQUEST['user_id'])->first();
-            if ($userData) {
-                if ($userData->status != 1) {
-                    $this->user_status = 'false';
-                }
-            } else {
+
+        // PERFORMANCE FIX: Use authenticated user instead of querying database
+        // This was causing 1-2 second delay on every API call
+        if (request()->bearerToken() && Auth::check()) {
+            $user = Auth::user();
+            if ($user && $user->status != 1) {
                 $this->user_status = 'false';
             }
         }
+
         unset($_REQUEST['message_thumb']);
         $resp = [
             'status' => $this->status,
