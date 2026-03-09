@@ -6,23 +6,7 @@
 			<div class="d-flex align-items-left align-items-md-center flex-column flex-md-row">
             	<div>
                   <h2 class="text-white pb-2 fw-bold">Dashboard</h2>
-                  @if($currentTenant)
-                    <p class="text-white"><small>Current Tenant: <strong>{{ $currentTenant->name }} ({{ $currentTenant->short_code }})</strong></small></p>
-                  @endif
                 </div>
-                <div class="ml-md-auto py-2 py-md-0">
-                  <form method="GET" class="form-inline" style="display: flex; gap: 10px;">
-                    <select name="tenant_id" class="form-control form-control-sm" onchange="this.form.submit()" style="min-width: 200px;">
-                      <option value="">Select Tenant...</option>
-                      @foreach($tenants as $tenant)
-                        <option value="{{ $tenant->id }}" {{ $currentTenantId == $tenant->id ? 'selected' : '' }}>
-                          {{ $tenant->name }} ({{ $tenant->short_code }})
-                        </option>
-                      @endforeach
-                    </select>
-                  </form>
-                </div>
-        		<div style="display: none;"> <a href="#" class="btn btn-white btn-border btn-round mr-2">Manage</a> <a href="#" class="btn btn-secondary btn-round">Add Dish</a> </div>
 			</div>
         </div>
 	</div>
