@@ -40,7 +40,10 @@ class Kernel extends HttpKernel
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
             //\App\Http\Middleware\Localization::class, // ankit
         ],
-        "Apis" => [ApiUser::class],
+        "Apis" => [
+            ApiUser::class,
+            \App\Http\Middleware\GzipResponse::class,
+        ],
         'api' => [
             'throttle:60,1',
             'bindings',
