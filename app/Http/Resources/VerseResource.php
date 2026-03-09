@@ -17,29 +17,22 @@ class VerseResource extends JsonResource
     {
         // Use the locale already resolved by the controller constructor
         // (safe against missing/differently-cased lang header)
-        $locale      = App::getLocale();
-        $verseTitle  = $this->translations->firstWhere('locale', $locale)?->title
+        // $locale      = App::getLocale();
+        $verseTitle  = $this->translations->firstWhere('locale', request('lang'))?->title
             ?? $this->translations->firstWhere('locale', 'ar')?->title
             ?? '';
 
         return [
-            'id' => (int) $this->id,
-            'en_title' => (string) ($this->translations->firstWhere('locale', 'en')?->title ?? ''),
-            'ar_title' => (string) ($this->translations->firstWhere('locale', 'ar')?->title ?? ''),
-            'fr_title' => (string) ($this->translations->firstWhere('locale', 'fr')?->title ?? ''),
-            'ur_title' => (string) ($this->translations->firstWhere('locale', 'ur')?->title ?? ''),
-            'hi_title' => (string) ($this->translations->firstWhere('locale', 'hi')?->title ?? ''),
-            'id_title' => (string) ($this->translations->firstWhere('locale', 'id')?->title ?? ''),
-            'ms_title' => (string) ($this->translations->firstWhere('locale', 'ms')?->title ?? ''),
-            'tr_title' => (string) ($this->translations->firstWhere('locale', 'tr')?->title ?? ''),
-            'verse_title' => (string) $verseTitle,
+            'id'           => (int) $this->id,
+            'verse_title'  => (string) $verseTitle,
+            'ar_title'     => (string) ($this->translations->firstWhere('locale', 'ar')?->title ?? ''),
             'verse_number' => (int) $this->verse_number,
-            'chapter_id' => (int) $this->chapter_id,
-            'status' => (int) $this->status,
-            'created_at' => (string) $this->created_at,
-            'updated_at' => (string) $this->updated_at,
-            'description' => (string) $this->description,
-            'keyword' => (string) $this->keyword
+            'chapter_id'   => (int) $this->chapter_id,
+            'status'       => (int) $this->status,
+            'created_at'   => (string) $this->created_at,
+            'updated_at'   => (string) $this->updated_at,
+            'description'  => (string) $this->description,
+            'keyword'      => (string) $this->keyword,
         ];
     }
 }
