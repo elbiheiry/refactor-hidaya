@@ -39,6 +39,46 @@
             
             
             <ul class="navbar-nav topbar-nav ml-md-auto align-items-center">
+                @if(isset($adminTenants) && $adminTenants->count() > 1)
+                <li class="nav-item dropdown hidden-caret mr-2">
+                    <a class="nav-link dropdown-toggle" href="#" id="tenantSwitcherDropdown" role="button"
+                       data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"
+                       style="display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.15);border-radius:20px;padding:5px 14px;border:1px solid rgba(255,255,255,.25);">
+                        <i class="fa fa-building" style="font-size:13px;"></i>
+                        <span style="font-size:13px;font-weight:600;max-width:150px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">
+                            {{ $adminCurrentTenant ? $adminCurrentTenant->name : 'Select Tenant' }}
+                        </span>
+                        @if($adminCurrentTenant)
+                            <span style="font-size:10px;opacity:.75;font-weight:400;">({{ $adminCurrentTenant->short_code }})</span>
+                        @endif
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-right animated fadeIn" aria-labelledby="tenantSwitcherDropdown"
+                         style="min-width:220px;border-radius:10px;box-shadow:0 5px 25px rgba(0,0,0,.15);border:none;overflow:hidden;padding:0;">
+                        <div style="background:#1a6aab;padding:10px 15px;">
+                            <span style="color:#fff;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;opacity:.85;">
+                                <i class="fa fa-building mr-1"></i> Select Tenant
+                            </span>
+                        </div>
+                        @foreach($adminTenants as $t)
+                            @php $isActive = isset($adminCurrentTenantId) && $adminCurrentTenantId == $t->id; @endphp
+                            <a class="dropdown-item d-flex align-items-center justify-content-between"
+                               href="{{ url()->current() }}?tenant_id={{ $t->id }}"
+                               style="padding:10px 15px;{{ $isActive ? 'background:#f0f6ff;font-weight:600;' : '' }}">
+                                <span>
+                                    <span style="display:block;font-size:13px;">{{ $t->name }}</span>
+                                    <small style="color:#999;font-size:11px;">{{ $t->short_code }}</small>
+                                </span>
+                                @if($isActive)
+                                    <i class="fa fa-check-circle" style="color:#1a6aab;font-size:14px;"></i>
+                                @endif
+                            </a>
+                            @if(!$loop->last)
+                                <div class="dropdown-divider" style="margin:0;"></div>
+                            @endif
+                        @endforeach
+                    </div>
+                </li>
+                @endif
                 <li class="nav-item toggle-nav-search hidden-caret">
                     <a class="nav-link" data-toggle="collapse" href="#search-nav" role="button" aria-expanded="false" aria-controls="search-nav">
                         <i class="fa fa-search"></i>
@@ -277,6 +317,8 @@
     </nav>
     <!-- End Navbar -->
 </div>
+
+
 
 
 

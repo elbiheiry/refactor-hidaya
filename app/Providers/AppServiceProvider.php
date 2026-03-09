@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\Tenant;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\ServiceProvider;
@@ -41,6 +42,14 @@ class AppServiceProvider extends ServiceProvider
         view()->share([
             'locales' => config('translatable.locales')
         ]);
+
+        // Share tenant context to all admin views
+        view()->composer('admin.*', function ($view) {
+            $view->with('adminTenants', Tenant::orderBy('name')->get());
+            $currentTenant = app()->bound('tenant') ? app('tenant') : null;
+            $view->with('adminCurrentTenant', $currentTenant);
+            $view->with('adminCurrentTenantId', $currentTenant ? $currentTenant->id : null);
+        });
     }
 
     /**
