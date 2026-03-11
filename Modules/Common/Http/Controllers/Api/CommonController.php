@@ -1132,6 +1132,7 @@ class CommonController extends ApiController
         $this->response();
     }
 
+
     /**
      * @OA\Post(
      *     path="/api/search",
@@ -1242,28 +1243,15 @@ class CommonController extends ApiController
                     case 'QURAN':
                         $sub_type = isset($input['sub_type']) ? $input['sub_type'] : '';
 
-                        if ($sub_type === 'CHAPTER_VERSES') {
-                            // Paginated verse search within a single chapter.
-                            // chapter_id is required for this sub_type.
-                            $chapterVersesValidator = Validator::make($request->all(), [
-                                'chapter_id' => 'required|integer|min:1',
-                            ]);
-                            if ($this->validate($chapterVersesValidator)) {
-                                $cacheKey = 'chapter_verses_search_' . $locale . '_' . md5($request->keyword . $request->chapter_id . ($request->page ?? 1));
-                                $data = Cache::remember($cacheKey, now()->addMinutes(30), function () use ($request, $locale) {
-                                    return $this->searchChapterVerses($request, $locale);
-                                });
-                            }
-                        } else {
-                            $cacheKey = 'chapters_search_' . $locale . '_' . md5($request->keyword . $sub_type . $request->page);
+                        $cacheKey = 'chapters_search_' . $locale . '_' . md5($request->keyword . $sub_type . $request->page);
 
-                            if (Cache::has($cacheKey)) {
-                                // Retrieve from cache
-                                $data = Cache::get($cacheKey);
-                            } else {
-                                $data = $this->searchVerses($request, $locale);
-                                Cache::forever($cacheKey, $data);
-                            }
+                        if (Cache::has($cacheKey)) {
+                            // Retrieve from cache
+                            $data = Cache::get($cacheKey);
+                        } else {
+
+                            $data = $this->searchVerses($request, $locale);
+                            Cache::forever($cacheKey, $data);
                         }
 
                         break;
@@ -1350,38 +1338,6 @@ class CommonController extends ApiController
      * @param string $locale
      * @return mixed
      */
-    /**
-     * Paginated keyword search for verses within a single chapter.
-     * Called when sub_type = CHAPTER_VERSES.
-     *
-     * Request params: keyword, chapter_id, page (optional, default 1)
-     */
-    protected function searchChapterVerses($request, $locale)
-    {
-        $search       = normalizedArabic($request->keyword);
-        $booleanQuery = buildFulltextBooleanQuery($search);
-        $isArabic     = (bool) preg_match('/[\x{0600}-\x{06FF}]/u', $request->keyword);
-        $rawPattern   = '%' . $request->keyword . '%';
-        $chapterId    = (int) $request->chapter_id;
-
-        $q = \Modules\Quran\Entities\Verse::where('chapter_id', $chapterId)
-            ->where('status', 1);
-
-        if ($isArabic) {
-            $q->whereRaw('MATCH(verses.search_title) AGAINST(? IN BOOLEAN MODE)', [$booleanQuery]);
-        } else {
-            $q->whereHas(
-                'translations',
-                fn($t) => $t->where('locale', $locale)->where('title', 'LIKE', $rawPattern)
-            );
-        }
-
-        return $q->with('translations')
-            ->orderBy('verse_number', 'ASC')
-            ->paginate(20)
-            ->through(fn($verse) => (new VerseResource($verse))->toArray($request));
-    }
-
     protected function searchVerses($request, $locale)
     {
         // normalizedArabic / booleanQuery are only used for Arabic fulltext (search_title column)
@@ -1501,57 +1457,29 @@ class CommonController extends ApiController
                     [$locale, $request->keyword]
                 );
             }
-            // NOTE: Verses are loaded per-chapter after pagination (see below) to avoid
-            // fetching hundreds of rows per chapter (e.g. for common words like "الله").
+            // Eager-load matching verses with their translations.
+            $mainQuery->with(['verses' => function ($q) use ($verseCondition) {
+                $verseCondition($q);
+                $q->with('translations')->orderBy('verse_number', 'ASC');
+            }]);
         }
 
         // Correlated COUNT — unaffected by absence of leftJoin, counts all verses per chapter
         $mainQuery->withCount('verses');
         $mainQuery->orderBy('chapters.id', 'ASC');
 
-        $paginatedChapters = $mainQuery->paginate(5);
-
-        // ── Per-chapter verse loading (VERSE / TOPIC mode only) ───────────────────────
-        // Eager loading all matching verses in a single query (WHERE chapter_id IN (...))
-        // is dangerous for common Arabic words like "الله" — it can pull thousands of rows
-        // across 5 chapters. Instead, run one small LIMIT-20 query per chapter so we only
-        // fetch exactly what we display, using the FULLTEXT index each time.
-        $versesByChapter        = [];
-        $matchingCountByChapter = [];
-        if (!$isChapter) {
-            foreach ($paginatedChapters as $chapter) {
-                $q = \Modules\Quran\Entities\Verse::where('chapter_id', $chapter->id);
-                $verseCondition($q);
-                // Fetch 21 rows: if we get fewer than 21 the count equals the result size
-                // (zero extra COUNT query). Only run COUNT when the chapter truly has more.
-                $rows = $q->with('translations')
-                    ->orderBy('verse_number', 'ASC')
-                    ->limit(21)
-                    ->get();
-                $matchingCountByChapter[$chapter->id] = $rows->count() < 21
-                    ? $rows->count()
-                    : (clone $q)->count();
-                $versesByChapter[$chapter->id] = $rows->take(20);
-            }
-        }
-
-        return $paginatedChapters->through(function ($chapter) use ($isChapter, $versesByChapter, $matchingCountByChapter) {
-            if ($isChapter) {
-                $verses        = $chapter->verses->take(20);
-                $matchingCount = $chapter->verses->count();
-            } else {
-                $verses        = $versesByChapter[$chapter->id] ?? collect();
-                $matchingCount = $matchingCountByChapter[$chapter->id] ?? 0;
-            }
-
+        // Cap at 20 matching verses per chapter for search result previews.
+        // Note: Eloquent's limit() on eager loads is global (not per-model), so we truncate
+        // here in PHP. DB load is fast (FULLTEXT indexed); the win is in serialization & payload.
+        return $mainQuery->paginate(5)->through(function ($chapter) {
             return [
-                'id'                    => (int) $chapter->id,
-                'title'                 => (string) $chapter->title,
-                'image'                 => (string) $chapter->image,
-                'verses_count'          => (int) $chapter->verses_count,
-                'has_more_verses'       => $matchingCount > 20,
-                // toArray() avoids the JSON encode→decode cycle of response()->getData(true)
-                'verses'                => VerseResource::collection($verses)->toArray(request()),
+                'id'           => (int) $chapter->id,
+                'title'        => (string) $chapter->title,
+                'image'        => (string) $chapter->image,
+                'verses_count' => (int) $chapter->verses_count,
+                // Use resolve() directly — avoids a JSON encode+decode cycle compared to
+                // response()->getData(true), while preserving the same {"data":[...]} envelope.
+                'verses'       => VerseResource::collection($chapter->verses)->response()->getData(true),
             ];
         });
     }
