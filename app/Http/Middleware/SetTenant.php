@@ -17,6 +17,13 @@ class SetTenant
      */
     public function handle(Request $request, Closure $next)
     {
+        $telescopePath = trim((string) config('telescope.path', 'telescope'), '/');
+
+        // Allow Telescope to run without tenant domain matching.
+        if ($request->is($telescopePath) || $request->is($telescopePath . '/*')) {
+            return $next($request);
+        }
+
         // Skip tenant check for admin routes - admins will have their own tenant context
         if ($request->is('admin') || $request->is('admin/*')) {
             return $next($request);
