@@ -15,9 +15,9 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
     public function register(): void
     {
         // Disable Telescope in production for performance
-        if (!$this->app->environment('local', 'development')) {
-            return;
-        }
+        // if (!$this->app->environment('local', 'development')) {
+        //     return;
+        // }
 
         Telescope::night();
 
