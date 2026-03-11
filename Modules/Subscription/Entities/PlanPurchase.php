@@ -58,28 +58,25 @@ class PlanPurchase extends Model
     {
         $plan = PlanPurchase::where('user_id', $user_id)->latest('id')->first();
 
-        if (!$plan) {
-            $guest = GuestLogin::where('device_unique_id', request()->device_unique_id)->first();
-
-            if ($guest) {
-                if (Carbon::parse($guest->created_at)->diffInDays(now()) <= 30) return 1;
-
-                if ($guest->is_skipped) {
-                    return 0;
-                }
+        if ($plan) {
+            if (Carbon::parse($plan->end_date)->gte(now())) {
+                return 1;
             }
-            return 0;
+
+            $plan->device_type === DeviceType::IOS->value
+                ? PlanPurchase::iOsReceiptValidator($plan->receipt, 1, $user_id)
+                : PlanPurchase::AndroidReceiptValidator($plan->receipt, 1, $user_id);
         }
 
-        if (Carbon::parse($plan->end_date)->gte(now())) {
-            return 1;
-        } else {
-            return 0;
-        }
+        $guest = GuestLogin::where('device_unique_id', request()->device_unique_id)->first();
 
-        $plan->device_type === DeviceType::IOS->value
-            ? PlanPurchase::iOsReceiptValidator($plan->receipt, 1, $user_id)
-            : PlanPurchase::AndroidReceiptValidator($plan->receipt, 1, $user_id);
+        if ($guest) {
+            if (Carbon::parse($guest->created_at)->diffInDays(now()) <= 30) return 1;
+
+            if ($guest->is_skipped) {
+                return 0;
+            }
+        }
 
         return (int) PlanPurchase::query()
             ->where('user_id', $user_id)
@@ -88,6 +85,7 @@ class PlanPurchase extends Model
             ->where('payment_status', 'SUCCESS')
             ->exists();
     }
+
 
     public static function iOsReceiptValidator($receipt, $update, $user_id): bool
     {
