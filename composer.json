@@ -25,6 +25,7 @@
         "nwidart/laravel-modules": "9.0",
         "php-ffmpeg/php-ffmpeg": "^1.2",
         "pnlinh/laravel-infobip-sms": "^1.0.4",
+        "predis/predis": "2.2",
         "spatie/laravel-permission": "^6.24",
         "twilio/sdk": "^6.44.4",
         "usmanhalalit/laracsv": "1.*@dev"
