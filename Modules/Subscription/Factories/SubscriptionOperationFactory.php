@@ -3,6 +3,7 @@
 namespace Modules\Subscription\Factories;
 
 use InvalidArgumentException;
+use Modules\Subscription\Services\DcbT3;
 use Modules\Subscription\Services\DigiMatrix;
 use Modules\Subscription\Services\MobiMind as MobiMindService;
 
@@ -10,11 +11,13 @@ class SubscriptionOperationFactory
 {
     private $mobiMindService;
     private $digiMatrixService;
+    private $dcbT3Service;
 
-    public function __construct(MobiMindService $mobiMindService, DigiMatrix $digiMatrixService)
+    public function __construct(MobiMindService $mobiMindService, DigiMatrix $digiMatrixService, DcbT3 $dcbT3Service)
     {
         $this->mobiMindService = $mobiMindService;
         $this->digiMatrixService = $digiMatrixService;
+        $this->dcbT3Service = $dcbT3Service;
     }
 
     public function make(string $operation, ?string $tenantShortCode = null): array
@@ -156,6 +159,28 @@ class SubscriptionOperationFactory
                     'service' => $this->digiMatrixService,
                     'handler' => 'subscriptionActivationConfirm',
                     'successMessage' => 'Subscription activated successfully',
+                ],
+            ],
+            'dcb_t3' => [
+                'generateAccessToken' => [
+                    'service' => $this->dcbT3Service,
+                    'handler' => 'generateAccessToken',
+                    'successMessage' => 'Access token generated successfully',
+                ],
+                'getServiceEligibility' => [
+                    'service' => $this->dcbT3Service,
+                    'handler' => 'getServiceEligibility',
+                    'successMessage' => 'Service eligibility retrieved successfully',
+                ],
+                'productOfferingQualification' => [
+                    'service' => $this->dcbT3Service,
+                    'handler' => 'productOfferingQualification',
+                    'successMessage' => 'Product offering qualification generated successfully',
+                ],
+                'productOfferingQualificationOffline' => [
+                    'service' => $this->dcbT3Service,
+                    'handler' => 'productOfferingQualificationOffline',
+                    'successMessage' => 'Offline product offering qualification generated successfully',
                 ],
             ],
         ];

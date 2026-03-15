@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Subscription\Http\Controllers\Api\DcbT3Controller;
 use Modules\Subscription\Http\Controllers\Api\DigiMatrixController;
 use Modules\Subscription\Http\Controllers\Api\MobiMindController;
 use Modules\Subscription\Http\Controllers\Api\PlanController;
@@ -51,4 +52,12 @@ Route::group(['namespace' => 'Api', 'middleware' => ['Apis'], 'prefix' => 'check
     Route::post('/send-sms-template-to-all-users', 'sendSMSTemplateToAllUsers')->name('checkout.send_sms_template_to_all_users');
     Route::post('/subscription-activation', 'subscriptionActivation')->name('checkout.subscriptionActivation');
     Route::post('/subscription-activation-confirm', 'subscriptionActivationConfirm')->name('checkout.subscriptionActivationConfirm');
+});
+
+Route::group(['namespace' => 'Api', 'middleware' => ['Apis'], 'prefix' => 'checkout/dcb-t3', 'controller' => DcbT3Controller::class], function () {
+    Route::post('/generate-access-token', 'generateAccessToken')->name('checkout.dcbt3.generateAccessToken');
+    Route::post('/service-eligibility', 'getServiceEligibility')->name('checkout.dcbt3.getServiceEligibility');
+    Route::post('/product-offering-qualification', 'productOfferingQualification')->name('checkout.dcbt3.productOfferingQualification');
+    Route::post('/product-offering-qualification-offline', 'productOfferingQualificationOffline')->name('checkout.dcbt3.productOfferingQualificationOffline');
+    Route::post('/callback', 'callback')->name('checkout.dcbt3.callback');
 });

@@ -2,6 +2,7 @@
 
 namespace Modules\Subscription\Providers;
 
+use Modules\Subscription\Services\DcbT3;
 use Modules\Subscription\Services\DigiMatrix;
 use Modules\Subscription\Services\MobiMind as MobiMindService;
 use Illuminate\Support\ServiceProvider;
@@ -45,7 +46,8 @@ class SubscriptionServiceProvider extends ServiceProvider
         $this->app->singleton(SubscriptionOperationFactory::class, function ($app) {
             return new SubscriptionOperationFactory(
                 $app->make(MobiMindService::class),
-                $app->make(DigiMatrix::class)
+                $app->make(DigiMatrix::class),
+                $app->make(DcbT3::class)
             );
         });
     }
