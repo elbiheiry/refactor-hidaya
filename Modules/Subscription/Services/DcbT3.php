@@ -50,9 +50,14 @@ class DcbT3
 
     private function callProductOfferingQualification(Request $request, bool $offline): array
     {
+        // Resolve package ID: caller can override; otherwise default to trial or standard tier
+        $defaultPackageId = filter_var($request->input('with_trial', true), FILTER_VALIDATE_BOOLEAN)
+            ? config('dcb_t3.package_id_trial')
+            : config('dcb_t3.package_id_standard');
+
         $relatedParty = [
             [
-                'id' => $request->input('package_id'),
+                'id' => $request->input('package_id', $defaultPackageId),
                 '@referredType' => 'package-id',
             ],
             [
