@@ -1759,6 +1759,158 @@
             ]
         },
         {
+            "name": "DCB T3 – Vodacom Add To Bill",
+            "description": "Vodacom DCB Partner Integration (API Pulse T3 v4.6).\n\nPartner: 20250513_ELVIMICHAEL\nService ID: vc-elvimichael-hidaya-01\n\nFlow 1 – Web-NI (customer on Vodacom mobile data): getServiceEligibility → productOfferingQualification → redirect URL returned → Vodacom callback.\nFlow 2 – USSD-NI (customer on WiFi): getServiceEligibility → productOfferingQualificationOffline → redirect URL returned → Vodacom callback.",
+            "item": [{
+                    "name": "1. Generate Access Token",
+                    "event": [{
+                        "listen": "test",
+                        "script": {
+                            "exec": [
+                                "var json = pm.response.json();",
+                                "if (json.data && json.data.access_token) {",
+                                "    pm.collectionVariables.set('dcb_t3_token', json.data.access_token);",
+                                "}"
+                            ],
+                            "type": "text/javascript"
+                        }
+                    }],
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "x-api-token",
+                                "value": "{{api_token}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/checkout/dcb-t3/generate-access-token",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "checkout", "dcb-t3", "generate-access-token"]
+                        },
+                        "description": "Calls Vodacom OAuth endpoint to obtain a Bearer access token (valid 24 h). The token is automatically saved to the `dcb_t3_token` collection variable by the test script."
+                    }
+                },
+                {
+                    "name": "2. Get Service Eligibility",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "x-api-token",
+                                "value": "{{api_token}}"
+                            },
+                            {
+                                "key": "X-ACR",
+                                "value": "{{x_acr}}",
+                                "description": "Encrypted MSISDN from Vodacom header enrichment (only present on mobile data connections)"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"sourceTransactionId\": \"{{$guid}}\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/checkout/dcb-t3/service-eligibility",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "checkout", "dcb-t3", "service-eligibility"]
+                        },
+                        "description": "Returns the list of eligible packages and price points for the current subscriber. Service ID `vc-elvimichael-hidaya-01` is defaulted from config.\n\nResponse includes two packages:\n- Trial: `...TRIAL_*_*_false_false_*` (price 0.0)\n- Standard: `...*_*_*_false_false_*`"
+                    }
+                },
+                {
+                    "name": "3a. Product Offering Qualification (Web-NI – mobile data)",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "x-api-token",
+                                "value": "{{api_token}}"
+                            },
+                            {
+                                "key": "X-ACR",
+                                "value": "{{x_acr}}",
+                                "description": "Encrypted MSISDN from header enrichment"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"sourceTransactionId\": \"{{$guid}}\",\n  \"partner_redirect_url\": \"{{partner_redirect_url}}\",\n  \"client_txn_id\": \"hidaya-{{$timestamp}}\",\n  \"with_trial\": true\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/checkout/dcb-t3/product-offering-qualification",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "checkout", "dcb-t3", "product-offering-qualification"]
+                        },
+                        "description": "Web-NI (customer on Vodacom mobile data) flow.\n\n`with_trial: true`  → uses package `p-elvimichael-hidaya-c-01_TAX_3_8_999_999_999_TRIAL_*_*_false_false_*`\n`with_trial: false` → uses standard package\n\nPartner name and service ID are defaulted from server config. Response contains the Vodacom redirect URL in `relatedParty[0].id` — the mobile app must open this URL in a browser."
+                    }
+                },
+                {
+                    "name": "3b. Product Offering Qualification Offline (USSD-NI – WiFi)",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "x-api-token",
+                                "value": "{{api_token}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"sourceTransactionId\": \"{{$guid}}\",\n  \"partner_redirect_url\": \"{{partner_redirect_url}}\",\n  \"client_txn_id\": \"hidaya-{{$timestamp}}\",\n  \"purchase_frequency\": \"weekly\",\n  \"with_trial\": true\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/checkout/dcb-t3/product-offering-qualification-offline",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "checkout", "dcb-t3", "product-offering-qualification-offline"]
+                        },
+                        "description": "USSD-NI (customer on WiFi, no header enrichment) flow.\n\nAdditionally requires `purchase_frequency` (daily / weekly / monthly). The spec assigns weekly billing (`recurringChargePeriod=3, unitOfMeasure=8`) to both Hidaya packages.\n\nVodacom responds with a redirect URL to a managed MSISDN-input page."
+                    }
+                },
+                {
+                    "name": "4. Callback (inbound from Vodacom)",
+                    "request": {
+                        "method": "POST",
+                        "header": [{
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "x-api-token",
+                                "value": "{{api_token}}"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"sourceTransactionId\": \"123e4567-e89b-42d3-a456-556642440000\",\n  \"apiGatewayTransactionId\": \"apigateway-61992-3692433-1\",\n  \"status\": \"PURCHASE SUCCESS\",\n  \"transactionId\": \"nm12n3f4h4k4rbcjxs7556\",\n  \"partner-id\": \"DCB_20250513_ELVIMICHAEL\",\n  \"partner-name\": \"20250513_ELVIMICHAEL\",\n  \"service-id\": \"vc-elvimichael-hidaya-01\",\n  \"service-name\": \"Hidaya\",\n  \"partner-redirect-url\": \"{{partner_redirect_url}}\",\n  \"client-txn-id\": \"hidaya-1234567890\",\n  \"package-id\": \"package:p-elvimichael-hidaya-c-01_TAX_3_8_999_999_999_TRIAL_*_*_false_false_*\",\n  \"partner-callback-url\": \"{{base_url}}/api/checkout/dcb-t3/callback\",\n  \"subscription-id\": \"9879287\",\n  \"reason\": \"Purchase Successful\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/checkout/dcb-t3/callback",
+                            "host": ["{{base_url}}"],
+                            "path": ["api", "checkout", "dcb-t3", "callback"]
+                        },
+                        "description": "This endpoint is called BY Vodacom (not the mobile app) to report the outcome of a purchase. Status values: PURCHASE SUCCESS | FRAUD | PAYMENT FAILED | TIMEOUT | Inactivate (unsubscribe).\n\nUse this request in Postman only to simulate a Vodacom callback during local testing."
+                    }
+                }
+            ]
+        },
+        {
             "name": "Groups",
             "item": [{
                     "name": "Create Group",

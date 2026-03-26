@@ -54,12 +54,13 @@ class DcbT3Controller extends ApiController
     public function productOfferingQualification(Request $request)
     {
         $validation = Validator::make($request->all(), [
-            'sourceTransactionId' => 'nullable|string|size:36',
-            'package_id' => 'required|string',
+            'sourceTransactionId'  => 'nullable|string|size:36',
+            'package_id'           => 'nullable|string',   // defaults to config dcb_t3.package_id_trial/standard
+            'with_trial'           => 'nullable|boolean',  // true = trial package (default), false = standard
             'partner_redirect_url' => 'required|url',
-            'client_txn_id' => 'required|string',
-            'partner_name' => 'nullable|string',
-            'service_id' => 'nullable|string',
+            'client_txn_id'        => 'required|string',
+            'partner_name'         => 'nullable|string',
+            'service_id'           => 'nullable|string',
         ]);
 
         if ($validation->fails()) {
@@ -78,13 +79,14 @@ class DcbT3Controller extends ApiController
     public function productOfferingQualificationOffline(Request $request)
     {
         $validation = Validator::make($request->all(), [
-            'sourceTransactionId' => 'nullable|string|size:36',
-            'package_id' => 'required|string',
+            'sourceTransactionId'  => 'nullable|string|size:36',
+            'package_id'           => 'nullable|string',   // defaults to config dcb_t3.package_id_trial/standard
+            'with_trial'           => 'nullable|boolean',  // true = trial package (default), false = standard
             'partner_redirect_url' => 'required|url',
-            'client_txn_id' => 'required|string',
-            'purchase_frequency' => 'required|in:daily,weekly,monthly',
-            'partner_name' => 'nullable|string',
-            'service_id' => 'nullable|string',
+            'client_txn_id'        => 'required|string',
+            'purchase_frequency'   => 'required|in:daily,weekly,monthly',
+            'partner_name'         => 'nullable|string',
+            'service_id'           => 'nullable|string',
         ]);
 
         if ($validation->fails()) {
