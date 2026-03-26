@@ -6,18 +6,21 @@ use InvalidArgumentException;
 use Modules\Subscription\Services\DcbT3;
 use Modules\Subscription\Services\DigiMatrix;
 use Modules\Subscription\Services\MobiMind as MobiMindService;
+use Modules\Subscription\Services\Syriatel;
 
 class SubscriptionOperationFactory
 {
     private $mobiMindService;
     private $digiMatrixService;
     private $dcbT3Service;
+    private $syriatelService;
 
-    public function __construct(MobiMindService $mobiMindService, DigiMatrix $digiMatrixService, DcbT3 $dcbT3Service)
+    public function __construct(MobiMindService $mobiMindService, DigiMatrix $digiMatrixService, DcbT3 $dcbT3Service, Syriatel $syriatelService)
     {
         $this->mobiMindService = $mobiMindService;
         $this->digiMatrixService = $digiMatrixService;
         $this->dcbT3Service = $dcbT3Service;
+        $this->syriatelService = $syriatelService;
     }
 
     public function make(string $operation, ?string $tenantShortCode = null): array
@@ -181,6 +184,28 @@ class SubscriptionOperationFactory
                     'service' => $this->dcbT3Service,
                     'handler' => 'productOfferingQualificationOffline',
                     'successMessage' => 'Offline product offering qualification generated successfully',
+                ],
+            ],
+            'syria' => [
+                'serviceAction' => [
+                    'service' => $this->syriatelService,
+                    'handler' => 'serviceAction',
+                    'successMessage' => 'Service action executed successfully',
+                ],
+                'sendMt' => [
+                    'service' => $this->syriatelService,
+                    'handler' => 'sendMt',
+                    'successMessage' => 'MT request sent successfully',
+                ],
+                'sendNews' => [
+                    'service' => $this->syriatelService,
+                    'handler' => 'sendNews',
+                    'successMessage' => 'News SMS sent successfully',
+                ],
+                'chargeCustomer' => [
+                    'service' => $this->syriatelService,
+                    'handler' => 'chargeCustomer',
+                    'successMessage' => 'Charging request sent successfully',
                 ],
             ],
         ];

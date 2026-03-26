@@ -5,6 +5,7 @@ use Modules\Subscription\Http\Controllers\Api\DcbT3Controller;
 use Modules\Subscription\Http\Controllers\Api\DigiMatrixController;
 use Modules\Subscription\Http\Controllers\Api\MobiMindController;
 use Modules\Subscription\Http\Controllers\Api\PlanController;
+use Modules\Subscription\Http\Controllers\Api\SyriatelController;
 
 /*
 |--------------------------------------------------------------------------
@@ -60,4 +61,11 @@ Route::group(['namespace' => 'Api', 'middleware' => ['Apis'], 'prefix' => 'check
     Route::post('/product-offering-qualification', 'productOfferingQualification')->name('checkout.dcbt3.productOfferingQualification');
     Route::post('/product-offering-qualification-offline', 'productOfferingQualificationOffline')->name('checkout.dcbt3.productOfferingQualificationOffline');
     Route::post('/callback', 'callback')->name('checkout.dcbt3.callback');
+});
+
+Route::group(['namespace' => 'Api', 'middleware' => ['Apis'], 'prefix' => 'checkout/syriatel', 'controller' => SyriatelController::class], function () {
+    Route::post('/service-action', 'serviceAction')->name('checkout.syriatel.serviceAction');
+    Route::post('/send-mt', 'sendMt')->name('checkout.syriatel.sendMt');
+    Route::post('/send-news', 'sendNews')->name('checkout.syriatel.sendNews');
+    Route::post('/charge-customer', 'chargeCustomer')->name('checkout.syriatel.chargeCustomer');
 });
