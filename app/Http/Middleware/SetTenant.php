@@ -29,6 +29,25 @@ class SetTenant
             return $next($request);
         }
 
+        // Allow selected public/utility web routes without tenant domain matching.
+        $tenantBypassRoutes = [
+            'all-cache-clear',
+            'support',
+            'about-us',
+            'privacy-policy',
+            'terms-and-condition',
+            'faq',
+            'lang-change',
+            '.well-known/assetlinks.json',
+            'app-ads.txt',
+        ];
+
+        foreach ($tenantBypassRoutes as $routePattern) {
+            if ($request->is($routePattern)) {
+                return $next($request);
+            }
+        }
+
         // For API routes, try to get tenant from query parameter or header
         if ($request->is('api/*')) {
             $tenantId = $request->query('tenant_id') ?? $request->header('X-Tenant-ID');
