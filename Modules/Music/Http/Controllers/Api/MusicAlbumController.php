@@ -148,6 +148,7 @@ class MusicAlbumController extends ApiController
     {
         $input = $request->all();
         $user = Auth::user();
+        $userId = $user->id ?? 0;
 
         $validator = Validator::make($request->all(), [
             // 'music_album_id' => 'required',
@@ -165,9 +166,9 @@ class MusicAlbumController extends ApiController
                     $reciter_id = 0;
                 }
                 $data = Song::select('songs.id', 'image', 'file', 'type', 'music_album_id', 'reciter_id', DB::raw('IFNULL(song_durations.duration,0) as duration'))
-                    ->leftJoin('song_durations', function ($join) use ($user) {
+                    ->leftJoin('song_durations', function ($join) use ($userId) {
                         $join->on('songs.id', '=', 'song_durations.song_id')
-                            ->where('song_durations.user_id', '=', $user->id);
+                            ->where('song_durations.user_id', '=', $userId);
                     })
                     ->where(['status' => 1])
                     ->when($music_album_id, function ($q) use ($music_album_id) {
@@ -185,7 +186,7 @@ class MusicAlbumController extends ApiController
                     ->get();
 
                 $transformer = new MusicTransformer();
-                $similar_music_albums = $this->getSimilarMusicAlbums($request->music_album_id);
+                $similar_music_albums = $music_album_id ? $this->getSimilarMusicAlbums($music_album_id) : collect();
 
                 if (isset($data[0])) {
                     // Transform songs collection
@@ -219,11 +220,23 @@ class MusicAlbumController extends ApiController
      */
     public function getSimilarMusicAlbums($music_album_id)
     {
+        if (!$music_album_id) {
+            return collect();
+        }
+
         $reciter_ids = Song::selectRaw('distinct(reciter_id)')->where('music_album_id', $music_album_id)->pluck('reciter_id')->toArray();
+        if (empty($reciter_ids)) {
+            return collect();
+        }
+
         $music_album_ids = Song::selectRaw('distinct(music_album_id)')->whereIn(
             'reciter_id',
             $reciter_ids
         )->where('music_album_id', '!=', $music_album_id)->pluck('music_album_id')->toArray();
+        if (empty($music_album_ids)) {
+            return collect();
+        }
+
         $locale = App::getLocale();
         return MusicAlbum::select('music_album.id', 'music_album_translations.title', 'music_album.image')
             ->join('music_album_translations', function ($j) use ($locale) {
