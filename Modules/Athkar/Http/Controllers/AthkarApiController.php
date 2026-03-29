@@ -177,6 +177,10 @@ class AthkarApiController extends ApiController
                         $j->on('ast_locale.athkar_subcategory_id', '=', 'athkar_subcategories.id')
                             ->where('ast_locale.locale', '=', $locale);
                     })
+                    ->leftJoin('athkar_subcategory_translations as ast_ar', function ($j) {
+                        $j->on('ast_ar.athkar_subcategory_id', '=', 'athkar_subcategories.id')
+                            ->where('ast_ar.locale', '=', 'ar');
+                    })
                     ->leftJoin('athkar_subcategory_translations as ast_fallback', function ($j) use ($fallback) {
                         $j->on('ast_fallback.athkar_subcategory_id', '=', 'athkar_subcategories.id')
                             ->where('ast_fallback.locale', '=', $fallback);
@@ -186,8 +190,8 @@ class AthkarApiController extends ApiController
                         'athkar_subcategories.type',
                         'athkar_subcategories.audio',
                         'athkar_subcategories.reciter_id',
-                        'athkar_subcategories.ar_description',
                         'athkar_subcategories.athkar_category_id',
+                        DB::raw('COALESCE(ast_ar.description, ast_fallback.description) as ar_description'),
                         DB::raw('COALESCE(ast_locale.title, ast_fallback.title) as title'),
                         DB::raw('COALESCE(ast_locale.description, ast_fallback.description) as description'),
                     ])
@@ -444,6 +448,10 @@ class AthkarApiController extends ApiController
                         $j->on('ast_locale.athkar_subcategory_id', '=', 'athkar_subcategories.id')
                             ->where('ast_locale.locale', '=', $locale);
                     })
+                    ->leftJoin('athkar_subcategory_translations as ast_ar', function ($j) {
+                        $j->on('ast_ar.athkar_subcategory_id', '=', 'athkar_subcategories.id')
+                            ->where('ast_ar.locale', '=', 'ar');
+                    })
                     ->leftJoin('athkar_subcategory_translations as ast_fallback', function ($j) use ($fallback) {
                         $j->on('ast_fallback.athkar_subcategory_id', '=', 'athkar_subcategories.id')
                             ->where('ast_fallback.locale', '=', $fallback);
@@ -451,9 +459,9 @@ class AthkarApiController extends ApiController
                     ->whereIn('athkar_subcategories.id', $allSubIds)
                     ->select([
                         'athkar_subcategories.id',
-                        'athkar_subcategories.ar_description',
                         'athkar_subcategories.audio',
                         'athkar_subcategories.duration',
+                        DB::raw('COALESCE(ast_ar.description, ast_fallback.description) as ar_description'),
                         DB::raw('COALESCE(ast_locale.title, ast_fallback.title) as title'),
                         DB::raw('COALESCE(ast_locale.description, ast_fallback.description) as description'),
                     ])
