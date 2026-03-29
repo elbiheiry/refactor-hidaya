@@ -5,6 +5,7 @@ namespace Modules\Subscription\Providers;
 use Modules\Subscription\Services\DcbT3;
 use Modules\Subscription\Services\DigiMatrix;
 use Modules\Subscription\Services\MobiMind as MobiMindService;
+use Modules\Subscription\Services\Syriatel;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Config;
 use Modules\Subscription\Factories\SubscriptionOperationFactory;
@@ -47,7 +48,8 @@ class SubscriptionServiceProvider extends ServiceProvider
             return new SubscriptionOperationFactory(
                 $app->make(MobiMindService::class),
                 $app->make(DigiMatrix::class),
-                $app->make(DcbT3::class)
+                $app->make(DcbT3::class),
+                $app->make(Syriatel::class)
             );
         });
     }

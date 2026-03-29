@@ -79,22 +79,27 @@ class ChapterController extends ApiController
         if ($this->validate($validator)) {
             try {
                 $locale = App::getLocale();
-                $select_fields = "id," . $locale . "_title as title,image";
 
-                $duas = Chapter::selectRaw($select_fields)->withCount('verses')->where('status', 1);
+                $duas = Chapter::select('chapters.id', 'chapters.image', 'chapter_translations.title')
+                    ->join('chapter_translations', function ($join) use ($locale) {
+                        $join->on('chapter_translations.chapter_id', '=', 'chapters.id')
+                            ->where('chapter_translations.locale', '=', $locale);
+                    })
+                    ->withCount('verses')
+                    ->where('chapters.status', 1);
                 if (isset($input['for_kids'])) {
                     $for_kids = $input['for_kids'];
 
-                    $duas = $duas->where('for_kids', $for_kids);
+                    $duas = $duas->where('chapters.for_kids', $for_kids);
                 }
                 if ($request->is_quran_streaming && $request->reciter_id) {
                     $chapter_ids = ReciterChapter::selectRaw('DISTINCT(chapter_id)')->where('reciter_id', $request->reciter_id)->where('status', 1)->pluck('chapter_id')->toArray();
-                    $duas = $duas->whereIn('id', $chapter_ids);
+                    $duas = $duas->whereIn('chapters.id', $chapter_ids);
                 } elseif ($request->reciter_id) {
                     $chapter_ids = ReciterVerse::selectRaw('DISTINCT(chapter_id)')->where('reciter_id', $request->reciter_id)->where('status', 1)->pluck('chapter_id')->toArray();
-                    $duas = $duas->whereIn('id', $chapter_ids);
+                    $duas = $duas->whereIn('chapters.id', $chapter_ids);
                 }
-                $duas = $duas->orderBy('id', 'ASC')->paginate(20);
+                $duas = $duas->orderBy('chapters.id', 'ASC')->paginate(20);
                 if (isset($duas[0])) {
                     $this->status = "true";
                     $this->message = trans('api_common.chapter.success');
@@ -313,7 +318,13 @@ class ChapterController extends ApiController
                         $join->on('reciter_chapters.id', '=', 'reciter_chapter_durations.reciter_chapter_id')
                             ->where('reciter_chapter_durations.user_id', '=', $user->id);
                     })
-                    ->with('chapter:id,' . $locale . '_title as title')
+                    ->with(['chapter' => function ($q) use ($locale) {
+                        $q->select('chapters.id', 'chapter_translations.title')
+                            ->join('chapter_translations', function ($j) use ($locale) {
+                                $j->on('chapter_translations.chapter_id', '=', 'chapters.id')
+                                    ->where('chapter_translations.locale', '=', $locale);
+                            });
+                    }])
                     ->where('reciter_chapters.status', 1)
                     ->where('reciter_chapters.chapter_id', $request->chapter_id)
                     ->where('reciter_chapters.reciter_id', $request->reciter_id)
@@ -430,7 +441,11 @@ class ChapterController extends ApiController
 
             $data = Cache::remember($cacheKey, now()->addDay(), function () use ($chapter_id, $reciter_id, $keyword, $lang) {
                 $query = ReciterVerse::leftJoin('verses', 'verses.id', '=', 'reciter_verses.verse_id')
-                    ->select('reciter_verses.id', 'verse_id', 'verses.ar_title', 'verses.ar_lyrics as lyrics', 'reciter_verses.file', 'reciter_verses.type', 'reciter_verses.chapter_id', 'reciter_verses.reciter_id', 'reciter_verses.file_duration')
+                    ->leftJoin('verse_translations as ar_vt', function ($j) {
+                        $j->on('ar_vt.verse_id', '=', 'reciter_verses.verse_id')
+                            ->where('ar_vt.locale', '=', 'ar');
+                    })
+                    ->select(['reciter_verses.id', 'reciter_verses.verse_id', DB::raw('ar_vt.title as ar_title'), 'verses.ar_lyrics as lyrics', 'reciter_verses.file', 'reciter_verses.type', 'reciter_verses.chapter_id', 'reciter_verses.reciter_id', 'reciter_verses.file_duration'])
                     ->with(['translations', 'chapter' => function ($q) {
                         $q->select('id');
                     }, 'reciter' => function ($q) {
@@ -440,7 +455,13 @@ class ChapterController extends ApiController
                     ->when($keyword, function ($q) use ($keyword, $lang) {
                         $q->where(function ($q2) use ($keyword, $lang) {
                             $q2->where('verses.search_title', 'LIKE', "%$keyword%")
-                                ->orWhereRaw("MATCH(verses.{$lang}_title) AGAINST(? IN BOOLEAN MODE)", [$keyword])
+                                ->orWhereExists(function ($sub) use ($lang, $keyword) {
+                                    $sub->select(DB::raw(1))
+                                        ->from('verse_translations')
+                                        ->whereColumn('verse_translations.verse_id', 'verses.id')
+                                        ->where('verse_translations.locale', $lang)
+                                        ->where('verse_translations.title', 'LIKE', "%$keyword%");
+                                })
                                 ->orWhere('verses.keyword', 'LIKE', "%$keyword%");
                         });
                     })
@@ -522,11 +543,19 @@ class ChapterController extends ApiController
             $data = Cache::remember($cacheKey, now()->addDay(), function () use ($chapter_id, $reciter_id, $lang) {
                 // Fetch verses
                 $verses = ReciterVerse::leftJoin('verses', 'verses.id', '=', 'reciter_verses.verse_id')
+                    ->leftJoin('verse_translations as vt_locale', function ($j) use ($lang) {
+                        $j->on('vt_locale.verse_id', '=', 'reciter_verses.verse_id')
+                            ->where('vt_locale.locale', '=', $lang);
+                    })
+                    ->leftJoin('verse_translations as vt_ar', function ($j) {
+                        $j->on('vt_ar.verse_id', '=', 'reciter_verses.verse_id')
+                            ->where('vt_ar.locale', '=', 'ar');
+                    })
                     ->select([
                         'reciter_verses.id',
                         'reciter_verses.verse_id',
-                        "verses.{$lang}_title as title",
-                        'verses.ar_title',
+                        DB::raw('vt_locale.title as title'),
+                        DB::raw('vt_ar.title as ar_title'),
                         'reciter_verses.file',
                         'reciter_verses.type',
                         'reciter_verses.chapter_id',
@@ -548,8 +577,16 @@ class ChapterController extends ApiController
 
                 return [
                     'verses' => ResourcesReciterVerseResource::collection($verses)->response()->getData(true),
-                    'reciter' => Reciter::select('id', $lang . '_title as title', 'image')->where('id', $reciter_id)->first(),
-                    'chapter' => Chapter::select('id', $lang . '_title as title')->where('id', $chapter_id)->first(),
+                    'reciter' => Reciter::select('reciters.id', 'reciters.image', 'reciter_translations.title')
+                        ->join('reciter_translations', function ($j) use ($lang) {
+                            $j->on('reciter_translations.reciter_id', '=', 'reciters.id')
+                                ->where('reciter_translations.locale', '=', $lang);
+                        })->where('reciters.id', $reciter_id)->first(),
+                    'chapter' => Chapter::select('chapters.id', 'chapter_translations.title')
+                        ->join('chapter_translations', function ($j) use ($lang) {
+                            $j->on('chapter_translations.chapter_id', '=', 'chapters.id')
+                                ->where('chapter_translations.locale', '=', $lang);
+                        })->where('chapters.id', $chapter_id)->first(),
                 ];
             });
 
@@ -696,15 +733,43 @@ class ChapterController extends ApiController
         $user_id = Auth::user()->id;
         try {
             $locale = App::getLocale();
-            $chapter_fields = "chapters.id,chapters." . $locale . "_title as title,reciter_id,reciters." . $locale . "_title as reciter_title";
-            $chapters = ReciterVerseFavourite::selectRaw($chapter_fields)->leftjoin('chapters', 'chapter_id', 'chapters.id')->leftjoin('reciters', 'reciter_id', 'reciters.id')->where('user_id', $user_id)->groupBy('chapter_id', 'reciter_id')->orderBy('chapters.id', 'asc')->paginate(10);
-            $verse_field = "verses.id," . $locale . "_title as title,reciter_verses.id as reciter_verses_id,reciter_verses.file,type,reciter_verses.chapter_id,reciter_verses.reciter_id," . $locale . "_lyrics as lyrics,file_duration as duration";
+            $chapters = ReciterVerseFavourite::select(
+                'chapters.id',
+                DB::raw('ct.title as title'),
+                'reciter_verse_favourites.reciter_id',
+                DB::raw('rt.title as reciter_title')
+            )
+                ->leftJoin('chapters', 'reciter_verse_favourites.chapter_id', '=', 'chapters.id')
+                ->leftJoin('reciters', 'reciter_verse_favourites.reciter_id', '=', 'reciters.id')
+                ->leftJoin('chapter_translations as ct', function ($j) use ($locale) {
+                    $j->on('ct.chapter_id', '=', 'chapters.id')->where('ct.locale', '=', $locale);
+                })
+                ->leftJoin('reciter_translations as rt', function ($j) use ($locale) {
+                    $j->on('rt.reciter_id', '=', 'reciters.id')->where('rt.locale', '=', $locale);
+                })
+                ->where('reciter_verse_favourites.user_id', $user_id)
+                ->groupBy('reciter_verse_favourites.chapter_id', 'reciter_verse_favourites.reciter_id')
+                ->orderBy('chapters.id', 'asc')
+                ->paginate(10);
             if (isset($chapters[0])) {
                 foreach ($chapters as $chapter) {
-                    $verses = ReciterVerseFavourite::selectRaw($verse_field)
-                        ->leftjoin('verses', 'reciter_verse_favourites.verse_id', 'verses.id')
-                        ->leftjoin('reciter_verses', 'reciter_verse_favourites.reciter_verse_id', 'reciter_verses.id')
-                        ->where(['user_id' => $user_id])
+                    $verses = ReciterVerseFavourite::select([
+                        'verses.id',
+                        DB::raw('vt.title as title'),
+                        'reciter_verses.id as reciter_verses_id',
+                        'reciter_verses.file',
+                        'reciter_verses.type',
+                        'reciter_verses.chapter_id',
+                        'reciter_verses.reciter_id',
+                        DB::raw("reciter_verses.{$locale}_lyrics as lyrics"),
+                        'reciter_verses.file_duration as duration'
+                    ])
+                        ->leftJoin('verses', 'reciter_verse_favourites.verse_id', '=', 'verses.id')
+                        ->leftJoin('reciter_verses', 'reciter_verse_favourites.reciter_verse_id', '=', 'reciter_verses.id')
+                        ->leftJoin('verse_translations as vt', function ($j) use ($locale) {
+                            $j->on('vt.verse_id', '=', 'verses.id')->where('vt.locale', '=', $locale);
+                        })
+                        ->where(['reciter_verse_favourites.user_id' => $user_id])
                         ->where('reciter_verse_favourites.chapter_id', $chapter->id)
                         ->where('reciter_verse_favourites.reciter_id', $chapter->reciter_id)
                         ->orderBy('verses.id', 'asc')
@@ -944,21 +1009,28 @@ class ChapterController extends ApiController
                 $locale = App::getLocale();
                 $search = normalizedArabic($request->keyword);
 
-                $select_fields = "id," . $locale . "_title as title,description,chapter_id";
-                $select_chapter_fields = "id," . $locale . "_title as title,image";
-
-                $data = Verse::selectRaw($select_fields)->where('status', 1)
-                    ->where(function ($query) use ($search) {
-                        $query->where("search_title", 'LIKE', '%' . $search . '%')->orWhere("search_title", 'LIKE', '% ' . $search . ' %');
-
-                        foreach ($this->locales as $value) {
-                            $query->orWhere($value . "_title", 'LIKE', '% ' . $search . ' %')->orWhere($value . "_title", 'LIKE', '%' . $search . '%');
-                        }
+                $data = Verse::select('verses.id', DB::raw('vt.title as title'), 'verses.description', 'verses.chapter_id')
+                    ->join('verse_translations as vt', function ($j) use ($locale) {
+                        $j->on('vt.verse_id', '=', 'verses.id')->where('vt.locale', '=', $locale);
                     })
-                    ->with(['chapter' => function ($query) use ($select_chapter_fields) {
-                        $query->selectRaw($select_chapter_fields);
+                    ->where('verses.status', 1)
+                    ->where(function ($query) use ($search) {
+                        $query->where('verses.search_title', 'LIKE', '%' . $search . '%')
+                            ->orWhere('verses.search_title', 'LIKE', '% ' . $search . ' %')
+                            ->orWhereExists(function ($sub) use ($search) {
+                                $sub->select(DB::raw(1))
+                                    ->from('verse_translations')
+                                    ->whereColumn('verse_translations.verse_id', 'verses.id')
+                                    ->where('verse_translations.title', 'LIKE', '%' . $search . '%');
+                            });
+                    })
+                    ->with(['chapter' => function ($query) use ($locale) {
+                        $query->select('chapters.id', DB::raw('ct.title as title'), 'chapters.image')
+                            ->join('chapter_translations as ct', function ($j) use ($locale) {
+                                $j->on('ct.chapter_id', '=', 'chapters.id')->where('ct.locale', '=', $locale);
+                            });
                     }])
-                    ->orderBy('id', 'asc')->paginate(10);
+                    ->orderBy('verses.id', 'asc')->paginate(10);
                 if (isset($data[0])) {
                     $this->status = "true";
                     $this->message = trans('api_common.search.success');
@@ -1100,13 +1172,32 @@ class ChapterController extends ApiController
         $user_id = Auth::user()->id;
         try {
             $locale = App::getLocale();
-            $select_fields = "chapters.id as chapter_id,reciter_chapter_favourites.reciter_id,reciter_chapter_favourites.reciter_chapter_id,chapters." . $locale . "_title as title,reciter_chapters.id, file, type, file_duration, " . $locale . "_lyrics as lyrics," . $locale . "_lyrics_time as lyrics_time, ar_lyrics_time,reciters." . $locale . "_title as reciter_title,verse_number";
-            $chapters = ReciterChapterFavourite::selectRaw($select_fields)
-                ->leftjoin('reciter_chapters', 'reciter_chapter_id', 'reciter_chapters.id')
-                ->leftjoin('chapters', 'reciter_chapters.chapter_id', 'chapters.id')
-                ->leftJoin('reciters', 'reciters.id', 'reciter_chapter_favourites.reciter_id')
-                ->where('user_id', $user_id)
-                ->whereNotNull('chapters.id') // Exclude records where chapter_id is null
+            $chapters = ReciterChapterFavourite::select([
+                'chapters.id as chapter_id',
+                'reciter_chapter_favourites.reciter_id',
+                'reciter_chapter_favourites.reciter_chapter_id',
+                DB::raw('ct.title as title'),
+                'reciter_chapters.id',
+                'reciter_chapters.file',
+                'reciter_chapters.type',
+                'reciter_chapters.file_duration',
+                DB::raw("reciter_chapters.{$locale}_lyrics as lyrics"),
+                DB::raw("reciter_chapters.{$locale}_lyrics_time as lyrics_time"),
+                'reciter_chapters.ar_lyrics_time',
+                DB::raw('rt.title as reciter_title'),
+                'reciter_chapter_favourites.verse_number',
+            ])
+                ->leftJoin('reciter_chapters', 'reciter_chapter_favourites.reciter_chapter_id', '=', 'reciter_chapters.id')
+                ->leftJoin('chapters', 'reciter_chapters.chapter_id', '=', 'chapters.id')
+                ->leftJoin('reciters', 'reciters.id', '=', 'reciter_chapter_favourites.reciter_id')
+                ->leftJoin('chapter_translations as ct', function ($j) use ($locale) {
+                    $j->on('ct.chapter_id', '=', 'chapters.id')->where('ct.locale', '=', $locale);
+                })
+                ->leftJoin('reciter_translations as rt', function ($j) use ($locale) {
+                    $j->on('rt.reciter_id', '=', 'reciters.id')->where('rt.locale', '=', $locale);
+                })
+                ->where('reciter_chapter_favourites.user_id', $user_id)
+                ->whereNotNull('chapters.id')
                 ->groupBy('reciter_chapter_favourites.chapter_id', 'reciter_chapter_favourites.reciter_id')
                 ->orderBy('chapters.id', 'asc')
                 ->paginate(10);
