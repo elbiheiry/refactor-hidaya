@@ -57,8 +57,16 @@ class QuizController extends ApiController
         if ($this->validate($validator)) {
             try {
                 $locale = App::getLocale();
-                $select_fields = "id," . $locale . "_title as title,duration,type,image";
-                $quiz = Quiz::selectRaw($select_fields)->where(['status' => 1])->where('type', $request->type)->withCount('question')->orderBy('id', 'asc')->paginate(20);
+                $quiz = Quiz::select('quizzes.id', 'quiz_translations.title', 'quizzes.duration', 'quizzes.type', 'quizzes.image')
+                    ->join('quiz_translations', function ($j) use ($locale) {
+                        $j->on('quiz_translations.quiz_id', '=', 'quizzes.id')
+                            ->where('quiz_translations.locale', '=', $locale);
+                    })
+                    ->where('quizzes.status', 1)
+                    ->where('quizzes.type', $request->type)
+                    ->withCount('question')
+                    ->orderBy('quizzes.id', 'asc')
+                    ->paginate(20);
                 if (isset($quiz[0])) {
                     $this->status = "true";
                     $this->message = trans('api_common.quiz.success');

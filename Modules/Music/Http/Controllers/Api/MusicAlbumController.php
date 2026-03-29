@@ -75,7 +75,11 @@ class MusicAlbumController extends ApiController
                         // INNER JOIN filters out albums with no songs (replaces ->has('songs'))
                         ->joinSub($songsQ, 'sc', fn($j) => $j->on('sc.music_album_id', '=', 'music_album.id'))
                         ->leftJoinSub($favQ, 'fc', fn($j) => $j->on('fc.music_album_id', '=', 'music_album.id'))
-                        ->selectRaw("music_album.id, music_album.{$locale}_title as title, music_album.image,
+                        ->leftJoin('music_album_translations as mat', function ($j) use ($locale) {
+                            $j->on('mat.music_album_id', '=', 'music_album.id')
+                                ->where('mat.locale', '=', $locale);
+                        })
+                        ->selectRaw("music_album.id, mat.title as title, music_album.image,
                             COALESCE(sc.songs_count, 0) as songs_count,
                             COALESCE(fc.favorite_count, 0) as favorite_count")
                         ->where('music_album.status', 1)
@@ -221,8 +225,14 @@ class MusicAlbumController extends ApiController
             $reciter_ids
         )->where('music_album_id', '!=', $music_album_id)->pluck('music_album_id')->toArray();
         $locale = App::getLocale();
-        $select_fields = "id," . $locale . "_title as title,image";
-        return  $music_albums = MusicAlbum::selectRaw($select_fields)->whereIn('id', $music_album_ids)->orderBy('id', 'asc')->get();
+        return MusicAlbum::select('music_album.id', 'music_album_translations.title', 'music_album.image')
+            ->join('music_album_translations', function ($j) use ($locale) {
+                $j->on('music_album_translations.music_album_id', '=', 'music_album.id')
+                    ->where('music_album_translations.locale', '=', $locale);
+            })
+            ->whereIn('music_album.id', $music_album_ids)
+            ->orderBy('music_album.id', 'asc')
+            ->get();
     }
 
     /**
@@ -420,9 +430,12 @@ class MusicAlbumController extends ApiController
             $cacheKey = "album_banners:{$locale}";
 
             $data = Cache::remember($cacheKey, now()->addMinutes(10), function () use ($locale) {
-                $select_fields = "id,{$locale}_title as title";
-                return EntitiesAlbumBanner::with(['music_album' => function ($query) use ($select_fields) {
-                    $query->selectRaw($select_fields);
+                return EntitiesAlbumBanner::with(['music_album' => function ($query) use ($locale) {
+                    $query->select('music_album.id', 'music_album_translations.title')
+                        ->join('music_album_translations', function ($j) use ($locale) {
+                            $j->on('music_album_translations.music_album_id', '=', 'music_album.id')
+                                ->where('music_album_translations.locale', '=', $locale);
+                        });
                 }])->where('status', 1)->get();
             });
 
