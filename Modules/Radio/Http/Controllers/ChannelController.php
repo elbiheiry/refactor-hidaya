@@ -90,13 +90,17 @@ class ChannelController extends Controller
 
     public function store(ChannelRequest $request)
     {
-        $input = $request->except('image');
+        $input = $request->except(['image', 'tenant_ids']);
+        $tenantIds = collect($request->input('tenant_ids', [$request->input('tenant_id')]))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
         $message = [
             //'title.required' => trans('validate.title_required'),
             //'image.required' => trans('validate.image_required'),
         ];
         try {
-            $data = new $this->Models;
             $extension = $request->file('image')->getClientOriginalExtension();
             $size = getimagesize($request->file('image'));
             if (in_array($extension, ['jpeg', 'jpg', 'JPG', 'JPEG', 'png', 'PNG', 'gif', 'GIF'])) {
@@ -106,7 +110,9 @@ class ChannelController extends Controller
                 $s = Storage::put($imagePath, $request->file('image'));
                 $input['image'] = $s;
             }
-            $data->create($input);
+            foreach ($tenantIds as $tenantId) {
+                $this->Models->create(array_merge($input, ['tenant_id' => $tenantId]));
+            }
             session()->flash('alert-success', trans("admin_lang.record_add_success"));
             return redirectRoute($this->pageUrl . '.index');
         } catch (ModelNotFoundException $e) {

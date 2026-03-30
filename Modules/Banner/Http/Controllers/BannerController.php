@@ -121,17 +121,27 @@ class BannerController extends Controller
      */
     public function store(BannerRequest $request)
     {
-        $banner = new $this->Models;
-        $banner->status = true;
-        $banner->mobile_screen_id = $request->mobile_screen_id;
+        $tenantIds = collect($request->input('tenant_ids', [$request->input('tenant_id')]))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+        $imagePath = null;
 
         if ($request->hasFile('image')) {
             if (in_array(Str::lower($request->file('image')->getClientOriginalExtension()), ['jpeg', 'jpg', 'png', 'gif'])) {
-                $banner->image = Storage::put('banner', $request->file('image'));
+                $imagePath = Storage::put('banner', $request->file('image'));
             }
         }
 
-        $banner->save();
+        foreach ($tenantIds as $tenantId) {
+            $banner = new $this->Models;
+            $banner->tenant_id = $tenantId;
+            $banner->status = true;
+            $banner->mobile_screen_id = $request->mobile_screen_id;
+            $banner->image = $imagePath;
+            $banner->save();
+        }
 
         session()->flash('alert-success', trans("admin_lang.record_add_success"));
 

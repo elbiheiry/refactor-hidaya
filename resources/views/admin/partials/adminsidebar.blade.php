@@ -479,7 +479,7 @@
                     </li>
                     @endcan
 
-                    @canany(['view-admin', 'view-role', 'view-permission'])
+                    {{-- @canany(['view-admin', 'view-role', 'view-permission'])
                     <li
                         class="nav-item {{ Request::is('admin/admin-user') || Request::is('admin/admin-user/*') || Request::is('admin/role') || Request::is('admin/role/*') || Request::is('admin/permission') || Request::is('admin/permission/*') ? 'active' : '' }}">
                         <a data-toggle="collapse" href="#adminmanagement">
@@ -514,7 +514,7 @@
                             </ul>
                         </div>
                     </li>
-                    @endcanany
+                    @endcanany --}}
                 {{-- End of menu items --}}
             </ul>
         </div>
