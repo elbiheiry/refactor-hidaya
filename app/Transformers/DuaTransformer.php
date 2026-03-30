@@ -16,7 +16,13 @@ class DuaTransformer extends TranslationTransformer
             return [];
         }
 
-        return $this->transform($category, ['id', 'image'], ['title']);
+        return array_merge(
+            $this->transform($category, ['id', 'image'], ['title']),
+            [
+                'favorite_count' => $category->favorite_count ?? 0,
+                'subcategory_count' => $category->subcategory_count ?? 0,
+            ]
+        );
     }
 
     /**
