@@ -286,6 +286,21 @@ class RadioApiController extends ApiController
             try {
                 $locale = App::getLocale();
 
+                $getTranslatedTitle = function ($model) use ($locale) {
+                    if (!$model) {
+                        return null;
+                    }
+
+                    if (method_exists($model, 'translate')) {
+                        return $model->translate($locale)?->title
+                            ?? $model->translate(config('app.fallback_locale'))?->title
+                            ?? $model->translate('en')?->title
+                            ?? null;
+                    }
+
+                    return $model->{"{$locale}_title"} ?? $model->title ?? null;
+                };
+
                 $playlist = Playlist::query()
                     ->where('station_id', $request->channel_id)
                     ->whereIn('day', [0, date('N')])
@@ -294,17 +309,18 @@ class RadioApiController extends ApiController
                     ->where('time_slot_id', $request->timeslot == "MORNING" ? 1 : 2)
                     ->first();
 
-                $songs = $playlist?->audio()->whereHas('audio')->orderBy('id', 'asc')->get()->map(function ($audio) use ($locale) {
+                $songs = $playlist?->audio()->whereHas('audio')->orderBy('id', 'asc')->get()->map(function ($audio) use ($getTranslatedTitle) {
                     $title = match (get_class($audio->audio)) {
-                        DuaSubcategory::class, AthkarSubcategory::class, EntitiesSong::class => $audio->audio->{"{$locale}_title"},
-                        ReciterChapter::class => $audio->audio->chapter->{"{$locale}_title"},
-                        ReciterVerse::class   => $audio->audio->verse->{"{$locale}_title"},
+                        DuaSubcategory::class, AthkarSubcategory::class, EntitiesSong::class => $getTranslatedTitle($audio->audio),
+                        ReciterChapter::class => $getTranslatedTitle($audio->audio->chapter),
+                        ReciterVerse::class   => $getTranslatedTitle($audio->audio->verse),
                         default               => null,
                     };
+
                     return [
                         'title'  => $title,
                         'singer' => [
-                            'title' => $audio->audio->singer?->{"{$locale}_title"},
+                            'title' => $getTranslatedTitle($audio->audio->singer),
                         ],
                     ];
                 });
