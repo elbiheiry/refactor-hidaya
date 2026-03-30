@@ -1347,6 +1347,7 @@ class UserController extends ApiController
                 ->select(['id', 'image'])
                 ->whereStatus(true)
                 ->whereForKids(false)
+                ->with('translations')
                 ->withCount('favorite', 'subcategory')
                 ->limit(20)
                 ->get();
@@ -1357,6 +1358,7 @@ class UserController extends ApiController
                 ->whereForKids(false)
                 ->whereStatus(true)
                 ->has('songs')
+                ->with('translations')
                 ->withCount('favorite', 'songs')
                 ->limit(20)
                 ->get();
