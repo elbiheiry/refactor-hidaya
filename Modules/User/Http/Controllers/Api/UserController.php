@@ -1375,6 +1375,7 @@ class UserController extends ApiController
             $athkarCategories = AthkarCategory::query()
                 ->select(['id', 'image'])
                 ->whereForKids(false)
+                ->with('translations')
                 ->withCount('favorite', 'subcategory')
                 ->whereStatus(true)
                 ->limit(20)
