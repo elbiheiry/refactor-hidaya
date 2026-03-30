@@ -101,6 +101,7 @@ class ChapterController extends ApiController
                 }
                 $duas = $duas->orderBy('chapters.id', 'ASC')->paginate(20);
                 if (isset($duas[0])) {
+                    $duas->makeHidden(['translations']);
                     $this->status = "true";
                     $this->message = trans('api_common.chapter.success');
                     $this->data = $duas;
@@ -445,7 +446,7 @@ class ChapterController extends ApiController
                         $j->on('ar_vt.verse_id', '=', 'reciter_verses.verse_id')
                             ->where('ar_vt.locale', '=', 'ar');
                     })
-                    ->select(['reciter_verses.id', 'reciter_verses.verse_id', DB::raw('ar_vt.title as ar_title'), 'verses.ar_lyrics as lyrics', 'reciter_verses.file', 'reciter_verses.type', 'reciter_verses.chapter_id', 'reciter_verses.reciter_id', 'reciter_verses.file_duration'])
+                    ->select(['reciter_verses.id', 'reciter_verses.verse_id', DB::raw('ar_vt.title as ar_title'), 'reciter_verses.ar_lyrics as lyrics', 'reciter_verses.file', 'reciter_verses.type', 'reciter_verses.chapter_id', 'reciter_verses.reciter_id', 'reciter_verses.file_duration'])
                     ->with(['translations', 'chapter' => function ($q) {
                         $q->select('id');
                     }, 'reciter' => function ($q) {
