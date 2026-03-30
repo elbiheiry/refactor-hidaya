@@ -106,9 +106,12 @@ class DuaCategoryController extends Controller
 
     public function store(DuaRequest $request)
     {
-        $inputs = $request->except('image');
-
-        $data = new $this->Models;
+        $inputs = $request->except(['image', 'tenant_ids']);
+        $tenantIds = collect($request->input('tenant_ids', [$request->input('tenant_id')]))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
 
         $inputs['for_kids'] = $request->has('for_kids');
         $inputs['status'] = true;
@@ -120,7 +123,9 @@ class DuaCategoryController extends Controller
             $inputs['image'] = Storage::put('dua_category', $request->file('image'));
         }
 
-        $data->create($inputs);
+        foreach ($tenantIds as $tenantId) {
+            $this->Models->create(array_merge($inputs, ['tenant_id' => $tenantId]));
+        }
         session()->flash('alert-success', trans("admin_lang.record_add_success"));
         return redirect(routeUser("{$this->pageUrl}.index"));
     }

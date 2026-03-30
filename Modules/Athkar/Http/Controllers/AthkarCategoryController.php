@@ -109,7 +109,12 @@ class AthkarCategoryController extends Controller
 
     public function store(AthkarCategoryRequest $request)
     {
-        $input = $request->except('image');
+        $input = $request->except(['image', 'tenant_ids']);
+        $tenantIds = collect($request->input('tenant_ids', [$request->input('tenant_id')]))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
         $message = [
             //'title.required' => trans('validate.title_required'),
             //'image.required' => trans('validate.image_required'),
@@ -126,7 +131,9 @@ class AthkarCategoryController extends Controller
                     $input['image'] = $s;
                 }
             }
-            $this->Models->create($input);
+            foreach ($tenantIds as $tenantId) {
+                $this->Models->create(array_merge($input, ['tenant_id' => $tenantId]));
+            }
             session()->flash('alert-success', trans("admin_lang.record_add_success"));
             return redirectRoute($this->pageUrl . '.index');
         } catch (ModelNotFoundException $e) {

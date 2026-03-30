@@ -8,6 +8,9 @@ use App\Models\Tenant;
 use Illuminate\Support\Facades\Validator;
 use Modules\User\Entities\User;
 use Modules\Admin\Entities\Admin;
+use Modules\Athkar\Entities\AthkarCategory;
+use Modules\Dua\Entities\DuaCategory;
+use Modules\Music\Entities\MusicAlbum;
 use Illuminate\Support\Facades\{Storage, Auth, Hash};
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
@@ -30,14 +33,27 @@ class HomeController extends Controller
      */
     public function index(Request $request)
     {
-        $user_count = User::count();
+        $user_count = User::withoutGlobalScopes()->count();
+        $userCountsByTenant = User::withoutGlobalScopes()
+            ->selectRaw('tenant_id, COUNT(*) as total')
+            ->whereNotNull('tenant_id')
+            ->groupBy('tenant_id')
+            ->pluck('total', 'tenant_id');
 
         // Get all available tenants
-        $tenants = Tenant::orderBy('name')->get();
+        $tenants = Tenant::orderBy('name')->get()->map(function ($tenant) use ($userCountsByTenant) {
+            $tenant->users_count = (int) ($userCountsByTenant[$tenant->id] ?? 0);
+            return $tenant;
+        });
 
         // Get current tenant context
         $currentTenant = app('tenant');
         $currentTenantId = $currentTenant ? $currentTenant->id : null;
+        $contentStats = [
+            'dua_count' => DuaCategory::withoutGlobalScopes()->count(),
+            'anasheed_count' => MusicAlbum::withoutGlobalScopes()->count(),
+            'athkar_count' => AthkarCategory::withoutGlobalScopes()->count(),
+        ];
 
         $data = [
             "page_title" => "Admin | Dashboard",
@@ -45,6 +61,7 @@ class HomeController extends Controller
             'tenants' => $tenants,
             'currentTenantId' => $currentTenantId,
             'currentTenant' => $currentTenant,
+            'contentStats' => $contentStats,
         ];
         return view('admin.dashboard', $data);
     }
