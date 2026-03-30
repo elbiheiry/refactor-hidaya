@@ -31,6 +31,35 @@
   <?php /*<link href="https://fontawesome.com/v4.7.0/assets/font-awesome/css/font-awesome.css" rel="stylesheet">*/?>
   <link href="{{ asset('/assets/css/jquery-ui.min.css') }}" rel="stylesheet">
   <link href="{{ asset('/assets/select2/dist/css/select2.min.css') }}" rel="stylesheet">
+  <style>
+    .select2-container--default .select2-selection--single,
+    .select2-container--default .select2-selection--multiple {
+      border: 1px solid #ced4da;
+      border-radius: .25rem;
+      min-height: 38px;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+      line-height: 36px;
+      padding-left: 12px;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+      height: 36px;
+      right: 8px;
+    }
+
+    .select2-container--default .select2-selection--multiple {
+      padding: 2px 8px;
+    }
+
+    .select2-container--default .select2-selection--multiple .select2-selection__choice {
+      margin-top: 4px;
+      border: 1px solid #d9d9d9;
+      background: #f8f9fa;
+      color: #495057;
+    }
+  </style>
   @yield('styles')
   @livewireStyles
 
@@ -151,6 +180,16 @@
         closeOnSelect: false,
         'placeholder':'Select',
         'allowClear':true
+      });
+
+      $('.tenant-selector').each(function() {
+        var isMultiple = $(this).prop('multiple');
+        $(this).select2({
+          width: '100%',
+          closeOnSelect: !isMultiple,
+          allowClear: true,
+          placeholder: isMultiple ? 'Select tenants' : 'Select tenant'
+        });
       });
       /* set alert show*/
       setInterval(function(){
