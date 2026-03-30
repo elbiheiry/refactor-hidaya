@@ -13,7 +13,7 @@ class VideoApiController extends ControllersApiController
     public function videos(Request $request)
     {
         $input = $request->all();
-        $user = Auth::user();
+        $userId = Auth::id();
 
         $validator = Validator::make($request->all(), [
             // 'music_album_id' => 'required',
@@ -32,12 +32,21 @@ class VideoApiController extends ControllersApiController
                     $reciter_id = 0;
                 }
 
-                $data = Video::select('videos.id', 'image', 'file', 'type', 'music_album_id', 'reciter_id', DB::raw('IFNULL(video_durations.duration,0) as duration'))
-                    ->leftJoin('video_durations', function ($join) use ($user) {
-                        // Parameterized ON condition — prevents SQL injection from user->id
+                $data = Video::select('videos.id', 'image', 'file', 'type', 'music_album_id', 'reciter_id', DB::raw('IFNULL(video_durations.duration,0) as duration'));
+
+                if ($userId) {
+                    $data->leftJoin('video_durations', function ($join) use ($userId) {
                         $join->on('videos.id', '=', 'video_durations.video_id')
-                            ->where('video_durations.user_id', '=', $user->id);
-                    })
+                            ->where('video_durations.user_id', '=', $userId);
+                    });
+                } else {
+                    $data->leftJoin('video_durations', function ($join) {
+                        $join->on('videos.id', '=', 'video_durations.video_id')
+                            ->whereRaw('1 = 0');
+                    });
+                }
+
+                $data = $data
                     ->where(['videos.status' => 1])
                     ->when($music_album_id, function ($q) use ($music_album_id) {
                         return $q->where('music_album_id', $music_album_id);
