@@ -5,11 +5,10 @@ namespace Modules\Quran\Http\Controllers\Api;
 use App\Http\Controllers\ApiController;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Http\Request;
-use Modules\Quran\Entities\{Chapter, Verse, VerseAccuracy};
+use Modules\Quran\Entities\{Chapter, Verse};
 use Modules\Reciter\Entities\{Reciter, ReciterVerse, ReciterVerseFavourite, ReciterChapter, ReciterChapterFavourite};
 use Modules\Common\Entities\Bookmark;
 use Illuminate\Support\Facades\{App, Config, DB, Auth, Cache, Log};
-use Illuminate\Pagination\LengthAwarePaginator;
 use Modules\Common\Entities\VerseAccuracy as EntitiesVerseAccuracy;
 use Modules\Reciter\Http\Resources\ReciterVerseResource as ResourcesReciterVerseResource;
 use Modules\User\Entities\User as EntitiesUser;
@@ -447,7 +446,7 @@ class ChapterController extends ApiController
                             ->where('ar_vt.locale', '=', 'ar');
                     })
                     ->select(['reciter_verses.id', 'reciter_verses.verse_id', DB::raw('ar_vt.title as ar_title'), 'reciter_verses.ar_lyrics as lyrics', 'reciter_verses.file', 'reciter_verses.type', 'reciter_verses.chapter_id', 'reciter_verses.reciter_id', 'reciter_verses.file_duration'])
-                    ->with(['translations', 'chapter' => function ($q) {
+                    ->with(['chapter' => function ($q) {
                         $q->select('id');
                     }, 'reciter' => function ($q) {
                         $q->select('id', 'image', 'is_favourite');
@@ -838,7 +837,7 @@ class ChapterController extends ApiController
                 $per_page = Config::get('constants.verse_in_group');
                 $data = ReciterVerse::leftJoin('verses', 'verses.id', '=', 'reciter_verses.verse_id')
                     ->select('reciter_verses.id as reciter_verse_id', 'verses.id as verse_id', 'verses.description', 'reciter_verses.file', 'reciter_verses.type', 'reciter_verses.chapter_id', 'reciter_verses.reciter_id', 'reciter_verses.file_duration')
-                    ->with(['translations', 'chapter' => function ($query) {
+                    ->with(['chapter' => function ($query) {
                         $query->select('id')->with('translations');
                     }, 'reciter' => function ($query) {
                         $query->select('id', 'image', 'is_favourite')->with('translations');
