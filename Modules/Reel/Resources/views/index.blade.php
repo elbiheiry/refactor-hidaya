@@ -24,16 +24,6 @@
         <div class="row">
             <div class="col-md-12">
                 <div class="card">
-                     <div class="card-header">
-                        <div class="d-flex align-items-center">                                
-                            @can('create-reel')
-                            <a href="{{routeUser($pagePath.'.create')}}"><button class="btn btn-primary btn-round ml-auto" data-toggle="modal" data-target="#addRowModal">
-                                <i class="fas fa-plus"></i>  {{  trans('admin_lang.add').' '.trans('admin_lang.'.$langPath) }}
-                                </button>
-                            </a>
-                            @endcan
-                        </div>
-                    </div>    
                     <div class="card-body">
                         <div class="table-responsive">
                             <table id="basic-datatables" class="display table table-striped table-hover">

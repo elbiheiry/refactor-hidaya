@@ -17,9 +17,8 @@ class QuizAnswer extends Model
         $order = $order ? $order : 'desc';
 
         if ($search && !empty($search)) {
-            $q->where(function ($query) use ($search) {
-                $query->where('quizzes.en_title', 'LIKE', '%' . $search . '%')
-                    ->orWhere('quizzes.ar_title', 'LIKE', '%' . $search . '%');
+            $q->whereHas('translations', function ($query) use ($search) {
+                $query->where('title', 'LIKE', '%' . $search . '%');
             });
         }
 

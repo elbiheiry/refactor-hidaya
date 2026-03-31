@@ -30,7 +30,7 @@ class PlanController extends Controller
 
         $this->sortable_columns = [
             0 => 'id',
-            1 => 'en_title',
+            1 => 'id',
             2 => 'created_at'
         ];
     }
