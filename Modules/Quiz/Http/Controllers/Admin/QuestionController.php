@@ -30,7 +30,7 @@ class QuestionController extends Controller
         $this->que_type = ['FILL_BLANK' => 'Fill in the Blank', 'AUDIO' => 'Audio', 'SINGLE_CHOICE' => 'Objective/Single Choice', 'SET_SEQUENCE' => 'Set Sequence'];
         $this->sortable_columns = [
             0 => 'id',
-            1 => 'en_title',
+            1 => 'id',
             2 => 'type',
             3 => 'duration',
             4 => 'created_at'
@@ -65,7 +65,7 @@ class QuestionController extends Controller
                 $u['DT_RowId'] = $start + $i;
                 $u['question'] = $value->en_question;
                 $u['type'] = $this->que_type[$value->type];
-                $u['quiz'] = $value->quiz->en_title;
+                $u['quiz'] = $value->quiz?->translate('en')?->title ?? '-';
                 $u['created_at'] = $value->created_at->format('M d, Y');
                 $u['status'] = createStatus($value->status, $value->id, ['1' => 'Active', '0' => 'Inactive'], 'changeStatus', $this->pageUrl . '.status')->toHtml();
                 $u['actions'] = '<div class="btn-group" role="group" aria-label="User Actions">';
@@ -96,7 +96,7 @@ class QuestionController extends Controller
 
     public function create(Request $request)
     {
-        $quezzes = Quiz::orderBy('en_title')->pluck('en_title', 'id')->toArray();
+        $quezzes = Quiz::with('translations')->get()->pluck('translations', 'id')->map(fn($t) => $t->firstWhere('locale', 'en')?->title ?? '')->sortBy(fn($v) => $v)->toArray();
         $data = [
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
             "langPath" => $this->langPath,
@@ -140,7 +140,7 @@ class QuestionController extends Controller
     public function edit($id)
     {
         $id = decrypt($id);
-        $quezzes = Quiz::orderBy('en_title')->pluck('en_title', 'id')->toArray();
+        $quezzes = Quiz::with('translations')->get()->pluck('translations', 'id')->map(fn($t) => $t->firstWhere('locale', 'en')?->title ?? '')->sortBy(fn($v) => $v)->toArray();
         $datas = $this->Models::where('id', $id)->first();
         $data = [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),

@@ -119,11 +119,15 @@ class SongController extends Controller
 
     public function store(SongRequest $request)
     {
-        $inputs = $request->all();
+        $inputs = $request->except(['tenant_ids']);
+        $tenantIds = collect($request->input('tenant_ids', [$request->input('tenant_id')]))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
 
-        $data                 = new $this->Models;
-        $inputs['reciter_id']     = $request->reciter_id ?? '';
-        $inputs['status']         = true;
+        $inputs['reciter_id'] = $request->reciter_id ?? '';
+        $inputs['status']     = true;
 
         if (
             $request->hasFile('image') &&
@@ -147,7 +151,10 @@ class SongController extends Controller
             $inputs['duration'] = $audio->getDuration();
         }
 
-        $data->create($inputs);
+        foreach ($tenantIds as $tenantId) {
+            $this->Models->create(array_merge($inputs, ['tenant_id' => $tenantId]));
+        }
+
         session()->flash('alert-success', trans("admin_lang.record_add_success"));
         return redirectRoute("{$this->pageUrl}.index");
     }

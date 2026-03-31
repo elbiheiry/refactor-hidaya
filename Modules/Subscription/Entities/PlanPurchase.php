@@ -39,7 +39,10 @@ class PlanPurchase extends Model
     {
         return $this->query()
             ->when($search && !empty($search), function ($q) use ($search) {
-                $q->whereAny(['en_title', 'ar_title', 'en_description', 'ar_description'], 'LIKE', "%$search%");
+                $q->whereHas('planInfo.translations', function ($q) use ($search) {
+                    $q->where('title', 'LIKE', "%$search%")
+                        ->orWhere('description', 'LIKE', "%$search%");
+                });
             })
             ->orderBy($orderby ?? 'created_at', $order ?? 'desc');
     }

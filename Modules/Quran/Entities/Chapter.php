@@ -27,9 +27,8 @@ class Chapter extends Model implements TranslatableContract
         $order = $order ? $order : 'desc';
 
         if ($search && !empty($search)) {
-            $q->where(function ($query) use ($search) {
-                $query->where('chapters.en_title', 'LIKE', '%' . $search . '%')
-                    ->orWhere('chapters.ar_title', 'LIKE', '%' . $search . '%');
+            $q->whereHas('translations', function ($query) use ($search) {
+                $query->where('title', 'LIKE', '%' . $search . '%');
             });
         }
 
@@ -52,4 +51,3 @@ class Chapter extends Model implements TranslatableContract
         return $this->hasMany(Verse::class, 'chapter_id');
     }
 }
-

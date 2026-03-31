@@ -33,15 +33,15 @@
                                <tbody>
                                     <tr>
                                         <th style="width:30%">{{__('admin_lang.chapter')}}</th>
-                                        <td style="width:70%">{{$category->chapter->en_title}}</td>
+                                        <td style="width:70%">{{ $category->chapter?->translate('en')?->title ?? '' }}</td>
                                     </tr>
                                     <tr>
                                         <th style="width:30%">{{__('admin_lang.verse')}}</th>
-                                        <td style="width:70%">{{$category->verse->en_title}}</td>
+                                        <td style="width:70%">{{ $category->verse?->translate('en')?->title ?? '' }}</td>
                                     </tr>
                                     <tr>
                                         <th style="width:30%">{{__('admin_lang.reciter')}}</th>
-                                        <td style="width:70%">{{$category->reciter->en_title}}</td>
+                                        <td style="width:70%">{{ $category->reciter?->translate('en')?->title ?? '' }}</td>
                                     </tr>
                                     
                                     <tr>

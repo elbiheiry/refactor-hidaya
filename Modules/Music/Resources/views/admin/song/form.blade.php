@@ -5,13 +5,22 @@
             <div class="card-body">
                 <div class="row">
                     <div class="col-md-6">
-                        <div class="form-group">
+                        <div class="form-group @if ($errors->has('tenant_id') || $errors->has('tenant_ids')) has-error @endif">
                             <label class="control-label label-custom required">{{ trans('admin_lang.tenant') }}*</label>
-                            {!! Form::select('tenant_id', $tenants ?? [], isset($sdata) ? $sdata->tenant_id : app('tenant')->id ?? null, [
-                                'class' => 'form-control tenant-selector',
-                                'placeholder' => trans('admin_lang.select_the') . ' ' . trans('admin_lang.tenant'),
-                                'required' => 'required',
-                            ]) !!}
+                            @if (isset($sdata))
+                                {!! Form::select('tenant_id', $tenants ?? [], $sdata->tenant_id, [
+                                    'class' => 'form-control tenant-selector',
+                                    'placeholder' => trans('admin_lang.select_the') . ' ' . trans('admin_lang.tenant'),
+                                    'required' => 'required',
+                                ]) !!}
+                            @else
+                                {!! Form::select('tenant_ids[]', $tenants ?? [], old('tenant_ids', app('tenant')->id ? [app('tenant')->id] : null), [
+                                    'class' => 'form-control tenant-selector',
+                                    'multiple' => 'multiple',
+                                    'required' => 'required',
+                                ]) !!}
+                                <small class="text-muted">Select one or more tenants.</small>
+                            @endif
                         </div>
                     </div>
                 </div>

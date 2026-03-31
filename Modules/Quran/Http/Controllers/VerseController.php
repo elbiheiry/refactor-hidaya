@@ -29,7 +29,7 @@ class VerseController extends Controller
 
         $this->sortable_columns = [
             0 => 'id',
-            1 => 'en_title',
+            1 => 'id',
             3 => 'created_at'
         ];
     }
@@ -93,7 +93,7 @@ class VerseController extends Controller
             ];
             return $return;
         } else {
-            $chapters = Chapter::orderBy('en_title')->get()->pluck('title', 'id')->toArray();
+            $chapters = Chapter::with('translations')->get()->sortBy(fn($c) => $c->translate('en')?->title)->pluck('title', 'id')->toArray();
         }
         $data = [
             "langPath" => $this->langPath,
@@ -106,8 +106,8 @@ class VerseController extends Controller
 
     public function create(Request $request)
     {
-        $categories = Chapter::where('status', 1)->orderBy('en_title', 'asc')->get()->pluck('title', 'id')->toArray();
-        $reciters = Reciter::where('status', 1)->orderBy('en_title', 'asc')->get()->pluck('title', 'id')->toArray();
+        $categories = Chapter::where('status', 1)->with('translations')->get()->sortBy(fn($c) => $c->translate('en')?->title)->pluck('title', 'id')->toArray();
+        $reciters = Reciter::where('status', 1)->with('translations')->get()->sortBy(fn($r) => $r->translate('en')?->title)->pluck('title', 'id')->toArray();
 
         $data = [
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
@@ -146,8 +146,8 @@ class VerseController extends Controller
         $id = decrypt($id);
 
         $datas = $this->Models::where('id', $id)->first();
-        $categories = Chapter::where('status', 1)->orderBy('en_title', 'asc')->get()->pluck('title', 'id')->toArray();
-        $reciters = Reciter::where('status', 1)->orderBy('en_title', 'asc')->get()->pluck('title', 'id')->toArray();
+        $categories = Chapter::where('status', 1)->with('translations')->get()->sortBy(fn($c) => $c->translate('en')?->title)->pluck('title', 'id')->toArray();
+        $reciters = Reciter::where('status', 1)->with('translations')->get()->sortBy(fn($r) => $r->translate('en')?->title)->pluck('title', 'id')->toArray();
         $data = [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
             'sdata' => $datas,

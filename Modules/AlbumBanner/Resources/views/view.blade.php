@@ -33,7 +33,7 @@
                                <tbody>
                                     <tr>
                                         <th style="width:30%">{{__('admin_lang.music_album')}}</th>
-                                        <td style="width:70%">{{$category->music_album->en_title}}</td>
+                                        <td style="width:70%">{{$category->music_album?->translate('en')?->title ?? ''}}</td>
                                     </tr>
                                     <tr>
                                         <th>{{__('admin_lang.image')}}</th>

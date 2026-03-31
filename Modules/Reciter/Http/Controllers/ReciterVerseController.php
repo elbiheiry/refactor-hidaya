@@ -33,7 +33,7 @@ class ReciterVerseController extends Controller
         $this->locales = config('translatable.locales');
         $this->sortable_columns = [
             0 => 'reciter_verses.id',
-            1 => 'verses.en_title',
+            1 => 'reciter_verses.id',
             3 => 'reciter_verses.created_at'
         ];
     }
@@ -67,9 +67,9 @@ class ReciterVerseController extends Controller
 
             foreach ($data as $value) {
                 $u['DT_RowId'] = $start + $i;
-                $u['chapter'] = @$value->chapter->en_title;
-                $u['verse'] = @$value->verse->en_title;
-                $u['reciter'] = @$value->reciter->en_title;
+                $u['chapter'] = $value->chapter?->translate('en')?->title ?? '-';
+                $u['verse']   = $value->verse?->translate('en')?->title ?? '-';
+                $u['reciter'] = $value->reciter?->translate('en')?->title ?? '-';
                 $fileExt = File::extension($value->file);
                 $u['file'] = '<audio controls><source src="' . $value->file . '" type="audio/' . $fileExt . '">Your browser does not support the audio element.</audio>';
                 $u['created_at'] = $value->created_at->format('M d, Y');
@@ -98,8 +98,8 @@ class ReciterVerseController extends Controller
             ];
             return $return;
         } else {
-            $chapters = Chapter::orderBy('en_title', 'asc')->pluck('en_title', 'id')->toArray();
-            $reciters = Reciter::orderBy('en_title', 'asc')->pluck('en_title', 'id')->toArray();
+            $chapters = Chapter::with('translations')->get()->pluck('translations', 'id')->map(fn($t) => $t->firstWhere('locale', 'en')?->title ?? '')->sortBy(fn($v) => $v)->toArray();
+            $reciters = Reciter::with('translations')->get()->pluck('translations', 'id')->map(fn($t) => $t->firstWhere('locale', 'en')?->title ?? '')->sortBy(fn($v) => $v)->toArray();
         }
         $data = [
             "langPath" => $this->langPath,
@@ -113,8 +113,8 @@ class ReciterVerseController extends Controller
 
     public function create(Request $request)
     {
-        $chapters = Chapter::where('status', 1)->orderBy('en_title', 'asc')->pluck('en_title', 'id')->toArray();
-        $reciters = Reciter::where('status', 1)->orderBy('en_title', 'asc')->pluck('en_title', 'id')->toArray();
+        $chapters = Chapter::where('status', 1)->with('translations')->get()->pluck('translations', 'id')->map(fn($t) => $t->firstWhere('locale', 'en')?->title ?? '')->sortBy(fn($v) => $v)->toArray();
+        $reciters = Reciter::where('status', 1)->with('translations')->get()->pluck('translations', 'id')->map(fn($t) => $t->firstWhere('locale', 'en')?->title ?? '')->sortBy(fn($v) => $v)->toArray();
 
         $data = [
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
@@ -203,10 +203,10 @@ class ReciterVerseController extends Controller
     public function getChapterByVerseId(Request $request)
     {
         $html = "<option>" . trans('admin_lang.select_verse') . "</option>";
-        $verses = Verse::where('chapter_id', $request->id)->orderBy('en_title')->get();
+        $verses = Verse::where('chapter_id', $request->id)->with('translations')->get();
         if (!empty($verses)) {
             foreach ($verses as $verse) {
-                $html .= "<option value=" . $verse->id . ">" . $verse->en_title . "</option>";
+                $html .= "<option value=" . $verse->id . ">" . ($verse->translate('en')?->title ?? '') . "</option>";
             }
         }
         return $html;
@@ -217,9 +217,9 @@ class ReciterVerseController extends Controller
         $id = decrypt($id);
 
         $datas = $this->Models::where('id', $id)->first();
-        $chapters = Chapter::where('status', 1)->orderBy('en_title', 'asc')->pluck('en_title', 'id')->toArray();
-        $reciters = Reciter::where('status', 1)->orderBy('en_title', 'asc')->pluck('en_title', 'id')->toArray();
-        $verses = Verse::where('status', 1)->where('chapter_id', $datas->chapter_id)->orderBy('en_title', 'asc')->pluck('en_title', 'id')->toArray();
+        $chapters = Chapter::where('status', 1)->with('translations')->get()->pluck('translations', 'id')->map(fn($t) => $t->firstWhere('locale', 'en')?->title ?? '')->sortBy(fn($v) => $v)->toArray();
+        $reciters = Reciter::where('status', 1)->with('translations')->get()->pluck('translations', 'id')->map(fn($t) => $t->firstWhere('locale', 'en')?->title ?? '')->sortBy(fn($v) => $v)->toArray();
+        $verses = Verse::where('status', 1)->where('chapter_id', $datas->chapter_id)->with('translations')->get()->pluck('translations', 'id')->map(fn($t) => $t->firstWhere('locale', 'en')?->title ?? '')->sortBy(fn($v) => $v)->toArray();
         $data = [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
             'sdata' => $datas,

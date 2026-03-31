@@ -12,18 +12,19 @@ class AlbumBanner extends Model
 
     public function getModel($limit = null, $offset = null, $search = null, $orderby = null, $order = null)
     {
-        $q = self::select('album_banners.*', 'music_album.en_title', 'music_album.ar_title')->where('album_banners.id', '>', 0);
-        $q = $q->leftjoin('music_album', function ($join) {
+        $q = self::select('album_banners.*')->where('album_banners.id', '>', 0);
+        $q = $q->leftJoin('music_album', function ($join) {
             $join->on('album_banners.music_album_id', '=', 'music_album.id');
+        })->leftJoin('music_album_translations as mat', function ($join) {
+            $join->on('mat.music_album_id', '=', 'music_album.id')
+                ->where('mat.locale', '=', 'en');
         });
-        $orderby = $orderby ? $orderby : 'created_at';
+        $orderby = $orderby ? $orderby : 'album_banners.created_at';
         $order = $order ? $order : 'desc';
 
         if ($search && !empty($search)) {
-
             $q->where(function ($query) use ($search) {
-                $query->where('music_album.en_title', 'LIKE', '%' . $search . '%')
-                    ->orWhere('music_album.ar_title', 'LIKE', '%' . $search . '%');
+                $query->where('mat.title', 'LIKE', '%' . $search . '%');
             });
         }
 

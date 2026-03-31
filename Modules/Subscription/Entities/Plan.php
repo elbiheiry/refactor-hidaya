@@ -29,7 +29,12 @@ class Plan extends Model implements TranslatableContract
     public function getModel($limit = null, $offset = null, $search = null, $orderby = null, $order = null): Builder
     {
         return $this->query()
-            ->whereAny(['en_title', 'ar_title', 'en_description', 'ar_description'], 'LIKE', "%{$search}%")
+            ->when($search && !empty($search), function ($q) use ($search) {
+                $q->whereHas('translations', function ($q) use ($search) {
+                    $q->where('title', 'LIKE', "%{$search}%")
+                        ->orWhere('description', 'LIKE', "%{$search}%");
+                });
+            })
             ->orderBy($orderby ?? 'created_at', $order ?? 'desc');
     }
 

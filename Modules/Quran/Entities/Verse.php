@@ -40,10 +40,10 @@ class Verse extends Model implements TranslatableContract
         $order = $order ? $order : 'desc';
 
         if ($search && !empty($search)) {
-            $q->where(function ($query) use ($search) {
-                $query->where('verses.en_title', 'LIKE', '%' . $search . '%')
-                    ->orWhere('verses.ar_title', 'LIKE', '%' . $search . '%')
-                    ->orWhere('verses.description', 'LIKE', '%' . $search . '%');
+            $q->whereHas('translations', function ($query) use ($search) {
+                $query->where('title', 'LIKE', '%' . $search . '%');
+            })->orWhere(function ($query) use ($search) {
+                $query->where('verses.description', 'LIKE', '%' . $search . '%');
             });
         }
 
