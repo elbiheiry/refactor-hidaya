@@ -37,16 +37,16 @@
                                                 <th style="{{ $index == 0 ? 'width:30%' : '' }}">
                                                     {{ __('admin_lang.' . $locale . '_title') }}</th>
                                                 <td style="{{ $index == 0 ? 'width:70%' : '' }}">
-                                                    {{ $category->{$locale . '_title'} }}</td>
+                                                    {{ $category->translate($locale)?->title ?? '' }}</td>
                                             </tr>
                                         @endforeach
                                         <tr>
                                             <th style="width:30%">{{ __('admin_lang.music_album') }}</th>
-                                            <td style="width:70%">{{ $category->music_album->en_title }}</td>
+                                            <td style="width:70%">{{ $category->music_album?->translate('en')?->title ?? 'N/A' }}</td>
                                         </tr>
                                         <tr>
                                             <th style="width:30%">{{ __('admin_lang.singer') }}</th>
-                                            <td style="width:70%">{{ $category->singer?->en_title }}</td>
+                                            <td style="width:70%">{{ $category->singer?->translate('en')?->title ?? 'N/A' }}</td>
                                         </tr>
                                         <tr>
                                             <th>{{ __('admin_lang.image') }}</th>

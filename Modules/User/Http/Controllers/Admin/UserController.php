@@ -6,8 +6,7 @@ use App\Models\Tenant;
 use Modules\User\Entities\{User, UserDevices};
 use Modules\Common\Entities\Role;
 use Modules\Subscription\Entities\PlanPurchase;
-use Modules\Location\Entities\Country;
-use Illuminate\Support\Facades\{Mail, Validator, Storage};
+use Illuminate\Support\Facades\{Mail, Storage};
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use Modules\User\Http\Requests\UserRequest;
@@ -28,7 +27,7 @@ class UserController extends Controller
         $this->sortable_columns = [
             0 => 'id',
             1 => 'name',
-            4 => 'created_at',
+            5 => 'created_at',
         ];
     }
 
@@ -43,8 +42,11 @@ class UserController extends Controller
             $order = $orderby != "" ? $request['order']['0']['dir'] : "";
             $draw = $request['draw'];
             $sortable_columns = $this->sortable_columns;
-            $totaldata = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order, $type)->count();
-            $response = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order, $type)
+            $sortColumn = $sortable_columns[$orderby] ?? 'id';
+            $sortDirection = in_array($order, ['asc', 'desc'], true) ? $order : 'desc';
+
+            $totaldata = $this->Models->getModel($limit, $start, $search, $sortColumn, $sortDirection, $type)->count();
+            $response = $this->Models->getModel($limit, $start, $search, $sortColumn, $sortDirection, $type)
                 ->offset($start)
                 ->limit($limit)
                 ->get();
@@ -153,14 +155,12 @@ class UserController extends Controller
     {
         $id = decrypt($id);
 
-        $country = Country::all()->pluck('name', 'sortname')->toArray();
         $datas = User::withoutGlobalScopes()->where('id', $id)->first();
         $tenants = Tenant::pluck('name', 'id')->toArray();
         $data = [
             'page_title' => 'Admin | Update  ' . ucwords($this->pageUrl),
             'sdata' => $datas,
             'pagePath' => $this->pageUrl,
-            "country" => $country,
             'typePath' => $request->type,
             'tenants' => $tenants,
         ];

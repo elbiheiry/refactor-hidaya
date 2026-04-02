@@ -50,7 +50,7 @@
                                         @endforeach
                                         <tr>
                                             <th>{{ __('admin_lang.dua_category') }}</th>
-                                            <td>{!! $category->category->translate('en')?->title ?? 'N/A' !!}</td>
+                                            <td>{!! $category->category?->translate('en')?->title ?? 'N/A' !!}</td>
                                         </tr>
                                         <tr>
                                             <th>{{ __('admin_lang.file') }}</th>

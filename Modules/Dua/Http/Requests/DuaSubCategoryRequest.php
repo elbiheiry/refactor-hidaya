@@ -2,13 +2,13 @@
 
 namespace Modules\Dua\Http\Requests;
 
-use Modules\Dua\Entities\DuaCategory;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 
 class DuaSubCategoryRequest extends FormRequest
 {
     public array $locales = [];
+    protected string $allowedAudioAndVideoMimes = 'mp3,wav,mov,mp4,wmv,avi,mkv,flv,mpeg,mpeg-2';
 
     public function __construct()
     {
@@ -25,10 +25,9 @@ class DuaSubCategoryRequest extends FormRequest
 
     protected function OnCreate()
     {
-        $for_kids = DuaCategory::find($this->dua_category_id)?->for_kids;
         $data = [
             'dua_category_id' => 'required',
-            'audio' => $for_kids ? 'sometimes|nullable|mimes:mp3,wav,mov,mp4' : 'sometimes|nullable|mimes:mp3,wav',
+            'audio' => 'sometimes|nullable|mimes:' . $this->allowedAudioAndVideoMimes,
         ];
 
         foreach ($this->locales as $locale) {
@@ -44,10 +43,9 @@ class DuaSubCategoryRequest extends FormRequest
 
     protected function OnUpdate()
     {
-        $for_kids = DuaCategory::find($this->dua_category_id)?->for_kids;
         $data = [
             'dua_category_id' => 'required',
-            'audio' => $for_kids ? 'nullable|mimes:mp3,wav,mov,mp4' : 'nullable|mimes:mp3,wav'
+            'audio' => 'nullable|mimes:' . $this->allowedAudioAndVideoMimes,
         ];
 
         foreach ($this->locales as $locale) {
