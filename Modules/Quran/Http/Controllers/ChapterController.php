@@ -16,6 +16,7 @@ class ChapterController extends Controller
     public $pageTitle = 'Admin | Manage';
     public Chapter $Models;
     public array $sortable_columns = [];
+    public array $locales = [];
 
     public function __construct()
     {
@@ -25,6 +26,7 @@ class ChapterController extends Controller
         $this->middleware('permission:delete-chapter', ['only' => ['destroy']]);
 
         $this->Models = new Chapter();
+        $this->locales = config('translatable.locales');
 
         $this->sortable_columns = [
             0 => 'id',
@@ -190,6 +192,7 @@ class ChapterController extends Controller
             'page_title' => 'Admin | Manage  ' . ucwords($this->pageUrl),
             'langPath' => $this->langPath,
             'pagePath' => $this->pageUrl,
+            'locales' => $this->locales,
             'category' => $category,
             'id' => encrypt($id),
         ];

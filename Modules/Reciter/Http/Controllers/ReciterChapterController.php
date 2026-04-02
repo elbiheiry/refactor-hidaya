@@ -34,6 +34,7 @@ class ReciterChapterController extends Controller
         $this->sortable_columns = [
             0 => 'reciter_chapters.id',
             1 => 'reciter_chapters.id',
+            2 => 'reciter_chapters.id',
             3 => 'reciter_chapters.created_at'
         ];
     }
@@ -49,8 +50,10 @@ class ReciterChapterController extends Controller
             $order = $orderby != "" ? $request['order']['0']['dir'] : "";
             $draw = $request['draw'];
             $sortable_columns = $this->sortable_columns;
-            $totaldata = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order, $input)->count();
-            $response = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order, $input)
+            $sortColumn = $sortable_columns[$orderby] ?? 'reciter_chapters.created_at';
+            $sortDirection = in_array($order, ['asc', 'desc'], true) ? $order : 'desc';
+            $totaldata = $this->Models->getModel($limit, $start, $search, $sortColumn, $sortDirection, $input)->count();
+            $response = $this->Models->getModel($limit, $start, $search, $sortColumn, $sortDirection, $input)
                 ->offset($start)
                 ->limit($limit)
                 ->get();

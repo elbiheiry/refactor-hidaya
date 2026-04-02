@@ -38,9 +38,7 @@ class ReciterChapter extends Model implements HasAudio
 
     public function getModel($limit = null, $offset = null, $search = null, $orderby = null, $order = null, $input = null)
     {
-        $q = self::select('reciter_chapters.*', 'chapters.en_title')
-            ->leftJoin('reciters', 'reciters.id', '=', 'reciter_chapters.reciter_id')
-            ->leftJoin('chapters', 'chapters.id', '=', 'reciter_chapters.chapter_id')
+        $q = self::with(['chapter.translations', 'reciter.translations'])
             ->where('reciter_chapters.id', '>', 0);
         if (isset($input['chapter_id']) && $input['chapter_id'] != "") {
             $q->where('reciter_chapters.chapter_id', $input['chapter_id']);
@@ -53,10 +51,11 @@ class ReciterChapter extends Model implements HasAudio
 
         if ($search && !empty($search)) {
             $q->where(function ($query) use ($search) {
-                $query->where('chapters.en_title', 'LIKE', '%' . $search . '%')
-                    ->orWhere('chapters.ar_title', 'LIKE', '%' . $search . '%')
-                    ->orWhere('reciters.en_title', 'LIKE', '%' . $search . '%')
-                    ->orWhere('reciters.ar_title', 'LIKE', '%' . $search . '%');
+                $query->whereHas('chapter.translations', function ($translationQuery) use ($search) {
+                    $translationQuery->where('title', 'LIKE', '%' . $search . '%');
+                })->orWhereHas('reciter.translations', function ($translationQuery) use ($search) {
+                    $translationQuery->where('title', 'LIKE', '%' . $search . '%');
+                });
             });
         }
 
