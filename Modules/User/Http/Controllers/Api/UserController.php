@@ -1368,6 +1368,7 @@ class UserController extends ApiController
                 ->select(['id', 'image'])
                 ->whereForKids(false)
                 ->whereStatus(true)
+                ->with('translations')
                 ->limit(20)
                 ->get();
             $data['chapters'] = $chapters->map(fn($chapter) => $quranTransformer->transformChapter($chapter));
@@ -1392,6 +1393,7 @@ class UserController extends ApiController
         $reciters = Reciter::query()
             ->select('id', 'image', 'is_favourite')
             ->whereStatusAndIsFavourite(true, true)
+            ->with('translations')
             ->limit(20)
             ->get();
         $data['reciters'] = $reciters->map(fn($reciter) => $reciterTransformer->transformReciter($reciter))->toArray();
