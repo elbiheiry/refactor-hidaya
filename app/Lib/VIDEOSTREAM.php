@@ -1,12 +1,16 @@
 <?php
 
 namespace App\Lib;
+
 use Exception;
 use Storage;
-class VIDEOSTREAM {
+
+class VIDEOSTREAM
+{
 
     private $file = '';
-    public $ffmpeg_path = 'ffmpeg';
+    public $ffmpeg_path = '';
+    public $ffprobe_path = '';
     private $output = '';
     protected static $REGEX_DURATION = '/Duration: ([0-9]{2}):([0-9]{2}):([0-9]{2})(\.([0-9]+))?/';
     protected static $REGEX_FRAME_RATE = '/([0-9\.]+\sfps,\s)?([0-9\.]+)\stbr/';
@@ -30,8 +34,15 @@ class VIDEOSTREAM {
     protected static $REGEX_HAS_VIDEO = '/Stream.+Video/';
     protected static $REGEX_ERRORS = '/.*(Error|Permission denied|could not seek to position|Invalid pixel format|Unknown encoder|could not find codec|does not contain any stream).*/i';
 
-    function isFFMPEG() {
-        $ffmpeg_cmd = "ffmpeg";
+    public function __construct()
+    {
+        $this->ffmpeg_path = env('FFMPEG_PATH', env('FFMPEG', 'ffmpeg'));
+        $this->ffprobe_path = env('FFPROBE_PATH', env('FFPROBE', 'ffprobe'));
+    }
+
+    function isFFMPEG()
+    {
+        $ffmpeg_cmd = $this->ffmpeg_path;
         @exec($ffmpeg_cmd, $ffmpeg_output, $retval);
         if ($retval == 127)
             return false;
@@ -39,8 +50,9 @@ class VIDEOSTREAM {
             return true;
     }
 
-    function load($video) {
-//        echo $video;die;
+    function load($video)
+    {
+        //        echo $video;die;
         /*if (!file_exists($video))
             throw new Exception("Video not found ");*/
 
@@ -52,15 +64,17 @@ class VIDEOSTREAM {
         $this->output = implode(PHP_EOL, $ffmpeg_output);
     }
 
-    function getDetailInfo() {
+    function getDetailInfo()
+    {
         $options = ' -v quiet -print_format json -show_format -show_streams';
-        $json = json_decode(shell_exec(sprintf('ffprobe %s %s', $options, escapeshellarg($this->file))));
+        $json = json_decode(shell_exec(sprintf('%s %s %s', escapeshellcmd($this->ffprobe_path), $options, escapeshellarg($this->file))));
         //$ffmpeg_cmd = 'ffprobe -v quiet -print_format json -show_format -show_streams '.$this->file;
         //@exec($ffmpeg_cmd, $output);
         return ($json);
     }
 
-    public function getDuration() {
+    public function getDuration()
+    {
         $match = array();
         $duration = '';
         preg_match(self::$REGEX_DURATION, $this->output, $match);
@@ -77,12 +91,14 @@ class VIDEOSTREAM {
         return $duration;
     }
 
-    public function getFrameCount() {
+    public function getFrameCount()
+    {
         $frameCount = (int) ($this->getDuration() * $this->getFrameRate());
         return $frameCount;
     }
 
-    public function getFrameRate() {
+    public function getFrameRate()
+    {
         $match = array();
         preg_match(self::$REGEX_FRAME_RATE, $this->output, $match);
         $frameRate = (float) ((array_key_exists(1, $match)) ? $match[1] : 0.0);
@@ -91,7 +107,8 @@ class VIDEOSTREAM {
         return $frameRate;
     }
 
-    public function getFrameHeight() {
+    public function getFrameHeight()
+    {
         $match = array();
         preg_match(self::$REGEX_FRAME_WH, $this->output, $match);
 
@@ -111,7 +128,8 @@ class VIDEOSTREAM {
      *
      * @return int 
      */
-    public function getFrameWidth() {
+    public function getFrameWidth()
+    {
         $arr = $this->getFrameHeight();
 
 
@@ -123,14 +141,16 @@ class VIDEOSTREAM {
      *
      * @return string 
      */
-    public function getPixelFormat() {
+    public function getPixelFormat()
+    {
         $match = array();
         preg_match(self::$REGEX_PIXEL_FORMAT, $this->output, $match);
         $pixelFormat = (array_key_exists(1, $match)) ? trim($match[1]) : '';
         return $pixelFormat;
     }
 
-    public function getBitRate() {
+    public function getBitRate()
+    {
         $match = array();
         preg_match(self::$REGEX_BITRATE, $this->output, $match);
         $bitRate = (int) ((array_key_exists(1, $match)) ? ($match[1] * 1000) : 0);
@@ -144,7 +164,8 @@ class VIDEOSTREAM {
      *
      * @return int 
      */
-    public function getVideoBitRate() {
+    public function getVideoBitRate()
+    {
         $match = array();
         preg_match(self::$REGEX_VIDEO_BITRATE, $this->output, $match);
         $videoBitRate = (int) ((array_key_exists(1, $match)) ? ($match[1] * 1000) : 0);
@@ -157,7 +178,8 @@ class VIDEOSTREAM {
      *
      * @return int 
      */
-    public function getAudioBitRate() {
+    public function getAudioBitRate()
+    {
         $match = array();
         preg_match(self::$REGEX_AUDIO_BITRATE, $this->output, $match);
         $audioBitRate = (int) ((array_key_exists(1, $match)) ? ($match[1] * 1000) : 0);
@@ -170,7 +192,8 @@ class VIDEOSTREAM {
      *
      * @return int 
      */
-    public function getAudioSampleRate() {
+    public function getAudioSampleRate()
+    {
         $match = array();
         preg_match(self::$REGEX_AUDIO_SAMPLE_RATE, $this->output, $match);
         $audioSampleRate = (int) ((array_key_exists(1, $match)) ? $match[1] : 0);
@@ -183,7 +206,8 @@ class VIDEOSTREAM {
      * 
      * @return string 
      */
-    public function getVideoCodec() {
+    public function getVideoCodec()
+    {
         $match = array();
         preg_match(self::$REGEX_VIDEO_CODEC, $this->output, $match);
         $videoCodec = (array_key_exists(1, $match)) ? trim($match[1]) : '';
@@ -196,7 +220,8 @@ class VIDEOSTREAM {
      *
      * @return string 
      */
-    public function getAudioCodec() {
+    public function getAudioCodec()
+    {
         $match = array();
         preg_match(self::$REGEX_AUDIO_CODEC, $this->output, $match);
         $audioCodec = (array_key_exists(1, $match)) ? trim($match[1]) : '';
@@ -209,7 +234,8 @@ class VIDEOSTREAM {
      * 
      * @return int
      */
-    public function getAudioChannels() {
+    public function getAudioChannels()
+    {
         $match = array();
         preg_match(self::$REGEX_AUDIO_CHANNELS, $this->output, $match);
 
@@ -244,8 +270,9 @@ class VIDEOSTREAM {
      *
      * @return boolean 
      */
-    public function hasAudio() {
-        return (boolean) preg_match(self::$REGEX_HAS_AUDIO, $this->output);
+    public function hasAudio()
+    {
+        return (bool) preg_match(self::$REGEX_HAS_AUDIO, $this->output);
     }
 
     /**
@@ -253,11 +280,13 @@ class VIDEOSTREAM {
      *
      * @return boolean 
      */
-    public function hasVideo() {
-        return (boolean) preg_match(self::$REGEX_HAS_VIDEO, $this->output);
+    public function hasVideo()
+    {
+        return (bool) preg_match(self::$REGEX_HAS_VIDEO, $this->output);
     }
 
-    function video_info() {
+    function video_info()
+    {
         $info = array();
         $info['duration'] = $this->getDuration();
         $info['frameCount'] = $this->getFrameCount();
@@ -277,7 +306,8 @@ class VIDEOSTREAM {
         return $info;
     }
 
-    function covert3GPtoMP4($targetPath) {
+    function covert3GPtoMP4($targetPath)
+    {
         $command = $this->ffmpeg_path . ' -i ' . $this->file . '';
         $cmd = $command . ' -strict -2 ' . $targetPath;
         @exec($cmd, $ffmpeg_output, $retval);
@@ -285,7 +315,8 @@ class VIDEOSTREAM {
             return true;
     }
 
-    function convertMOVtoMP4($targetPath) {
+    function convertMOVtoMP4($targetPath)
+    {
         $command = $this->ffmpeg_path . ' -i ' . $this->file . ' -vcodec copy -acodec copy ';
         $cmd = $command . ' ' . $targetPath;
 
@@ -294,13 +325,14 @@ class VIDEOSTREAM {
             return true;
     }
 
-    public function convertVideo($targetPath, $transpose = 0, $compression = 100, $fastest = 1) {
+    public function convertVideo($targetPath, $transpose = 0, $compression = 100, $fastest = 1)
+    {
         $size = '';
         $s = $this->getDetailInfo();
         $ratio = ($s->streams[0]->display_aspect_ratio);
         $fastCmd = '';
         $isCrop = true;
-//$crop='';
+        //$crop='';
         //ffmpeg -i /var/www/html/cheftalk-app/_tmp_/6621468393810.m4v -vf "scale=640:ih*640/iw, crop=640:640" -c:v libx264 -crf 25 -c:a copy /var/www/html/cheftalk-app/_tmp_/30.mp4
         if ($isCrop) {
             $sz = $this->getFrameWidth();
@@ -330,7 +362,7 @@ class VIDEOSTREAM {
             $rotate = '';
 
         $cmd = $command . $size . $targetPath;
-      
+
         //  $cmd = "ffmpeg -i /var/www/html/sow/storage/app/public/1543223360-2936.mp4  -vcodec libx264 -crf 20 /var/www/html/sow/storage/app/public/ouy.mp4";
         //$cmd = "ffmpeg -i /var/www/html/sow/storage/app/public/1543223360-2936.mp4 -s 640x480 -b:v 512k -vcodec mpeg1video -acodec copy /var/www/html/sow/storage/app/public/1543223360-2936.mp4";
         @exec($cmd, $ffmpeg_output, $retval);
@@ -342,7 +374,8 @@ class VIDEOSTREAM {
             return false;
     }
 
-    function fadeIn($srcFile, $frameRate) {
+    function fadeIn($srcFile, $frameRate)
+    {
         $path = pathinfo($srcFile);
 
         $path = $path['dirname'];
@@ -352,12 +385,12 @@ class VIDEOSTREAM {
         @exec($cmd, $ffmpeg_output, $retval);
         if ($retval == 0) {
             unlink($srcFile);
-            return $this->fadeOut($path . "/" . $targetFile, $frameRate);
-            ;
+            return $this->fadeOut($path . "/" . $targetFile, $frameRate);;
         }
     }
 
-    function fadeOut($srcFile, $frameRate) {
+    function fadeOut($srcFile, $frameRate)
+    {
         $path = pathinfo($srcFile);
 
         $path = $path['dirname'];
@@ -372,7 +405,8 @@ class VIDEOSTREAM {
         }
     }
 
-    private function getOptimalCrop($newWidth, $newHeight) {
+    private function getOptimalCrop($newWidth, $newHeight)
+    {
         $imgWidth = 1920;
         $imgHeight = 1080;
 
@@ -389,13 +423,14 @@ class VIDEOSTREAM {
         $optimalWidth = $imgWidth / $optimalRatio;
 
 
-        $cropStartX = ( $optimalWidth / 2) - ( $newWidth / 2 );
-        $cropStartY = ( $optimalHeight / 2) - ( $newHeight / 2 );
+        $cropStartX = ($optimalWidth / 2) - ($newWidth / 2);
+        $cropStartY = ($optimalHeight / 2) - ($newHeight / 2);
 
         return array('cropX' => $cropStartX, 'cropY' => $cropStartY);
     }
 
-    function createVideoFromImage($imageFile, $sec = 5, $bitRate, $ar, $ab, $ac, $size = array("width" => 720, "height" => 480), $outPutFileName, $transpose = 0, $logo = false) {
+    function createVideoFromImage($imageFile, $sec = 5, $bitRate, $ar, $ab, $ac, $size = array("width" => 720, "height" => 480), $outPutFileName, $transpose = 0, $logo = false)
+    {
         $logoVideo = "";
         $blank_sound = realpath("../includes/sounds/silence.mp3");
         //$empty	=	"ffmpeg -filter_complex aevalsrc=0 -c:a libfdk_aac -t ".$sec." ".$blank_sound;
@@ -442,7 +477,8 @@ class VIDEOSTREAM {
             return $ffmpeg_output;
     }
 
-    function mergeVideo($videoList, $targetPath, $transpose = 0) {
+    function mergeVideo($videoList, $targetPath, $transpose = 0)
+    {
         $tsArray = array();
         if (!is_array($videoList))
             return false;
@@ -474,7 +510,8 @@ class VIDEOSTREAM {
             return true;
     }
 
-    public function getFrameAtTime($seconds = null, $width = null, $height = null, $quality = null, $frameFilePath = null, $transpose = 0, &$output = null) {
+    public function getFrameAtTime($seconds = null, $width = null, $height = null, $quality = null, $frameFilePath = null, $transpose = 0, &$output = null)
+    {
         // Set frame position for frame extraction
         $frameTime = ($seconds === null) ? 0 : $seconds;
         if (is_null($frameFilePath) or $frameFilePath == '') {
@@ -485,7 +522,7 @@ class VIDEOSTREAM {
 
         // time out of range
         if (!is_numeric($frameTime) || $frameTime < 0 || $frameTime > $this->getDuration()) {
-            throw(new Exception('Frame time is not in range ' . $frameTime . '/' . $this->getDuration() . ' '));
+            throw (new Exception('Frame time is not in range ' . $frameTime . '/' . $this->getDuration() . ' '));
         }
 
         if (is_numeric($height) && is_numeric($width)) {
@@ -522,7 +559,8 @@ class VIDEOSTREAM {
         }
     }
 
-    private function downloadFile($filename) {
+    private function downloadFile($filename)
+    {
         header("Pragma: public"); // required
         header("Expires: 0");
         header("Cache-Control: must-revalidate, post-check=0, pre-check=0");
@@ -538,37 +576,40 @@ class VIDEOSTREAM {
         exit();
     }
 
-    function convertMp3ToWav($targetPath) {
-        $storage_path = "storage/app/public/".$targetPath;
+    function convertMp3ToWav($targetPath)
+    {
+        $storage_path = "storage/app/public/" . $targetPath;
         $destination_path = $targetPath;
         $command = $this->ffmpeg_path . ' -y -i ' . $this->file . '';
         //$cmd = $command . '  -sample_fmt s16 -ar 44100 ' . $targetPath;
         $cmd = $command . ' -acodec pcm_u8 -ar 22050 ' . $storage_path;
         @exec($cmd, $ffmpeg_output, $retval);
-        if ($retval == 0){
-            if(config('filesystems.default')=='s3'){
-                Storage::put($destination_path.".wav", file_get_contents($storage_path));
+        if ($retval == 0) {
+            if (config('filesystems.default') == 's3') {
+                Storage::put($destination_path . ".wav", file_get_contents($storage_path));
                 file_checker_and_delete($storage_path);
             }
             return true;
         }
-            
-            // ffmpeg -i 1.wav -af aformat=s16:44100 out.flac
+
+        // ffmpeg -i 1.wav -af aformat=s16:44100 out.flac
     }
 
-    function convertMp3ToM4a($targetPath) {
+    function convertMp3ToM4a($targetPath)
+    {
         $command = $this->ffmpeg_path . ' -y -i ' . $this->file . '';
         //$cmd = $command . ' -acodec pcm_u8 -ar 22050 ' . $targetPath;
         $cmd = $command . ' -b:a 192k ' . $targetPath;
         @exec($cmd, $ffmpeg_output, $retval);
         if ($retval == 0)
             return true;
-            // ffmpeg -i 1.wav -af aformat=s16:44100 out.flac
+        // ffmpeg -i 1.wav -af aformat=s16:44100 out.flac
     }
 
-    function addWaterMark($targetPath) {
+    function addWaterMark($targetPath)
+    {
         //ffmpeg -i input.mp4 -i watermark.png -filter_complex "[1][0]scale2ref=oh*mdar:ih*0.2[logo][video];[video][logo]overlay=(main_w-overlay_w)/2:(main_h-overlay_h)/2" output_center.mp4
-        $command = $this->ffmpeg_path.' -y -i ' . $this->file . ' -i public/img/watermark.png -filter_complex "[1][0]scale2ref=oh*mdar:ih*0.2[logo][video];[video][logo]overlay=0:0" ';
+        $command = $this->ffmpeg_path . ' -y -i ' . $this->file . ' -i public/img/watermark.png -filter_complex "[1][0]scale2ref=oh*mdar:ih*0.2[logo][video];[video][logo]overlay=0:0" ';
 
         //$command = $this->ffmpeg_path . ' -y -i ' . $this->file . '';
         $cmd = $command . $targetPath;
@@ -578,7 +619,4 @@ class VIDEOSTREAM {
         else
             return false;
     }
-
 }
-
-?>
