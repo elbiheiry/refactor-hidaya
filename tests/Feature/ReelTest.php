@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use Tests\TestCase;
 use Modules\User\Entities\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 class ReelTest extends TestCase
@@ -46,14 +48,18 @@ class ReelTest extends TestCase
     public function test_user_can_add_reel()
     {
         $this->authenticateUser();
+        Storage::fake(config('filesystems.default'));
 
-        $response = $this->postJson('/api/reels/add', [
-            'title' => 'Test Reel',
+        $response = $this->post('/api/add-reel', [
             'description' => 'Test Description',
-            'video_url' => 'https://example.com/video.mp4',
+            'video' => UploadedFile::fake()->create('test-reel.mp4', 1024, 'video/mp4'),
         ], $this->getAuthHeaders());
 
-        $response->assertStatus(200);
+        $response->assertStatus(200)
+            ->assertJson([
+                'status' => 'true',
+                'message' => trans('api_common.reels.add_success'),
+            ]);
     }
 
     /**

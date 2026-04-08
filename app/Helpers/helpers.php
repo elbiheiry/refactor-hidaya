@@ -130,16 +130,35 @@ if (!function_exists('video_upload')) {
 if (!function_exists('makeThumbnailFromVideo')) {
     function makeThumbnailFromVideo($source_path, $destination_path): array
     {
+        $destination_path = trim($destination_path, '/\\') . '/';
         $path = $destination_path . time() . rand() . '.jpg';
-        $storage_path = "app/public/{$path}";
+        $storage_path = storage_path("app/public/{$path}");
 
-        $movie = new VIDEOSTREAM();
-        $movie->load($source_path);
-        $movie->getFrameAtTime(3, 350, 400, 100, storage_path($storage_path));
+        if (!is_dir(dirname($storage_path))) {
+            makeDirectory(dirname($storage_path), 0777, true, true);
+        }
+
+        try {
+            $movie = new VIDEOSTREAM();
+            $movie->load($source_path);
+            $movie->getFrameAtTime(3, 350, 400, 100, $storage_path);
+        } catch (\Throwable $exception) {
+            \Log::warning('Unable to create video thumbnail.', [
+                'source_path' => $source_path,
+                'destination_path' => $destination_path,
+                'error' => $exception->getMessage(),
+            ]);
+
+            return ['thumb' => ''];
+        }
+
+        if (!file_exists($storage_path)) {
+            return ['thumb' => ''];
+        }
 
         if (config('filesystems.default') === 's3') {
-            Storage::put($path, file_get_contents(storage_path($storage_path)));
-            file_checker_and_delete(storage_path($storage_path));
+            Storage::put($path, file_get_contents($storage_path));
+            file_checker_and_delete($storage_path);
         }
 
         return ['thumb' => $path];
@@ -169,24 +188,45 @@ if (!function_exists('addWaterMarkToVideo')) {
     function addWaterMarkToVideo($source_path, $destination_path)
     {
         $fileNameExt = time() . rand() . '.mp4';
-        $destination_path = $destination_path . "$fileNameExt";
-        $storage_path = 'storage/app/public/' . $destination_path;
-        $MOVIE = new VIDEOSTREAM();
-        $MOVIE->load($source_path);
-        /*$r = $MOVIE->video_info();
-        $s = $MOVIE->getDetailInfo();
-        $size = $r['size'];
-        $szArr = array("width" => $size['width'], "height" => $size['height']);*/
-        $output = $MOVIE->addWaterMark('storage/app/public/' . $destination_path);
+        $destination_path = trim($destination_path, '/\\') . '/' . $fileNameExt;
+        $storage_path = storage_path('app/public/' . $destination_path);
+
+        if (!is_dir(dirname($storage_path))) {
+            makeDirectory(dirname($storage_path), 0777, true, true);
+        }
+
+        try {
+            $MOVIE = new VIDEOSTREAM();
+            $MOVIE->load($source_path);
+            /*$r = $MOVIE->video_info();
+            $s = $MOVIE->getDetailInfo();
+            $size = $r['size'];
+            $szArr = array("width" => $size['width'], "height" => $size['height']);*/
+            $output = $MOVIE->addWaterMark($storage_path);
+        } catch (\Throwable $exception) {
+            \Log::warning('Unable to add watermark to video.', [
+                'source_path' => $source_path,
+                'destination_path' => $destination_path,
+                'error' => $exception->getMessage(),
+            ]);
+
+            return ['video' => ''];
+        }
+
         if ($output == 1 && config('filesystems.default') == 's3') {
+            if (!file_exists($storage_path)) {
+                return ['video' => ''];
+            }
+
             Storage::put($destination_path, file_get_contents($storage_path));
             file_checker_and_delete($storage_path);
         }
-        if ($output == 1) {
+
+        if ($output == 1 && (config('filesystems.default') == 's3' || file_exists($storage_path))) {
             return ['video' => $destination_path];
-        } else {
-            return ['video' => ''];
         }
+
+        return ['video' => ''];
     }
 }
 

@@ -5,7 +5,7 @@ namespace Modules\Reel\Http\Controllers;
 use App\Http\Controllers\ApiController;
 use Modules\Reel\Entities\{Reel, ReelComment, ReelCommentReport, ReelLike, ReelReport, ReelView};
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\{App, Auth, DB, Storage, Validator};
+use Illuminate\Support\Facades\{App, Auth, DB, Log, Storage, Validator};
 
 class ReelApiController extends ApiController
 {
@@ -234,6 +234,63 @@ class ReelApiController extends ApiController
         $this->response();
     }
 
+    private function resolveStoredVideoPath(string $filePath): string
+    {
+        $diskName = config('filesystems.default');
+
+        if ($diskName === 's3') {
+            return Storage::url($filePath);
+        }
+
+        try {
+            return Storage::path($filePath);
+        } catch (\Throwable $exception) {
+            Log::warning('Unable to resolve reel video path from storage disk.', [
+                'disk' => $diskName,
+                'file' => $filePath,
+                'error' => $exception->getMessage(),
+            ]);
+        }
+
+        $normalizedPath = ltrim(str_replace('\\', '/', $filePath), '/');
+        $publicPath = storage_path('app/public/' . $normalizedPath);
+
+        if (is_file($publicPath)) {
+            return $publicPath;
+        }
+
+        return storage_path('app/' . $normalizedPath);
+    }
+
+    private function generateReelThumbnail(string $filePath): string
+    {
+        $sourcePath = $this->resolveStoredVideoPath($filePath);
+        $isRemoteFile = preg_match('/^https?:\/\//i', $sourcePath) === 1;
+
+        if (! $isRemoteFile && ! is_file($sourcePath)) {
+            Log::warning('Reel video file was not found for thumbnail generation.', [
+                'file' => $filePath,
+                'resolved_path' => $sourcePath,
+            ]);
+
+            return '';
+        }
+
+        try {
+            $thumbnail = makeThumbnailFromVideo($sourcePath, 'reels/');
+
+            return $thumbnail['thumb'] ?? '';
+        } catch (\Throwable $exception) {
+            Log::warning('Unable to generate reel thumbnail.', [
+                'file' => $filePath,
+                'resolved_path' => $sourcePath,
+                'error' => $exception->getMessage(),
+            ]);
+
+            return '';
+        }
+    }
+
     /**
      * Upload and add a new reel
      *
@@ -270,20 +327,33 @@ class ReelApiController extends ApiController
     public function addReel(Request $request)
     {
         $request->validate([
-            'video' => 'required|mimes:mp4,MP4,mov,MOV',
+            'video' => 'required|file|mimes:mp4,MP4,mov,MOV',
         ]);
 
-        $filePath = Storage::put('reels', $request->file('video'));
+        try {
+            $filePath = Storage::put('reels', $request->file('video'));
+            $thumbnailPath = $this->generateReelThumbnail($filePath);
 
-        $reels = new Reel;
-        $reels->user_id = Auth::id();
-        $reels->video = $filePath;
-        $reels->image = makeThumbnailFromVideo(Storage::url($filePath), 'reels/')['thumb'];
-        $reels->description = $request->description ?? '';
-        $reels->status = 0;
-        $reels->save();
+            $reels = new Reel;
+            $reels->user_id = Auth::id();
+            $reels->video = $filePath;
+            $reels->image = $thumbnailPath;
+            $reels->description = $request->description ?? '';
+            $reels->status = 0;
+            $reels->save();
 
-        return $this->successResponse(message: trans('api_common.reels.add_success'));
+            return $this->successResponse(
+                data: ['reel_id' => $reels->id],
+                message: trans('api_common.reels.add_success')
+            );
+        } catch (\Throwable $exception) {
+            Log::error('Reel upload failed.', [
+                'user_id' => Auth::id(),
+                'error' => $exception->getMessage(),
+            ]);
+
+            return $this->errorResponse([], trans('api_common.somewrong'));
+        }
     }
 
     /**
