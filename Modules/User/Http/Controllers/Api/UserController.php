@@ -2612,6 +2612,9 @@ class UserController extends ApiController
         $input = $request->all();
         try {
             $users = UserBlock::getUsers()->paginate(10);
+                foreach ($users as $key => $user) {
+                    $users[$key]->profile_picture = file_checker($user->profile_picture, 'avatar');
+                }
             if (isset($users[0])) {
                 $this->status = "true";
                 $this->message = trans('api_common.user.success');
