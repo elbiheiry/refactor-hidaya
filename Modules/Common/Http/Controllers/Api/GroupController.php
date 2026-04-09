@@ -757,7 +757,7 @@ class GroupController extends ApiController
             if (!empty($group_info)) {
                 $images = $group_info['image'];
             } else {
-                $images = url('public/img/avatar.jpg');
+                $images = url('img/avatar.jpg');
             }
             $file_extension = strtolower(substr(strrchr($images, "."), 1));
             switch ($file_extension) {
@@ -782,7 +782,7 @@ class GroupController extends ApiController
             //print '<img src=' . $images . ' />';
         } catch (\Exception $ex) {
             header("Content-type:  image/jpeg");
-            readfile(url('public/img/avatar.jpg'));
+            readfile(url('img/avatar.jpg'));
             return;
             //print '<img src=' . $images . ' />';
         }

@@ -239,7 +239,7 @@ if (!function_exists('file_checker')) {
                 $images = ($file);
             } else {
                 if ($filename == 'avatar') {
-                    $images = ('public/img/avatar.jpg');
+                    $images = ('img/avatar.jpg');
                 } else if ($filename == 'cover') {
                     $images = ('public/img/cover.jpg');
                 } else if ($filename == 'item') {
@@ -258,7 +258,7 @@ if (!function_exists('file_checker')) {
             if ($filename == '') {
                 $images = '';
             } elseif ($filename == 'avatar') {
-                $images = url('public/img/avatar.jpg');
+                $images = url('img/avatar.jpg');
             } elseif ($filename == 'cover') {
                 $images = url('public/img/cover.jpg');
             } elseif ($filename == 'item') {
