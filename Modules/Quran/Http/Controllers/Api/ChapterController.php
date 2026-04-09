@@ -21,10 +21,20 @@ class ChapterController extends ApiController
     {
         $this->locales = $locales ?? config('translatable.locales');
 
-        if (isset(getallheaders()['lang']))
-            App::setLocale(getallheaders()['lang']);
-        elseif (isset(getallheaders()['Lang']))
-            App::setLocale(getallheaders()['Lang']);
+        App::setLocale($this->resolveLocale());
+    }
+
+    protected function resolveLocale(?Request $request = null): string
+    {
+        $request = $request ?? request();
+
+        $locale = $request->header('lang')
+            ?? $request->input('lang')
+            ?? App::getLocale();
+
+        return in_array($locale, $this->locales, true)
+            ? $locale
+            : config('translatable.locale', config('app.locale', 'ar'));
     }
 
     /**
@@ -77,7 +87,8 @@ class ChapterController extends ApiController
         $validator = Validator::make($request->all(), []);
         if ($this->validate($validator)) {
             try {
-                $locale = App::getLocale();
+                $locale = $this->resolveLocale($request);
+                App::setLocale($locale);
 
                 $duas = Chapter::select('chapters.id', 'chapters.image', 'chapter_translations.title')
                     ->join('chapter_translations', function ($join) use ($locale) {
