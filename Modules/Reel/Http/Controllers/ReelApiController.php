@@ -111,7 +111,7 @@ class ReelApiController extends ApiController
             $reels->getCollection()->transform(function ($reel) {
                 $reel->video = file_checker($reel->video, 'avatar');
                 $reel->image = file_checker($reel->image, 'avatar');
-                $reel->user  = (object) ['id' => $reel->user_id, 'name' => $reel->_user_name, 'profile_picture' => $reel->_user_pic];
+                $reel->user  = (object) ['id' => $reel->user_id, 'name' => $reel->_user_name, 'profile_picture' => file_checker($reel->_user_pic, 'avatar')];
                 unset($reel->_user_name, $reel->_user_pic);
                 return $reel;
             });
@@ -215,7 +215,7 @@ class ReelApiController extends ApiController
             if ($reel) {
                 $reel->video = file_checker($reel->video, 'avatar');
                 $reel->image = file_checker($reel->image, 'avatar');
-                $reel->user  = (object) ['id' => $reel->user_id, 'name' => $reel->_user_name, 'profile_picture' => $reel->_user_pic];
+                    $reel->user  = (object) ['id' => $reel->user_id, 'name' => $reel->_user_name, 'profile_picture' => file_checker($reel->_user_pic, 'avatar')];
                 unset($reel->_user_name, $reel->_user_pic);
 
                 $this->status  = 'true';
@@ -505,7 +505,7 @@ class ReelApiController extends ApiController
                 if ($reel) {
                     $reel->video = file_checker($reel->video, 'avatar');
                     $reel->image = file_checker($reel->image, 'avatar');
-                    $reel->user  = (object) ['id' => $reel->user_id, 'name' => $reel->_user_name, 'profile_picture' => $reel->_user_pic];
+                        $reel->user  = (object) ['id' => $reel->user_id, 'name' => $reel->_user_name, 'profile_picture' => file_checker($reel->_user_pic, 'avatar')];
                     unset($reel->_user_name, $reel->_user_pic);
                 }
                 $this->status = 'true';
@@ -644,7 +644,7 @@ class ReelApiController extends ApiController
                 ->paginate(20);
 
             $reels->getCollection()->transform(function ($row) {
-                $row->user = (object) ['id' => $row->user_id, 'name' => $row->_user_name, 'profile_picture' => $row->_user_pic];
+                 $row->user = (object) ['id' => $row->user_id, 'name' => $row->_user_name, 'profile_picture' => file_checker($row->_user_pic, 'avatar')];
                 unset($row->_user_name, $row->_user_pic);
                 return $row;
             });
