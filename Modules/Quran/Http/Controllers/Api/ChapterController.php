@@ -90,7 +90,7 @@ class ChapterController extends ApiController
                 $locale = $this->resolveLocale($request);
                 App::setLocale($locale);
 
-                $duas = Chapter::select('chapters.id', 'chapters.image', 'chapter_translations.title')
+                $duas = Chapter::select('chapters.id', 'chapters.image', 'chapter_translations.title as localized_title')
                     ->join('chapter_translations', function ($join) use ($locale) {
                         $join->on('chapter_translations.chapter_id', '=', 'chapters.id')
                             ->where('chapter_translations.locale', '=', $locale);
@@ -111,7 +111,14 @@ class ChapterController extends ApiController
                 }
                 $duas = $duas->orderBy('chapters.id', 'ASC')->paginate(20);
                 if (isset($duas[0])) {
-                    $duas->makeHidden(['translations']);
+                    $duas->setCollection($duas->getCollection()->map(function ($chapter) {
+                        return [
+                            'id' => $chapter->id,
+                            'image' => $chapter->image,
+                            'title' => $chapter->localized_title,
+                            'verses_count' => $chapter->verses_count,
+                        ];
+                    }));
                     $this->status = "true";
                     $this->message = trans('api_common.chapter.success');
                     $this->data = $duas;
