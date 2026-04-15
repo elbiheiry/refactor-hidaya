@@ -765,9 +765,9 @@ class UserController extends ApiController
             $credentials = ['email' => $request->email, 'is_deleted' => 0, 'social_type' => 'NONE'];
             $user = User::where($credentials)->first();
             if ($user) {
-                $this->broker()->sendResetLink(
-                    $request->only('email')
-                );
+                // $this->broker()->sendResetLink(
+                //     $request->only('email')
+                // );
                 /* $temp_passord = generateRandomString(8);
                   EmailProvider::sendMail('user-resetpassword-mail', [
                   'name' => $user->name,
