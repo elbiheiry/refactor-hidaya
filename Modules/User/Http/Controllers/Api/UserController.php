@@ -791,8 +791,8 @@ class UserController extends ApiController
                     $otp->email = !empty($user['email']) ? $user['email'] : '';
                 }
                 $otp->save();
-                sendInfobipMessage('Hidaya: Your OTP for verification is ' . $otp_code, $user->phone_code, $user->phone_number);
-                app(Infobip::class)->whatsappOtp($otp_code, $user->phone_code . $user->phone_number);
+                // sendInfobipMessage('Hidaya: Your OTP for verification is ' . $otp_code, $user->phone_code, $user->phone_number);
+                // app(Infobip::class)->whatsappOtp($otp_code, $user->phone_code . $user->phone_number);
                 //sendOtp($user->phone_number, $user->phone_code, 'signup', $temp_passord);
                 $this->status = "true";
                 $this->message = trans('api_user.forgot.success');
@@ -2612,9 +2612,9 @@ class UserController extends ApiController
         $input = $request->all();
         try {
             $users = UserBlock::getUsers()->paginate(10);
-                foreach ($users as $key => $user) {
-                    $users[$key]->profile_picture = file_checker($user->profile_picture, 'avatar');
-                }
+            foreach ($users as $key => $user) {
+                $users[$key]->profile_picture = file_checker($user->profile_picture, 'avatar');
+            }
             if (isset($users[0])) {
                 $this->status = "true";
                 $this->message = trans('api_common.user.success');
