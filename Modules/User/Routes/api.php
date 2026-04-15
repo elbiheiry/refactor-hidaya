@@ -18,7 +18,7 @@ Route::group(['middleware' => ['Apis']], function () {
     Route::post('login', [UserController::class, 'login']);
     Route::post('guest_login', [UserController::class, 'guestLogin']);
     Route::post('skip_guest_login', [UserController::class, 'skipGuestLogin']);
-    Route::post('forgot', [UserController::class, 'forgot']);
+    Route::post('forgot', [UserController::class, 'sendOtp']);
     Route::post('otp_verify', [UserController::class, 'otpVerify']);
     Route::post('reset_password', [UserController::class, 'resetPassword']);
     Route::post('resend_otp', [UserController::class, 'resendOtp']);
