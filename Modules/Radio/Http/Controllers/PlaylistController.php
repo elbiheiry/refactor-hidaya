@@ -50,7 +50,7 @@ class PlaylistController extends Controller
 
     public function index(Request $request, $station_id)
     {
-        $time_slots = TimeSlot::pluck('en_title', 'id')->toArray();
+        $time_slots = TimeSlot::listsTranslations('title')->pluck('title', 'id')->toArray();
         if ($request->ajax()) {
             $limit = $request->input('length');
             $start = $request->input('start');
@@ -120,7 +120,7 @@ class PlaylistController extends Controller
             'time_slots' => TimeSlot::get()->pluck('title', 'id'),
             'week_days' => $this->week_days,
             'songs' => [], //Song::where('type','audio')->pluck('en_title','id')->toArray();
-            'reciters' => Reciter::whereStatus(true)->orderBy('en_title')->pluck('en_title', 'id'),
+            'reciters' => Reciter::whereStatus(true)->listsTranslations('title')->pluck('title', 'id'),
             'tenants' => $tenants,
         ]);
     }
@@ -190,7 +190,7 @@ class PlaylistController extends Controller
             'sdata' => $playlist,
             'time_slots' => TimeSlot::get()->pluck('title', 'id'),
             'week_days' => $this->week_days,
-            'reciters' => Reciter::whereStatus(true)->orderBy('en_title')->pluck('en_title', 'id'),
+            'reciters' => Reciter::whereStatus(true)->listsTranslations('title')->pluck('title', 'id'),
             'playlist_data' => $this->songsData($playlist->reciters, $playlist->modules),
             'station_id' => $playlist->station_id,
             'tenants' => $tenants,
@@ -310,16 +310,16 @@ class PlaylistController extends Controller
                     $data[$case->value] = AthkarSubcategory::query()
                         ->whereType('audio')
                         ->whereNotNull('audio')
-                        ->orderBy('en_title')
-                        ->pluck('en_title', 'id');
+                        ->listsTranslations('title')
+                        ->pluck('title', 'id');
                 }
 
                 if ($case == PlaylistModule::Anasheed) {
                     $data[$case->value] = Song::query()
                         ->whereType('audio')
                         ->whereIn('reciter_id', $reciter_id)
-                        ->orderBy('en_title')
-                        ->pluck('en_title', 'id');
+                        ->listsTranslations('title')
+                        ->pluck('title', 'id');
                 }
             }
         }

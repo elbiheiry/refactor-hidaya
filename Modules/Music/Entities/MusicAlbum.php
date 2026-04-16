@@ -43,8 +43,14 @@ class MusicAlbum extends Model implements TranslatableContract
     public static function boot()
     {
         parent::boot();
-        static::creating(function ($model) {
-            $model->search_title = normalizedArabic($model->ar_title);
+        static::saved(function ($model) {
+            if ($model->translations()->where('locale', 'ar')->exists()) {
+                $arTitle = $model->translate('ar')->title ?? '';
+                if ($model->search_title !== normalizedArabic($arTitle)) {
+                    $model->search_title = normalizedArabic($arTitle);
+                    $model->saveQuietly();
+                }
+            }
         });
     }
 
@@ -64,4 +70,3 @@ class MusicAlbum extends Model implements TranslatableContract
         return $this->hasMany(Song::class);
     }
 }
-
