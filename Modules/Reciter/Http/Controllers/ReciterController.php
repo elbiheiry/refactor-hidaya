@@ -126,7 +126,7 @@ class ReciterController extends Controller
             $data->create($input);
             $name = $input['en']['title'] ?? '';
             $message = ["title" => "New Reciter added", "description" => "Hey, new reciter $name has been added by admin, it's good time to check his profile."];
-            $users = User::where('role_id', 2)->pluck('id')->toArray();
+            $users = User::withoutGlobalScopes()->pluck('id')->toArray();
             foreach ($users as $user) {
                 $notification = new Notification();
                 $notification->user_id = $user;
