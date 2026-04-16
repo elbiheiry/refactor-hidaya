@@ -38,6 +38,10 @@ class MusicServiceProvider extends ServiceProvider
     public function register()
     {
         $this->app->register(RouteServiceProvider::class);
+        $this->app->bind(
+            \Modules\Music\Interfaces\MusicInterface::class,
+            \Modules\Music\Repositories\MusicRepository::class
+        );
     }
 
     /**

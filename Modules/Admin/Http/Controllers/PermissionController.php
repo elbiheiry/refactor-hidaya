@@ -5,8 +5,7 @@ namespace Modules\Admin\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
+use Modules\Admin\Services\AdminService;
 
 class PermissionController extends Controller
 {
@@ -15,7 +14,7 @@ class PermissionController extends Controller
     public $langPath = "permission";
     public array $sortable_columns = [];
 
-    public function __construct()
+    public function __construct(private readonly AdminService $service)
     {
         $this->middleware('permission:view-permission', ['only' => ['index', 'show']]);
         $this->middleware('permission:create-permission', ['only' => ['create', 'store']]);
@@ -40,7 +39,7 @@ class PermissionController extends Controller
             $draw = $request['draw'];
             $sortable_columns = $this->sortable_columns;
 
-            $query = Permission::where('guard_name', 'admin');
+            $query = $this->service->getAdminPermissionsQuery();
 
             if ($search && !empty($search)) {
                 $query->where('name', 'LIKE', '%' . $search . '%');
@@ -98,7 +97,7 @@ class PermissionController extends Controller
 
     public function create()
     {
-        $roles = Role::where('guard_name', 'admin')->get();
+        $roles = $this->service->getAdminRoles();
         $data = [
             "page_title" => "Admin | Create Permission",
             "langPath" => $this->langPath,
@@ -116,14 +115,10 @@ class PermissionController extends Controller
         ]);
 
         try {
-            $permission = Permission::create([
+            $this->service->createPermission([
                 'name' => $request->name,
-                'guard_name' => 'admin',
+                'roles' => $request->roles ?? [],
             ]);
-
-            if ($request->has('roles')) {
-                $permission->syncRoles($request->roles);
-            }
 
             session()->flash('alert-success', trans("admin_lang.record_add_success"));
             return redirectRoute($this->pageUrl . '.index');
@@ -136,7 +131,8 @@ class PermissionController extends Controller
     public function show($id)
     {
         $id = decrypt($id);
-        $permission = Permission::with('roles')->findOrFail($id);
+        $permission = $this->service->findPermissionById($id);
+        $permission->load('roles');
 
         $data = [
             'page_title' => 'Admin | View Permission',
@@ -151,8 +147,8 @@ class PermissionController extends Controller
     public function edit($id)
     {
         $id = decrypt($id);
-        $permission = Permission::findOrFail($id);
-        $roles = Role::where('guard_name', 'admin')->get();
+        $permission = $this->service->findPermissionById($id);
+        $roles = $this->service->getAdminRoles();
         $permissionRoles = $permission->roles->pluck('id')->toArray();
 
         $data = [
@@ -169,7 +165,7 @@ class PermissionController extends Controller
     public function update(Request $request, $id)
     {
         $id = decrypt($id);
-        $permission = Permission::findOrFail($id);
+        $permission = $this->service->findPermissionById($id);
 
         $request->validate([
             'name' => 'required|max:255|unique:permissions,name,' . $permission->id,
@@ -177,15 +173,10 @@ class PermissionController extends Controller
         ]);
 
         try {
-            $permission->update([
+            $this->service->updatePermission($id, [
                 'name' => $request->name,
+                'roles' => $request->roles ?? [],
             ]);
-
-            if ($request->has('roles')) {
-                $permission->syncRoles($request->roles);
-            } else {
-                $permission->syncRoles([]);
-            }
 
             session()->flash('alert-success', trans("admin_lang.record_update_success"));
             return redirectRoute($this->pageUrl . '.index');
@@ -202,8 +193,7 @@ class PermissionController extends Controller
      */
     public function destroy($id)
     {
-        $permission = Permission::findOrFail($id);
-        $permission->delete();
+        $this->service->deletePermission(decrypt($id));
 
         return redirect()->route('admin.permissions.index')
             ->with('success', 'Permission deleted successfully.');

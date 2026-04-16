@@ -7,9 +7,12 @@ use App\Transformers\VideoTransformer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{App, Auth, DB, Validator};
 use Modules\Video\Entities\Video;
+use Modules\Video\Services\VideoService;
 
 class VideoApiController extends ControllersApiController
 {
+    public function __construct(private readonly VideoService $service) {}
+
     public function videos(Request $request)
     {
         $input = $request->all();

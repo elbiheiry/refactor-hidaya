@@ -38,6 +38,10 @@ class ReciterServiceProvider extends ServiceProvider
     public function register()
     {
         $this->app->register(RouteServiceProvider::class);
+        $this->app->bind(
+            \Modules\Reciter\Interfaces\ReciterInterface::class,
+            \Modules\Reciter\Repositories\ReciterRepository::class
+        );
     }
 
     /**
@@ -51,7 +55,8 @@ class ReciterServiceProvider extends ServiceProvider
             module_path($this->moduleName, 'Config/config.php') => config_path($this->moduleNameLower . '.php'),
         ], 'config');
         $this->mergeConfigFrom(
-            module_path($this->moduleName, 'Config/config.php'), $this->moduleNameLower
+            module_path($this->moduleName, 'Config/config.php'),
+            $this->moduleNameLower
         );
     }
 

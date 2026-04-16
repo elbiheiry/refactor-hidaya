@@ -5,24 +5,20 @@ namespace Modules\Radio\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
 use Modules\Radio\Http\Requests\ChannelRequest;
-use Modules\Radio\Entities\Channel;
+use Modules\Radio\Services\RadioService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Storage;
 
 class ChannelController extends Controller
 {
     public $pageUrl = "channel";
     public $langPath = "channel";
     public $pageTitle = 'Admin | Manage';
-    public Channel $Models;
     public array $sortable_columns = [];
 
-    public function __construct()
+    public function __construct(private readonly RadioService $service)
     {
-        $this->Models = new Channel();
-
         $this->sortable_columns = [
             0 => 'id',
             1 => 'en_name',
@@ -40,17 +36,15 @@ class ChannelController extends Controller
             $order = $orderby != "" ? $request['order']['0']['dir'] : "";
             $draw = $request['draw'];
             $sortable_columns = $this->sortable_columns;
-            $totaldata = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)->count();
-            $response = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)
+            $totaldata = $this->service->getChannelsPaginated($limit, $start, $search, $sortable_columns[$orderby], $order)->count();
+            $response = $this->service->getChannelsPaginated($limit, $start, $search, $sortable_columns[$orderby], $order)
                 ->offset($start)
                 ->limit($limit)
                 ->get();
             if (!$response) {
                 $data = [];
-                $paging = [];
             } else {
                 $data = $response;
-                $paging = $response;
             }
 
             $datas = array();
@@ -96,27 +90,12 @@ class ChannelController extends Controller
             ->unique()
             ->values()
             ->all();
-        $message = [
-            //'title.required' => trans('validate.title_required'),
-            //'image.required' => trans('validate.image_required'),
-        ];
         try {
-            $extension = $request->file('image')->getClientOriginalExtension();
-            $size = getimagesize($request->file('image'));
-            if (in_array($extension, ['jpeg', 'jpg', 'JPG', 'JPEG', 'png', 'PNG', 'gif', 'GIF'])) {
-                $fileNameExt = time();
-                $fileName = $fileNameExt . '.' . $extension;
-                $imagePath = 'channels';
-                $s = Storage::put($imagePath, $request->file('image'));
-                $input['image'] = $s;
-            }
-            foreach ($tenantIds as $tenantId) {
-                $this->Models->create(array_merge($input, ['tenant_id' => $tenantId]));
-            }
+            $this->service->createChannelForTenants($input, $tenantIds, $request->file('image'));
             session()->flash('alert-success', trans("admin_lang.record_add_success"));
             return redirectRoute($this->pageUrl . '.index');
         } catch (ModelNotFoundException $e) {
-            session()->flash('alert-danger', $message);
+            session()->flash('alert-danger', trans("admin_lang.something_went_wrong"));
             return redirect()->back();
         }
     }
@@ -124,8 +103,7 @@ class ChannelController extends Controller
     public function edit($id)
     {
         $id = decrypt($id);
-
-        $datas = $this->Models::withoutGlobalScopes()->where('id', $id)->first();
+        $datas = $this->service->findChannelById($id);
         $tenants = Tenant::pluck('name', 'id')->toArray();
         $data = [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
@@ -141,32 +119,12 @@ class ChannelController extends Controller
     {
         $id = decrypt($id);
         $input = $request->except('image');
-        $message = [
-            //'title.required' => trans('validate.title_required'),
-        ];
         try {
-            $data = $this->Models::where(['id' => $id])->first();
-            if (!isset($data)) {
-                $data = new $this->Models;
-            }
-
-            if (!empty($request->file('image'))) {
-                $extension = $request->file('image')->getClientOriginalExtension();
-                $size = getimagesize($request->file('image'));
-                if (in_array($extension, ['jpeg', 'jpg', 'JPG', 'JPEG', 'png', 'PNG', 'gif', 'GIF'])) {
-                    $fileNameExt = time();
-                    $fileName = $fileNameExt . '.' . $extension;
-                    $imagePath = 'channels';
-                    $s = Storage::put($imagePath, $request->file('image'));
-                    $input['image'] = $s;
-                }
-            }
-
-            $data->update($input);
+            $this->service->updateChannel($id, $input, $request->file('image'));
             session()->flash('alert-success', trans("admin_lang.record_update_success"));
             return redirectRoute($this->pageUrl . '.index');
         } catch (ModelNotFoundException $e) {
-            session()->flash('alert-danger', $message);
+            session()->flash('alert-danger', trans("admin_lang.something_went_wrong"));
             return redirect()->back();
         }
     }
@@ -174,7 +132,7 @@ class ChannelController extends Controller
     public function show(Request $request, $id)
     {
         $id = decrypt($id);
-        $category = $this->Models::findOrFail($id);
+        $category = $this->service->findChannelById($id);
         $sdata = [
             'page_title' => 'Admin | Manage  ' . ucwords($this->pageUrl),
             'langPath' => $this->langPath,

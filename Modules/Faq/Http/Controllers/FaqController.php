@@ -6,9 +6,7 @@ use App\Http\Controllers\Controller;
 use Modules\Faq\Http\Requests\FaqRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Validator;
-use Modules\Faq\Entities\Faq;
-use Illuminate\Support\Str;
+use Modules\Faq\Services\FaqService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class FaqController extends Controller
@@ -17,17 +15,14 @@ class FaqController extends Controller
     public $pageUrl = "faq";
     public $pageTitle = 'Admin | Manage';
     public $langPath = "faq";
-    public Faq $Models;
     public array $sortable_columns = [];
 
-    public function __construct()
+    public function __construct(private readonly FaqService $service)
     {
         $this->middleware('permission:view-faq', ['only' => ['index', 'show']]);
         $this->middleware('permission:create-faq', ['only' => ['create', 'store']]);
         $this->middleware('permission:edit-faq', ['only' => ['edit', 'update']]);
         $this->middleware('permission:delete-faq', ['only' => ['destroy']]);
-
-        $this->Models = new Faq();
 
         $this->sortable_columns = [
             0 => 'id',
@@ -46,8 +41,8 @@ class FaqController extends Controller
             $draw = $request['draw'];
             $role_id = $request->input('role_id');
             $sortable_columns = $this->sortable_columns;
-            $totaldata = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)->count();
-            $response = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)
+            $totaldata = $this->service->getPaginated($limit, $start, $search, $sortable_columns[$orderby], $order)->count();
+            $response = $this->service->getPaginated($limit, $start, $search, $sortable_columns[$orderby], $order)
                 ->offset($start)
                 ->limit($limit)
                 ->get();
@@ -113,9 +108,7 @@ class FaqController extends Controller
         ];
 
         try {
-            $data = new $this->Models;
-
-            $data->create($input);
+            $this->service->create($input);
 
             session()->flash('alert-success', trans("admin_lang.record_add_success"));
             return redirect()->route(routeUser($this->pageUrl . '.index'));
@@ -129,7 +122,7 @@ class FaqController extends Controller
     {
         $id = decrypt($id);
 
-        $datas = Faq::where('id', $id)->first();
+        $datas = $this->service->findById($id);
         $data = [
             'page_title' => 'Admin | Update  ' . ucwords($this->pageUrl),
             'sdata' => $datas,
@@ -142,17 +135,10 @@ class FaqController extends Controller
     public function update(FaqRequest $request, $id)
     {
         $id = decrypt($id);
-        $data = $this->Models::where('id', $id)->first();
         $input = $request->all();
-        $message = [
-            'en_title' => 'The title field id required.',
-            'ar_title' => 'The title field id required.',
-            'en_description' => 'The description field required.',
-            'ar_description' => 'The description field required.',
-        ];
 
         try {
-            $data->update($input);
+            $this->service->update($id, $input);
 
             session()->flash('alert-success', trans("admin_lang.record_update_success"));
             return redirect()->route(routeUser($this->pageUrl . '.index'));
@@ -166,9 +152,7 @@ class FaqController extends Controller
     {
         $id = $request->id;
         try {
-            $data = $this->Models::findOrFail($id);
-            $data->status = $request->status;
-            $data->save();
+            $this->service->updateStatus($id, $request->status);
             return response(['label' => 'Status Change', 'msg' => trans("admin_lang.status_update_success"), 'status' => 'success']);
         } catch (ModelNotFoundException $e) {
             return response(['label' => 'Error', 'msg' => trans("admin_lang.status_update_failed"), 'status' => 'failed']);
@@ -179,8 +163,7 @@ class FaqController extends Controller
     {
         $id = decrypt($id);
         try {
-            $data = Faq::findOrFail($id);
-            $data->delete();
+            $this->service->delete($id);
             return response(['label' => 'Record Delete', 'msg' => trans("admin_lang.record_delete_success"), 'status' => 'success']);
         } catch (ModelNotFoundException $e) {
             return response(['label' => 'Error', 'msg' => trans("admin_lang.something_went_wrong"), 'status' => 'failed']);

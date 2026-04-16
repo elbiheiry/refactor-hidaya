@@ -5,13 +5,12 @@ namespace Modules\Banner\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
 use Modules\Common\Entities\MobileScreen;
-use Modules\Banner\Entities\Banner;
 use Modules\Banner\Http\Requests\BannerRequest;
+use Modules\Banner\Services\BannerService;
 use Illuminate\View\View;
-use Illuminate\Support\Str;
 use Illuminate\Http\{Request, Response};
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\{Storage, Auth};
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class BannerController extends Controller
@@ -19,17 +18,14 @@ class BannerController extends Controller
     public $pageUrl = "banner";
     public $langPath = "banner";
     public $pageTitle = 'Admin | Manage';
-    public Banner $Models;
     public array $sortable_columns = [];
 
-    public function __construct()
+    public function __construct(private readonly BannerService $service)
     {
         $this->middleware('permission:view-banner', ['only' => ['index', 'show']]);
         $this->middleware('permission:create-banner', ['only' => ['create', 'store']]);
         $this->middleware('permission:edit-banner', ['only' => ['edit', 'update']]);
         $this->middleware('permission:delete-banner', ['only' => ['destroy']]);
-
-        $this->Models = new Banner();
 
         $this->sortable_columns = [
             0 => 'banners.id',
@@ -50,8 +46,8 @@ class BannerController extends Controller
             $order = $orderby != "" ? $request['order']['0']['dir'] : "";
             $draw = $request['draw'];
             $sortable_columns = $this->sortable_columns;
-            $totaldata = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)->count();
-            $response = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)
+            $totaldata = $this->service->getPaginated($limit, $start, $search, $sortable_columns[$orderby], $order)->count();
+            $response = $this->service->getPaginated($limit, $start, $search, $sortable_columns[$orderby], $order)
                 ->offset($start)
                 ->limit($limit)
                 ->get();
@@ -126,22 +122,8 @@ class BannerController extends Controller
             ->unique()
             ->values()
             ->all();
-        $imagePath = null;
 
-        if ($request->hasFile('image')) {
-            if (in_array(Str::lower($request->file('image')->getClientOriginalExtension()), ['jpeg', 'jpg', 'png', 'gif'])) {
-                $imagePath = Storage::put('banner', $request->file('image'));
-            }
-        }
-
-        foreach ($tenantIds as $tenantId) {
-            $banner = new $this->Models;
-            $banner->tenant_id = $tenantId;
-            $banner->status = true;
-            $banner->mobile_screen_id = $request->mobile_screen_id;
-            $banner->image = $imagePath;
-            $banner->save();
-        }
+        $this->service->create($request->all(), $request->file('image'), $tenantIds);
 
         session()->flash('alert-success', trans("admin_lang.record_add_success"));
 
@@ -157,7 +139,7 @@ class BannerController extends Controller
             'page_title' => 'Admin | Manage  ' . ucwords($this->pageUrl),
             'langPath' => $this->langPath,
             'pagePath' => $this->pageUrl,
-            'category' => $this->Models::findOrFail(decrypt($id)),
+            'category' => $this->service->findById(decrypt($id)),
             'id' => encrypt($id),
         ]);
     }
@@ -170,7 +152,7 @@ class BannerController extends Controller
         $tenants = Tenant::pluck('name', 'id')->toArray();
         return view("banner::edit", [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
-            'sdata' => $this->Models::withoutGlobalScopes()->findOrFail(decrypt($id)),
+            'sdata' => $this->service->findById(decrypt($id)),
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
             'screens' => MobileScreen::pluck('title', 'id'),
@@ -184,9 +166,7 @@ class BannerController extends Controller
     public function updateStatus(Request $request): Response
     {
         try {
-            $data = $this->Models::findOrFail($request->id);
-            $data->status = $request->status;
-            $data->save();
+            $this->service->updateStatus($request->id, $request->status);
             return response(['label' => trans('admin_lang.status_change'), 'msg' => trans('admin_lang.status_change_successfully'), 'status' => 'success']);
         } catch (ModelNotFoundException $e) {
             return response(['label' => trans('admin_lang.error'), 'msg' => $e->getMessage() . $e->getLine(), 'status' => 'failed']);
@@ -195,17 +175,7 @@ class BannerController extends Controller
 
     public function update(BannerRequest $request, $id): RedirectResponse
     {
-        $banner = $this->Models->findOrFail(decrypt($id));
-
-        $banner->mobile_screen_id = $request->mobile_screen_id;
-
-        if ($request->hasFile('image')) {
-            if (in_array(Str::lower($request->file('image')->getClientOriginalExtension()), ['jpeg', 'jpg', 'png', 'gif'])) {
-                $banner->image = Storage::put('banner', ($request->file('image')));
-            }
-        }
-
-        $banner->save();
+        $this->service->update(decrypt($id), $request->all(), $request->file('image'));
 
         return redirect()->route("admin.{$this->pageUrl}.index")->withAlertSuccess(__('admin_lang.record_update_success'));
     }
@@ -216,8 +186,7 @@ class BannerController extends Controller
     public function destroy($id)
     {
         try {
-            $data = $this->Models::findOrFail(decrypt($id));
-            $data->delete();
+            $this->service->delete(decrypt($id));
             return response(['label' => trans('admin_lang.record_delete'), 'msg' => trans("admin_lang.record_delete_success"), 'status' => 'success']);
         } catch (ModelNotFoundException) {
             return response(['label' => trans('admin_lang.error'), 'msg' => trans('admin_lang.something_went_wrong'), 'status' => 'failed']);

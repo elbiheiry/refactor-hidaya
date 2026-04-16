@@ -6,12 +6,13 @@ use App\Http\Controllers\ApiController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{Auth, App, Cache, DB, Validator};
 use Modules\Dua\Entities\{DuaSubcategory, DuaSubcategoryFavourite};
+use Modules\Dua\Services\DuaService;
 
 
 class DuaApiController extends ApiController
 {
 
-    public function __construct()
+    public function __construct(private readonly DuaService $service)
     {
         if (isset(getallheaders()['lang']))
             App::setLocale(getallheaders()['lang']);

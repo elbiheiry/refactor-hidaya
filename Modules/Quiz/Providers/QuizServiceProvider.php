@@ -39,6 +39,10 @@ class QuizServiceProvider extends ServiceProvider
     public function register()
     {
         $this->app->register(RouteServiceProvider::class);
+        $this->app->bind(
+            \Modules\Quiz\Interfaces\QuizInterface::class,
+            \Modules\Quiz\Repositories\QuizRepository::class
+        );
     }
 
     /**

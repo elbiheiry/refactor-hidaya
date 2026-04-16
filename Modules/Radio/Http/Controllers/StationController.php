@@ -6,25 +6,22 @@ use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\{Validator, Auth, Storage};
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Modules\Quran\Entities\Chapter;
 use App\Lib\AzuraRadio;
+use Modules\Radio\Services\RadioService;
 
 class StationController extends Controller
 {
     public $pageUrl = "station";
     public $langPath = "station";
     public $pageTitle = 'Admin | Manage';
-    public Chapter $Models;
     public array $sortable_columns = [];
 
-    public function __construct()
+    public function __construct(private readonly RadioService $service)
     {
         $this->middleware('permission:view-radio-station', ['only' => ['index', 'show']]);
         $this->middleware('permission:create-radio-station', ['only' => ['create', 'store']]);
         $this->middleware('permission:edit-radio-station', ['only' => ['edit', 'update']]);
         $this->middleware('permission:delete-radio-station', ['only' => ['destroy']]);
-
-        $this->Models = new Chapter();
 
         $this->sortable_columns = [
             0 => 'id',
@@ -97,7 +94,7 @@ class StationController extends Controller
     {
         $id = decrypt($id);
 
-        $datas = $this->Models::where('id', $id)->first();
+        $datas = $this->service->findStationById($id);
         $data = [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
             'sdata' => $datas,
@@ -111,9 +108,7 @@ class StationController extends Controller
     {
         $id = decrypt($id);
         $input = $request->all();
-        $message = [
-            //'title.required' => trans('validate.title_required'),
-        ];
+        $message = [];
         $validator = Validator::make($input, [
             "en_title" => "required|max:255",
             "ar_title" => "required|max:255",
@@ -124,25 +119,12 @@ class StationController extends Controller
             return back()->withErrors($errors)->withInput();
         } else {
             try {
-                $data = $this->Models::where(['id' => $id])->first();
-                if (!isset($data)) {
-                    $data = new $this->Models;
-                }
-                $data->en_title = $input['en_title'];
-                $data->ar_title = $input['ar_title'];
-                $data->for_kids = isset($input['for_kids']) ? 1 : 0;
-                if (!empty($request->file('image'))) {
-                    $extension = $request->file('image')->getClientOriginalExtension();
-                    $size = getimagesize($request->file('image'));
-                    if (in_array($extension, ['jpeg', 'jpg', 'JPG', 'JPEG', 'png', 'PNG', 'gif', 'GIF'])) {
-                        $fileNameExt = time();
-                        $fileName = $fileNameExt . '.' . $extension;
-                        $imagePath = 'chapter';
-                        $s = Storage::put($imagePath, $request->file('image'));
-                        $data->image = $s;
-                    }
-                }
-                $data->save();
+                $data = [
+                    'en_title' => $input['en_title'],
+                    'ar_title' => $input['ar_title'],
+                    'for_kids' => isset($input['for_kids']) ? 1 : 0,
+                ];
+                $this->service->updateStation($id, $data, $request->file('image'));
                 session()->flash('alert-success', trans("admin_lang.record_update_success"));
                 return redirectRoute($this->pageUrl . '.index');
             } catch (ModelNotFoundException $e) {
@@ -170,9 +152,7 @@ class StationController extends Controller
     {
         $id = $request->id;
         try {
-            $data = $this->Models::findOrFail($id);
-            $data->status = $request->status;
-            $data->save();
+            $this->service->updateStationStatus($id, $request->status);
             return response(['label' => trans('admin_lang.status_change'), 'msg' => trans('admin_lang.status_change_successfully'), 'status' => 'success']);
         } catch (ModelNotFoundException $e) {
             return response(['label' => trans('admin_lang.error'), 'msg' => trans('admin_lang.something_went_wrong'), 'status' => 'failed']);
@@ -184,8 +164,7 @@ class StationController extends Controller
         $id = decrypt($request->id);
 
         try {
-            $data = $this->Models::findOrFail($id);
-            $data->delete();
+            $this->service->deleteStation($id);
             return response(['label' => trans('admin_lang.record_delete'), 'msg' => trans("admin_lang.record_delete_success"), 'status' => 'success']);
         } catch (ModelNotFoundException $e) {
             return response(['label' => trans('admin_lang.error'), 'msg' => trans('admin_lang.something_went_wrong'), 'status' => 'failed']);

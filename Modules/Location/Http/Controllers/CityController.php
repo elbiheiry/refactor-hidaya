@@ -4,11 +4,10 @@ namespace Modules\Location\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Auth;
-use Modules\Location\Entities\{City, Country, Region};
+use Illuminate\Support\Facades\Auth;
 use Modules\Location\Http\Requests\CityRequest;
+use Modules\Location\Services\LocationService;
 
 class CityController extends Controller
 {
@@ -16,10 +15,8 @@ class CityController extends Controller
     public $langPath = "city";
     public $pageTitle = 'Admin | Manage';
 
-    public function __construct()
+    public function __construct(private readonly LocationService $service)
     {
-        $this->Models = new City();
-
         $this->sortable_columns = [
             0 => 'id',
             1 => 'name',
@@ -39,8 +36,8 @@ class CityController extends Controller
             $draw = $request['draw'];
             $role_id = $request->input('role_id');
             $sortable_columns = $this->sortable_columns;
-            $totaldata = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order, $role_id)->count();
-            $response = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order, $role_id)
+            $totaldata = $this->service->getCitiesPaginated($limit, $start, $search, $sortable_columns[$orderby], $order)->count();
+            $response = $this->service->getCitiesPaginated($limit, $start, $search, $sortable_columns[$orderby], $order)
                 ->offset($start)
                 ->limit($limit)
                 ->get();
@@ -89,12 +86,11 @@ class CityController extends Controller
 
     public function create(Request $request)
     {
-        $countries = Country::where('status', 1)->orderBy('name', 'asc')->pluck('name', 'id')->toArray();
         $data = [
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
-            'countries' => $countries,
+            'countries' => $this->service->getActiveCountriesPluck(),
             'regions' => []
         ];
         return view('location::city.create', $data);
@@ -102,31 +98,16 @@ class CityController extends Controller
 
     public function store(CityRequest $request)
     {
-        $input = $request->all();
-
-        try {
-            $data = new $this->Models;
-            $data->country_id = $input['country_id'];
-            $data->region_id = $input['region_id'];
-            $data->name = $input['name'];
-            $data->status = 1;
-            $data->save();
-            session()->flash('alert-success', trans("admin_lang.record_add_success"));
-            return redirectRoute($this->pageUrl . '.index');
-        } catch (ModelNotFoundException $e) {
-            session()->flash('alert-danger', trans("admin_lang.something_went_wrong"));
-            return redirect()->back();
-        }
+        $this->service->createCity($request->all());
+        session()->flash('alert-success', trans("admin_lang.record_add_success"));
+        return redirectRoute($this->pageUrl . '.index');
     }
 
     public function edit($id)
     {
-        $id = decrypt($id);
-
-        $datas = $this->Models::where('id', $id)->first();
-        $countries = Country::where('status', 1)->orderBy('name', 'asc')->pluck('name', 'id')->toArray();
-        $regions = Region::where('status', 1)->where('country_id', $datas->country_id)->orderBy('name', 'asc')->pluck('name', 'id')->toArray();
-
+        $datas = $this->service->findCityById(decrypt($id));
+        $countries = $this->service->getActiveCountriesPluck();
+        $regions = $this->service->getRegionsByCountry($datas->country_id)->pluck('name', 'id')->toArray();
         $data = [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
             'sdata' => $datas,
@@ -140,33 +121,15 @@ class CityController extends Controller
 
     public function update(CityRequest $request, $id)
     {
-        $id = decrypt($id);
-        $input = $request->all();
-
-        try {
-            $data = $this->Models::where(['id' => $id])->first();
-            if (!isset($data)) {
-                $data = new $this->Models;
-            }
-            $data->country_id = $input['country_id'];
-            $data->region_id = $input['region_id'];
-            $data->name = $input['name'];
-            $data->save();
-            session()->flash('alert-success', trans("admin_lang.record_update_success"));
-            return redirectRoute($this->pageUrl . '.index');
-        } catch (ModelNotFoundException $e) {
-            session()->flash('alert-danger', trans("admin_lang.something_went_wrong"));
-            return redirect()->back();
-        }
+        $this->service->updateCity(decrypt($id), $request->all());
+        session()->flash('alert-success', trans("admin_lang.record_update_success"));
+        return redirectRoute($this->pageUrl . '.index');
     }
 
     public function updateStatus(Request $request)
     {
-        $id = $request->id;
         try {
-            $data = $this->Models::findOrFail($id);
-            $data->status = $request->status;
-            $data->save();
+            $this->service->updateCityStatus($request->id, $request->status);
             return response(['label' => 'Status Change', 'msg' => 'Status change successfully', 'status' => 'success']);
         } catch (ModelNotFoundException $e) {
             return response(['label' => 'Error', 'msg' => 'Something Went Wrong.', 'status' => 'failed']);
@@ -175,11 +138,8 @@ class CityController extends Controller
 
     public function destroy(Request $request)
     {
-        $id = decrypt($request->id);
-
         try {
-            $data = $this->Models::findOrFail($id);
-            $data->delete();
+            $this->service->deleteCity(decrypt($request->id));
             return response(['label' => 'Record Delete', 'msg' => 'Record delete successfully.', 'status' => 'success']);
         } catch (ModelNotFoundException $e) {
             return response(['label' => 'Error', 'msg' => 'Something Went Wrong.', 'status' => 'failed']);
@@ -189,11 +149,9 @@ class CityController extends Controller
     public function getRegionByCountry(Request $request)
     {
         $html = "<option>" . trans('admin_lang.select_the_region') . "</option>";
-        $regions = Region::where('country_id', $request->id)->orderBy('name')->get();
-        if (!empty($regions)) {
-            foreach ($regions as $region) {
-                $html .= "<option value=" . $region->id . ">" . $region->name . "</option>";
-            }
+        $regions = $this->service->getRegionsByCountry($request->id);
+        foreach ($regions as $region) {
+            $html .= "<option value=" . $region->id . ">" . $region->name . "</option>";
         }
         return $html;
     }

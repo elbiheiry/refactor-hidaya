@@ -3,6 +3,7 @@
 namespace Modules\Radio\Http\Controllers;
 
 use App\Models\Tenant;
+use Modules\Radio\Services\RadioService;
 use Modules\Reciter\Entities\{Reciter, ReciterChapter, ReciterVerse};
 use Modules\Music\Entities\Song;
 use Modules\Athkar\Entities\AthkarSubcategory;
@@ -18,12 +19,13 @@ use Illuminate\Support\Facades\{Auth, Blade};
 use Illuminate\View\View;
 use Modules\Dua\Entities\DuaSubcategory as EntitiesDuaSubcategory;
 
+use Modules\Radio\Services\RadioService;
+
 class PlaylistController extends Controller
 {
     public $pageUrl = "playlist";
     public $langPath = "playlist";
     public $pageTitle = 'Admin | Manage';
-    public $Models;
     public $week_days = [
         1 => 'Monday',
         2 => 'Tuesday',
@@ -38,14 +40,12 @@ class PlaylistController extends Controller
         1 => 'en_title',
     ];
 
-    public function __construct()
+    public function __construct(private readonly RadioService $service)
     {
         $this->middleware('permission:view-radio-playlist', ['only' => ['index', 'show']]);
         $this->middleware('permission:create-radio-playlist', ['only' => ['create', 'store']]);
         $this->middleware('permission:edit-radio-playlist', ['only' => ['edit', 'update']]);
         $this->middleware('permission:delete-radio-playlist', ['only' => ['destroy']]);
-
-        $this->Models = new Playlist();
     }
 
     public function index(Request $request, $station_id)
@@ -59,8 +59,8 @@ class PlaylistController extends Controller
             $order = $orderby != "" ? $request['order']['0']['dir'] : "";
             $draw = $request['draw'];
             $sortable_columns = $this->sortable_columns;
-            $totaldata = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order, $station_id)->count();
-            $response = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order, $station_id)
+            $totaldata = $this->service->getPlaylistsPaginated($limit, $start, $search, $sortable_columns[$orderby], $order)->count();
+            $response = $this->service->getPlaylistsPaginated($limit, $start, $search, $sortable_columns[$orderby], $order)
                 ->offset($start)
                 ->limit($limit)
                 ->get();
@@ -137,7 +137,7 @@ class PlaylistController extends Controller
         }
 
         $inputs = $request->except([]);
-        $data = new $this->Models;
+        $data = new Playlist();
 
         $inputs['day'] = isset($request->day) ? $request->day : '';
         $inputs['modules'] = $request->collect('data')->pluck('module')->unique()->toArray();
@@ -171,7 +171,7 @@ class PlaylistController extends Controller
             'page_title' => 'Admin | Manage  ' . ucwords($this->pageUrl),
             'langPath' => $this->langPath,
             'pagePath' => $this->pageUrl,
-            'playlist' => $this->Models::findOrFail(decrypt($id)),
+            'playlist' => $this->service->findPlaylistById(decrypt($id)),
             'time_slots' => TimeSlot::get()->pluck('title', 'id'),
             'locales' => config('translatable.locales'),
             'week_days' => $this->week_days,
@@ -181,7 +181,7 @@ class PlaylistController extends Controller
 
     public function edit($id): View
     {
-        $playlist = $this->Models::withoutGlobalScopes()->with('audio.audio')->findOrFail(decrypt($id));
+        $playlist = Playlist::withoutGlobalScopes()->with('audio.audio')->findOrFail(decrypt($id));
         $tenants = Tenant::pluck('name', 'id')->toArray();
 
         return view("radio::playlist.edit", [
@@ -200,7 +200,7 @@ class PlaylistController extends Controller
 
     public function update(PlayListRequest $request, $id)
     {
-        $data = $this->Models::findOrFail(decrypt($id));
+        $data = $this->service->findPlaylistById(decrypt($id));
 
         if (Playlist::where('day', $request->day)->where('time_slot_id', $request->time_slot_id)->where('id', '!=', decrypt($id))->where('station_id', $data->station_id)->exists()) {
             session()->flash(

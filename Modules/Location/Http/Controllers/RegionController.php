@@ -4,11 +4,10 @@ namespace Modules\Location\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Auth;
-use Modules\Location\Entities\{Country, Region};
 use Modules\Location\Http\Requests\RegionRequest;
+use Modules\Location\Services\LocationService;
 
 class RegionController extends Controller
 {
@@ -16,14 +15,12 @@ class RegionController extends Controller
     public $langPath = "region";
     public $pageTitle = 'Admin | Manage';
 
-    public function __construct()
+    public function __construct(private readonly LocationService $service)
     {
         $this->middleware('permission:view-region', ['only' => ['index', 'show']]);
         $this->middleware('permission:create-region', ['only' => ['create', 'store']]);
         $this->middleware('permission:edit-region', ['only' => ['edit', 'update']]);
         $this->middleware('permission:delete-region', ['only' => ['destroy']]);
-
-        $this->Models = new Region();
 
         $this->sortable_columns = [
             0 => 'id',
@@ -43,8 +40,8 @@ class RegionController extends Controller
             $draw = $request['draw'];
             $role_id = $request->input('role_id');
             $sortable_columns = $this->sortable_columns;
-            $totaldata = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order, $role_id)->count();
-            $response = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order, $role_id)
+            $totaldata = $this->service->getRegionsPaginated($limit, $start, $search, $sortable_columns[$orderby], $order)->count();
+            $response = $this->service->getRegionsPaginated($limit, $start, $search, $sortable_columns[$orderby], $order)
                 ->offset($start)
                 ->limit($limit)
                 ->get();
@@ -91,12 +88,11 @@ class RegionController extends Controller
 
     public function create(Request $request)
     {
-        $countries = Country::where('status', 1)->orderBy('name', 'asc')->pluck('name', 'id')->toArray();
         $data = [
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
-            'countries' => $countries,
+            'countries' => $this->service->getActiveCountriesPluck(),
             'regions' => []
         ];
         return view('location::region.create', $data);
@@ -104,29 +100,15 @@ class RegionController extends Controller
 
     public function store(RegionRequest $request)
     {
-        $input = $request->all();
-
-        try {
-            $data = new $this->Models;
-            $data->country_id = $input['country_id'];
-            $data->name = $input['name'];
-            $data->status = 1;
-            $data->save();
-            session()->flash('alert-success', trans("admin_lang.record_add_success"));
-            return redirectRoute($this->pageUrl . '.index');
-        } catch (ModelNotFoundException $e) {
-            session()->flash('alert-danger', trans("admin_lang.something_went_wrong"));
-            return redirect()->back();
-        }
+        $this->service->createRegion($request->all());
+        session()->flash('alert-success', trans("admin_lang.record_add_success"));
+        return redirectRoute($this->pageUrl . '.index');
     }
 
     public function edit($id)
     {
-        $id = decrypt($id);
-
-        $datas = $this->Models::where('id', $id)->first();
-        $countries = Country::where('status', 1)->orderBy('name', 'asc')->pluck('name', 'id')->toArray();
-
+        $datas = $this->service->findRegionById(decrypt($id));
+        $countries = $this->service->getActiveCountriesPluck();
         $data = [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
             'sdata' => $datas,
@@ -139,32 +121,15 @@ class RegionController extends Controller
 
     public function update(RegionRequest $request, $id)
     {
-        $id = decrypt($id);
-        $input = $request->all();
-
-        try {
-            $data = $this->Models::where(['id' => $id])->first();
-            if (!isset($data)) {
-                $data = new $this->Models;
-            }
-            $data->country_id = $input['country_id'];
-            $data->name = $input['name'];
-            $data->save();
-            session()->flash('alert-success', trans("admin_lang.record_update_success"));
-            return redirectRoute($this->pageUrl . '.index');
-        } catch (ModelNotFoundException $e) {
-            session()->flash('alert-danger', trans("admin_lang.something_went_wrong"));
-            return redirect()->back();
-        }
+        $this->service->updateRegion(decrypt($id), $request->all());
+        session()->flash('alert-success', trans("admin_lang.record_update_success"));
+        return redirectRoute($this->pageUrl . '.index');
     }
 
     public function updateStatus(Request $request)
     {
-        $id = $request->id;
         try {
-            $data = $this->Models::findOrFail($id);
-            $data->status = $request->status;
-            $data->save();
+            $this->service->updateRegionStatus($request->id, $request->status);
             return response(['label' => 'Status Change', 'msg' => 'Status change successfully', 'status' => 'success']);
         } catch (ModelNotFoundException $e) {
             return response(['label' => 'Error', 'msg' => 'Something Went Wrong.', 'status' => 'failed']);
@@ -173,11 +138,8 @@ class RegionController extends Controller
 
     public function destroy(Request $request)
     {
-        $id = decrypt($request->id);
-
         try {
-            $data = $this->Models::findOrFail($id);
-            $data->delete();
+            $this->service->deleteRegion(decrypt($request->id));
             return response(['label' => 'Record Delete', 'msg' => 'Record delete successfully.', 'status' => 'success']);
         } catch (ModelNotFoundException $e) {
             return response(['label' => 'Error', 'msg' => 'Something Went Wrong.', 'status' => 'failed']);

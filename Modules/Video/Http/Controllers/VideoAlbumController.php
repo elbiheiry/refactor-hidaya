@@ -4,10 +4,10 @@ namespace Modules\Video\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Music\MusicAlbumRequest;
-use Modules\Music\Entities\MusicAlbum;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\{Auth, Storage};
+use Modules\Video\Services\VideoService;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 class VideoAlbumController extends Controller
@@ -15,17 +15,15 @@ class VideoAlbumController extends Controller
     public $pageUrl = "video-albums";
     public $langPath = "video-albums";
     public $pageTitle = 'Admin | Manage';
-    public MusicAlbum $Models;
+
     public array $sortable_columns = [];
 
-    public function __construct()
+    public function __construct(private readonly VideoService $service)
     {
         $this->middleware('permission:view-video-album', ['only' => ['index', 'show']]);
         $this->middleware('permission:create-video-album', ['only' => ['create', 'store']]);
         $this->middleware('permission:edit-video-album', ['only' => ['edit', 'update']]);
         $this->middleware('permission:delete-video-album', ['only' => ['destroy']]);
-
-        $this->Models = new MusicAlbum();
 
         $this->sortable_columns = [
             0 => 'id',
@@ -44,8 +42,8 @@ class VideoAlbumController extends Controller
             $order = $orderby != "" ? $request['order']['0']['dir'] : "";
             $draw = $request['draw'];
             $sortable_columns = $this->sortable_columns;
-            $totaldata = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)->whereForKids(true)->count();
-            $response = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)
+            $totaldata = $this->service->getAlbumsPaginated($limit, $start, $search, $sortable_columns[$orderby], $order)->whereForKids(true)->count();
+            $response = $this->service->getAlbumsPaginated($limit, $start, $search, $sortable_columns[$orderby], $order)
                 ->whereForKids(true)
                 ->offset($start)
                 ->limit($limit)
@@ -105,22 +103,9 @@ class VideoAlbumController extends Controller
     public function store(MusicAlbumRequest $request)
     {
         $input = $request->all();
-        $data = new $this->Models;
-
         $input['for_kids'] = true;
         $input['status'] = 1;
-
-        if (
-            $request->hasFile('image') &&
-            in_array(
-                $request->file('image')->getClientOriginalExtension(),
-                ['jpeg', 'jpg', 'JPG', 'JPEG', 'png', 'PNG', 'gif', 'GIF']
-            )
-        ) {
-            $input['image'] = Storage::put('music_album', $request->file('image'));
-        }
-
-        $data->create($input);
+        $this->service->createAlbum($input, $request->file('image'));
         session()->flash('alert-success', trans("admin_lang.record_add_success"));
         return redirectRoute("{$this->pageUrl}.index");
     }
@@ -129,7 +114,7 @@ class VideoAlbumController extends Controller
     {
         return view("video::video-albums.edit", [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
-            'sdata' => $this->Models::findOrFail(decrypt($id)),
+            'sdata' => $this->service->findAlbumById(decrypt($id)),
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
         ]);
@@ -137,26 +122,8 @@ class VideoAlbumController extends Controller
 
     public function update(MusicAlbumRequest $request, $id)
     {
-        try {
-            $data = $this->Models::findOrFail(decrypt($id));
-        } catch (ModelNotFoundException) {
-            session()->flash('alert-danger', []);
-            return redirect()->back();
-        }
-
         $input = $request->all();
-
-        if (
-            $request->hasFile('image') &&
-            in_array(
-                $request->file('image')->getClientOriginalExtension(),
-                ['jpeg', 'jpg', 'JPG', 'JPEG', 'png', 'PNG', 'gif', 'GIF']
-            )
-        ) {
-            $input['image'] = Storage::put('music_album', $request->file('image'));
-        }
-
-        $data->update($input);
+        $this->service->updateAlbum(decrypt($id), $input, $request->file('image'));
         session()->flash('alert-success', trans("admin_lang.record_update_success"));
         return redirectRoute("{$this->pageUrl}.index");
     }
@@ -167,7 +134,7 @@ class VideoAlbumController extends Controller
             'page_title' => 'Admin | Manage  ' . ucwords($this->pageUrl),
             'langPath' => $this->langPath,
             'pagePath' => $this->pageUrl,
-            'category' => $this->Models::findOrFail(decrypt($id)),
+            'category' => $this->service->findAlbumById(decrypt($id)),
             'locales' => config('translatable.locales'),
             'id' => encrypt($id),
         ]);
@@ -176,40 +143,20 @@ class VideoAlbumController extends Controller
     public function updateStatus(Request $request)
     {
         try {
-            $data = $this->Models::findOrFail($request->id);
-            $data->status = $request->status;
-            $data->save();
-
-            return response([
-                'label' => trans('admin_lang.status_change'),
-                'msg' => trans('admin_lang.status_change_successfully'),
-                'status' => 'success',
-            ]);
+            $this->service->updateAlbumStatus($request->id, $request->status);
+            return response(['label' => trans('admin_lang.status_change'), 'msg' => trans('admin_lang.status_change_successfully'), 'status' => 'success']);
         } catch (ModelNotFoundException) {
-            return response([
-                'label' => trans('admin_lang.error'),
-                'msg' => trans('admin_lang.something_went_wrong'),
-                'status' => 'failed',
-            ]);
+            return response(['label' => trans('admin_lang.error'), 'msg' => trans('admin_lang.something_went_wrong'), 'status' => 'failed']);
         }
     }
 
     public function destroy(Request $request)
     {
         try {
-            $data = $this->Models::findOrFail(decrypt($request->id));
-            $data->delete();
-            return response([
-                'label' => trans('admin_lang.record_delete'),
-                'msg' => trans("admin_lang.record_delete_success"),
-                'status' => 'success',
-            ]);
+            $this->service->deleteAlbum(decrypt($request->id));
+            return response(['label' => trans('admin_lang.record_delete'), 'msg' => trans("admin_lang.record_delete_success"), 'status' => 'success']);
         } catch (ModelNotFoundException) {
-            return response([
-                'label' => trans('admin_lang.error'),
-                'msg' => trans('admin_lang.something_went_wrong'),
-                'status' => 'failed',
-            ]);
+            return response(['label' => trans('admin_lang.error'), 'msg' => trans('admin_lang.something_went_wrong'), 'status' => 'failed']);
         }
     }
 }

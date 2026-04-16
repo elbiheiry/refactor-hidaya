@@ -5,11 +5,9 @@ namespace Modules\Dua\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
 use Modules\Dua\Http\Requests\DuaRequest;
-use Modules\Dua\Entities\{DuaCategory, DuaSubcategory};
+use Modules\Dua\Services\DuaService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\{Auth, Storage, Validator};
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class DuaCategoryController extends Controller
@@ -17,21 +15,18 @@ class DuaCategoryController extends Controller
     public $pageUrl = "dua_category";
     public $langPath = "dua_category";
     public $pageTitle = 'Admin | Manage';
-    public $Models;
     public $sortable_columns = [
         0 => 'id',
         1 => 'id',
         3 => 'created_at'
     ];
 
-    public function __construct()
+    public function __construct(private readonly DuaService $service)
     {
         $this->middleware('permission:view-dua-category', ['only' => ['index', 'show']]);
         $this->middleware('permission:create-dua-category', ['only' => ['create', 'store']]);
         $this->middleware('permission:edit-dua-category', ['only' => ['edit', 'update']]);
         $this->middleware('permission:delete-dua-category', ['only' => ['destroy']]);
-
-        $this->Models = new DuaCategory();
     }
 
     public function index(Request $request)
@@ -44,8 +39,8 @@ class DuaCategoryController extends Controller
             $order = $orderby != "" ? $request['order']['0']['dir'] : "";
             $draw = $request['draw'];
             $sortable_columns = $this->sortable_columns;
-            $totaldata = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)->count();
-            $response = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)
+            $totaldata = $this->service->getCategoriesPaginated($limit, $start, $search, $sortable_columns[$orderby], $order)->count();
+            $response = $this->service->getCategoriesPaginated($limit, $start, $search, $sortable_columns[$orderby], $order)
                 ->offset($start)
                 ->limit($limit)
                 ->get();
@@ -124,7 +119,7 @@ class DuaCategoryController extends Controller
         }
 
         foreach ($tenantIds as $tenantId) {
-            $this->Models->create(array_merge($inputs, ['tenant_id' => $tenantId]));
+            $this->service->createCategory(array_merge($inputs, ['tenant_id' => $tenantId]));
         }
         session()->flash('alert-success', trans("admin_lang.record_add_success"));
         return redirect(routeUser("{$this->pageUrl}.index"));
@@ -135,7 +130,7 @@ class DuaCategoryController extends Controller
         $tenants = Tenant::pluck('name', 'id')->toArray();
         return view("dua::dua_category.edit", [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
-            'sdata' => $this->Models::withoutGlobalScopes()->findOrFail(decrypt($id)),
+            'sdata' => $this->service->findCategoryById(decrypt($id)),
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
             'tenants' => $tenants
@@ -144,19 +139,12 @@ class DuaCategoryController extends Controller
 
     public function update(DuaRequest $request, $id)
     {
-        $data = $this->Models::findOrFail(decrypt($id));
+        $data = $this->service->findCategoryById(decrypt($id));
         $inputs = $request->except('image');
 
         $inputs['for_kids'] = isset($request['for_kids']) ? 1 : 0;
 
-        if (
-            $request->hasFile('image') &&
-            in_array(Str::lower($request->file('image')->getClientOriginalExtension()), ['jpeg', 'jpg', 'png', 'gif'])
-        ) {
-            $inputs['image'] = Storage::put('dua_category', $request->file('image'));
-        }
-
-        $data->update($inputs);
+        $this->service->updateCategory(decrypt($id), $inputs, $request->file('image'));
         session()->flash('alert-success', trans("admin_lang.record_update_success"));
 
         return redirect(routeUser("{$this->pageUrl}.index"));
@@ -168,7 +156,7 @@ class DuaCategoryController extends Controller
             'page_title' => 'Admin | Manage  ' . ucwords($this->pageUrl),
             'langPath' => $this->langPath,
             'pagePath' => $this->pageUrl,
-            'category' => DuaCategory::findOrFail(decrypt($id)),
+            'category' => $this->service->findCategoryById(decrypt($id)),
             'locales' => config('translatable.locales'),
             'id' => encrypt($id),
         ]);
@@ -177,9 +165,7 @@ class DuaCategoryController extends Controller
     public function updateStatus(Request $request)
     {
         try {
-            $data = $this->Models::findOrFail($request->id);
-            $data->status = $request->status;
-            $data->save();
+            $this->service->updateCategoryStatus($request->id, $request->status);
             return response(['label' => trans('admin_lang.status_change'), 'msg' => trans('admin_lang.status_change_successfully'), 'status' => 'success']);
         } catch (ModelNotFoundException) {
             return response(['label' => trans('admin_lang.error'), 'msg' => trans('admin_lang.something_went_wrong'), 'status' => 'failed']);
@@ -188,13 +174,12 @@ class DuaCategoryController extends Controller
 
     public function destroy($id)
     {
-        if (DuaSubcategory::where('dua_category_id', $id)->exists()) {
+        if (\Modules\Dua\Entities\DuaSubcategory::where('dua_category_id', $id)->exists()) {
             return response(['label' => trans('admin_lang.record_delete'), 'msg' => trans("admin_lang.record_delete_validation_failed"), 'status' => 'failed']);
         }
 
         try {
-            $data = $this->Models::findOrFail(decrypt($id));
-            $data->delete();
+            $this->service->deleteCategory(decrypt($id));
             return response(['label' => trans('admin_lang.record_delete'), 'msg' => trans("admin_lang.record_delete_success"), 'status' => 'success']);
         } catch (ModelNotFoundException $e) {
             return response(['label' => trans('admin_lang.error'), 'msg' => trans('admin_lang.something_went_wrong'), 'status' => 'failed']);

@@ -6,10 +6,11 @@ use App\Http\Controllers\ApiController;
 use Modules\Reel\Entities\{Reel, ReelComment, ReelCommentReport, ReelLike, ReelReport, ReelView};
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{App, Auth, DB, Log, Storage, Validator};
+use Modules\Reel\Services\ReelService;
 
 class ReelApiController extends ApiController
 {
-    public function __construct()
+    public function __construct(private readonly ReelService $service)
     {
         if (isset(getallheaders()['lang'])) {
             App::setLocale(getallheaders()['lang']);
@@ -215,7 +216,7 @@ class ReelApiController extends ApiController
             if ($reel) {
                 $reel->video = file_checker($reel->video, 'avatar');
                 $reel->image = file_checker($reel->image, 'avatar');
-                    $reel->user  = (object) ['id' => $reel->user_id, 'name' => $reel->_user_name, 'profile_picture' => file_checker($reel->_user_pic, 'avatar')];
+                $reel->user  = (object) ['id' => $reel->user_id, 'name' => $reel->_user_name, 'profile_picture' => file_checker($reel->_user_pic, 'avatar')];
                 unset($reel->_user_name, $reel->_user_pic);
 
                 $this->status  = 'true';
@@ -505,7 +506,7 @@ class ReelApiController extends ApiController
                 if ($reel) {
                     $reel->video = file_checker($reel->video, 'avatar');
                     $reel->image = file_checker($reel->image, 'avatar');
-                        $reel->user  = (object) ['id' => $reel->user_id, 'name' => $reel->_user_name, 'profile_picture' => file_checker($reel->_user_pic, 'avatar')];
+                    $reel->user  = (object) ['id' => $reel->user_id, 'name' => $reel->_user_name, 'profile_picture' => file_checker($reel->_user_pic, 'avatar')];
                     unset($reel->_user_name, $reel->_user_pic);
                 }
                 $this->status = 'true';
@@ -644,7 +645,7 @@ class ReelApiController extends ApiController
                 ->paginate(20);
 
             $reels->getCollection()->transform(function ($row) {
-                 $row->user = (object) ['id' => $row->user_id, 'name' => $row->_user_name, 'profile_picture' => file_checker($row->_user_pic, 'avatar')];
+                $row->user = (object) ['id' => $row->user_id, 'name' => $row->_user_name, 'profile_picture' => file_checker($row->_user_pic, 'avatar')];
                 unset($row->_user_name, $row->_user_pic);
                 return $row;
             });

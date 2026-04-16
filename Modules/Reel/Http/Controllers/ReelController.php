@@ -4,29 +4,26 @@ namespace Modules\Reel\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 
-use Modules\Reel\Entities\{Reel, ReelComment};
-use Modules\Notification\Entities\Notification;
+use Modules\Reel\Entities\ReelComment;
 use Illuminate\Http\Request;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Auth;
+use Modules\Reel\Services\ReelService;
 
 class ReelController extends Controller
 {
     public $pageUrl = "reel";
     public $langPath = "reel";
     public $pageTitle = 'Admin | Manage';
-    public Reel $Models;
     public array $sortable_columns = [];
     public array $sortable_comment_columns = [];
 
-    public function __construct()
+    public function __construct(private readonly ReelService $service)
     {
         $this->middleware('permission:view-reel', ['only' => ['index', 'show']]);
         $this->middleware('permission:create-reel', ['only' => ['create', 'store']]);
         $this->middleware('permission:edit-reel', ['only' => ['edit', 'update']]);
         $this->middleware('permission:delete-reel', ['only' => ['destroy']]);
-
-        $this->Models = new Reel();
 
         $this->sortable_columns = [
             0 => 'reels.id',
@@ -52,8 +49,8 @@ class ReelController extends Controller
             $order = $orderby != "" ? $request['order']['0']['dir'] : "";
             $draw = $request['draw'];
             $sortable_columns = $this->sortable_columns;
-            $totaldata = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)->count();
-            $response = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)
+            $totaldata = $this->service->getPaginated($limit, $start, $search, $sortable_columns[$orderby], $order)->count();
+            $response = $this->service->getPaginated($limit, $start, $search, $sortable_columns[$orderby], $order)
                 ->offset($start)
                 ->limit($limit)
                 ->get();
@@ -115,14 +112,14 @@ class ReelController extends Controller
      */
     public function show($id)
     {
-        $id = decrypt($id);
-        $category = $this->Models::with('user')->findOrFail($id);
+        $decryptedId = decrypt($id);
+        $category = $this->service->findById($decryptedId);
         $sdata = [
             'page_title' => 'Admin | Manage  ' . ucwords($this->pageUrl),
             'langPath' => $this->langPath,
             'pagePath' => $this->pageUrl,
             'category' => $category,
-            'id' => encrypt($id),
+            'id' => $id,
         ];
         return view('reel::view', $sdata);
     }
@@ -136,27 +133,8 @@ class ReelController extends Controller
      */
     public function updateStatus(Request $request)
     {
-        $id = $request->id;
         try {
-            $data = $this->Models::findOrFail($id);
-            $data->status = $request->status;
-            if ($data->watermark_added == 0) {
-                $source = $data->video;
-                $destination_path = 'reels/';
-                $video = addWaterMarkToVideo($source, $destination_path);
-                if (isset($video['video']) && $video['video'] != "") {
-                    $data->original_video = $source;
-                    $data->video = $video['video'];
-                    $data->watermark_added = 1;
-                }
-            }
-            $data->save();
-            if ($request->status == 1) {
-                Notification::sendNotification($data->user_id, 1, 'REEL_APPROVED', 'Reel Approval', 'Your reel approved by Administrator');
-            } elseif ($request->status == 2) {
-                Notification::sendNotification($data->user_id, 1, 'REEL_REJECTED', 'Reel Rejection', 'Your reel rejected by Administrator');
-            }
-
+            $this->service->updateStatus($request->id, $request->status);
             return response(['label' => trans('admin_lang.status_change'), 'msg' => trans('admin_lang.status_change_successfully'), 'status' => 'success']);
         } catch (ModelNotFoundException $e) {
             return response(['label' => trans('admin_lang.error'), 'msg' => $e->getMessage() . $e->getLine(), 'status' => 'failed']);
@@ -174,8 +152,8 @@ class ReelController extends Controller
             $draw = $request['draw'];
             $input = $request->all();
             $sortable_columns = $this->sortable_comment_columns;
-            $totaldata = ReelComment::getModel($limit, $start, $search, $sortable_columns[$orderby], $order, $input)->count();
-            $response = ReelComment::getModel($limit, $start, $search, $sortable_columns[$orderby], $order, $input)
+            $totaldata = $this->service->getCommentsPaginated($limit, $start, $search, $sortable_columns[$orderby], $order, $input)->count();
+            $response = $this->service->getCommentsPaginated($limit, $start, $search, $sortable_columns[$orderby], $order, $input)
                 ->offset($start)
                 ->limit($limit)
                 ->get();
@@ -230,10 +208,8 @@ class ReelController extends Controller
 
     public function destroy_comment($id)
     {
-        $id = decrypt($id);
         try {
-            $data = ReelComment::findOrFail($id);
-            $data->delete();
+            $this->service->deleteComment(decrypt($id));
             return response(['label' => trans('admin_lang.record_delete'), 'msg' => trans("admin_lang.record_delete_success"), 'status' => 'success']);
         } catch (ModelNotFoundException $e) {
             return response(['label' => trans('admin_lang.error'), 'msg' => trans('admin_lang.something_went_wrong'), 'status' => 'failed']);

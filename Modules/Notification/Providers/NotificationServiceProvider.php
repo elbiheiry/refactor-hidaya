@@ -38,6 +38,10 @@ class NotificationServiceProvider extends ServiceProvider
     public function register()
     {
         $this->app->register(RouteServiceProvider::class);
+        $this->app->bind(
+            \Modules\Notification\Interfaces\NotificationInterface::class,
+            \Modules\Notification\Repositories\NotificationRepository::class
+        );
     }
 
     /**

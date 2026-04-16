@@ -39,6 +39,10 @@ class CommonServiceProvider extends ServiceProvider
     public function register()
     {
         $this->app->register(RouteServiceProvider::class);
+        $this->app->bind(
+            \Modules\Common\Interfaces\CommonInterface::class,
+            \Modules\Common\Repositories\CommonRepository::class
+        );
     }
 
     /**

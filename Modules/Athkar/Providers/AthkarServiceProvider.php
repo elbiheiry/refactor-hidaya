@@ -38,6 +38,10 @@ class AthkarServiceProvider extends ServiceProvider
     public function register()
     {
         $this->app->register(RouteServiceProvider::class);
+        $this->app->bind(
+            \Modules\Athkar\Interfaces\AthkarInterface::class,
+            \Modules\Athkar\Repositories\AthkarRepository::class
+        );
     }
 
     /**
@@ -51,7 +55,8 @@ class AthkarServiceProvider extends ServiceProvider
             module_path($this->moduleName, 'Config/config.php') => config_path($this->moduleNameLower . '.php'),
         ], 'config');
         $this->mergeConfigFrom(
-            module_path($this->moduleName, 'Config/config.php'), $this->moduleNameLower
+            module_path($this->moduleName, 'Config/config.php'),
+            $this->moduleNameLower
         );
     }
 

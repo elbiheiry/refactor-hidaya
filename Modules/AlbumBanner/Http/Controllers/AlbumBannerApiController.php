@@ -6,10 +6,11 @@ use App\Http\Controllers\ApiController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{App, Cache};
 use Modules\AlbumBanner\Entities\AlbumBanner;
+use Modules\AlbumBanner\Services\AlbumBannerService;
 
 class AlbumBannerApiController extends ApiController
 {
-    public function __construct()
+    public function __construct(private readonly AlbumBannerService $service)
     {
         if (isset(getallheaders()['lang']))
             App::setLocale(getallheaders()['lang']);

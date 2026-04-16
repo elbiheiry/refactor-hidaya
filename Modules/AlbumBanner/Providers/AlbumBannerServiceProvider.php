@@ -39,11 +39,11 @@ class AlbumBannerServiceProvider extends ServiceProvider
     public function register()
     {
         $this->app->register(RouteServiceProvider::class);
+        $this->app->bind(
+            \Modules\AlbumBanner\Interfaces\AlbumBannerInterface::class,
+            \Modules\AlbumBanner\Repositories\AlbumBannerRepository::class
+        );
     }
-
-    /**
-     * Register config.
-     *
      * @return void
      */
     protected function registerConfig()
