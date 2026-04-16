@@ -118,7 +118,7 @@ class GroupController extends ApiController
             } catch (\Exception $ex) {
                 $this->status = "false";
                 $this->message = trans('api_common.somewrong');
-                $this->data = [];
+                $this->data = new \stdClass();
             }
         }
         $this->response();
@@ -172,11 +172,12 @@ class GroupController extends ApiController
                 } else {
                     $this->status = "false";
                     $this->message = "No group found.";
+                    $this->data = new \stdClass();
                 }
             } catch (\Exception $ex) {
                 $this->status = "false";
                 $this->message = trans('api_common.somewrong');
-                $this->data = [];
+                $this->data = new \stdClass();
             }
         }
         $this->response();
@@ -396,7 +397,7 @@ class GroupController extends ApiController
             } catch (\Exception $ex) {
                 $this->status = "false";
                 $this->message = trans('api_common.somewrong');
-                $this->data = [];
+                $this->data = new \stdClass();
             }
         }
         $this->response();
@@ -489,11 +490,12 @@ class GroupController extends ApiController
                 } else {
                     $this->status = "false";
                     $this->message = "No group found.";
+                    $this->data = new \stdClass();
                 }
             } catch (\Exception $ex) {
                 $this->status = "false";
                 $this->message = trans('api_common.somewrong');
-                $this->data = [];
+                $this->data = new \stdClass();
             }
         }
         $this->response();

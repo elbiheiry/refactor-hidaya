@@ -96,7 +96,7 @@ class TenantResolverController extends ApiController
 
         if (! $this->validate($validator)) {
             $this->status = 'false';
-            $this->data = [];
+            $this->data = new \stdClass();
             $this->response();
         }
 
@@ -106,7 +106,7 @@ class TenantResolverController extends ApiController
             if (empty($geo['country_code']) && empty($geo['country_name'])) {
                 $this->status = 'false';
                 $this->message = 'Could not detect country from coordinates or IP address.';
-                $this->data = [];
+                $this->data = new \stdClass();
                 $this->response();
             }
 
@@ -117,7 +117,7 @@ class TenantResolverController extends ApiController
                 if (! $tenant) {
                     $this->status = 'false';
                     $this->message = 'No tenant found for the detected location and no default tenant is configured.';
-                    $this->data = [];
+                    $this->data = new \stdClass();
                     $this->response();
                 }
 
@@ -141,7 +141,7 @@ class TenantResolverController extends ApiController
         } catch (\Throwable $exception) {
             $this->status = 'false';
             $this->message = 'Something went wrong while resolving tenant.';
-            $this->data = [];
+            $this->data = new \stdClass();
         }
 
         $this->response();

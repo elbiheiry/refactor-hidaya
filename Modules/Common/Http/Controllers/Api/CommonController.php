@@ -104,12 +104,12 @@ class CommonController extends ApiController
             } else {
                 $this->status = "true";
                 $this->message = trans('api_common.page_not_found');
-                $this->data = [];
+                $this->data = new \stdClass();
             }
         } catch (\Exception $ex) {
             $this->status = "false";
             $this->message = trans('api_common.somewrong');
-            $this->data = [];
+            $this->data = new \stdClass();
         }
         $this->response();
     }
@@ -348,7 +348,7 @@ class CommonController extends ApiController
         } catch (\Exception $ex) {
             $this->status = "false";
             $this->message = trans('api_common.resturant.somewrong');
-            $this->data = [];
+            $this->data = new \stdClass();
         }
 
         $this->response();

@@ -391,7 +391,7 @@ class UserController extends ApiController
             } else {
                 $this->status = "false";
                 $this->message = trans('api_user.forgot.invalid_otp');
-                $this->data = [];
+                $this->data = new \stdClass();
             }
         }
         $this->response();
@@ -2264,7 +2264,7 @@ class UserController extends ApiController
                     if ($is_requested > 0) {
                         $this->status = "false";
                         $this->message = trans('api_common.user.request_already_sent');
-                        $this->data = [];
+                        $this->data = new \stdClass();
                     } else {
                         $friend = new Friend();
                         $friend->user_id = $user_id;
@@ -2281,16 +2281,16 @@ class UserController extends ApiController
                 } elseif ($is_blocked->user_id == $user_id) {
                     $this->status = "false";
                     $this->message = trans('api_common.user.you_blocked_user');
-                    $this->data = [];
+                    $this->data = new \stdClass();
                 } elseif ($is_blocked->user_id == $friend_id) {
                     $this->status = "false";
                     $this->message = trans('api_common.user.user_blocked_you');
-                    $this->data = [];
+                    $this->data = new \stdClass();
                 }
             } catch (\Exception $ex) {
                 $this->status = "false";
                 $this->message = trans('api_common.somewrong');
-                $this->data = [];
+                $this->data = new \stdClass();
             }
         }
         $this->response();

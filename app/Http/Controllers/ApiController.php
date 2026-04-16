@@ -160,7 +160,7 @@ class ApiController extends BaseController
         $resp = [
             'status' => $this->status,
             'message' => $this->message,
-            'data' => (object) $this->data,
+            'data' => $this->data,
             'token' => $this->token,
             'user_status' => $this->user_status,
             'request_data' => $_REQUEST,
@@ -188,7 +188,7 @@ class ApiController extends BaseController
         $resp = [
             'status' => $this->status,
             'message' => $this->message,
-            'data' => (object) $this->data,
+            'data' => $this->data,
             'token' => $this->token,
             'user_status' => $this->user_status,
             'request_data' => $_REQUEST,

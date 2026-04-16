@@ -248,12 +248,12 @@ class ChapterController extends ApiController
                 } else {
                     $this->status = "true";
                     $this->message = trans('api_common.chapter.not_found');
-                    $this->data = [];
+                    $this->data = new \stdClass();
                 }
             } catch (\Exception $ex) {
                 $this->status = "false";
                 $this->message = trans('api_common.somewrong');
-                $this->data = [];
+                $this->data = new \stdClass();
             }
         }
         $this->response();
@@ -401,13 +401,13 @@ class ChapterController extends ApiController
                 } else {
                     $this->status = "true";
                     $this->message = trans('api_common.chapter.not_found');
-                    $this->data = [];
+                    $this->data = new \stdClass();
                 }
             } catch (\Throwable $ex) {
                 Log::error('reciter_chapter error: ' . $ex->getMessage(), ['exception' => $ex]);
                 $this->status = "false";
                 $this->message = trans('api_common.somewrong');
-                $this->data = [];
+                $this->data = new \stdClass();
             }
         }
         $this->response();
