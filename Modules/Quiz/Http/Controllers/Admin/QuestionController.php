@@ -195,6 +195,7 @@ class QuestionController extends Controller
             'langPath' => $this->langPath,
             'pagePath' => $this->pageUrl,
             'category' => $category,
+            'locales' => config('translatable.locales'),
             'id' => encrypt($id),
             'que_types' => $this->que_type,
         ];

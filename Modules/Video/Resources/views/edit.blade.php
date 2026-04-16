@@ -36,7 +36,7 @@
                         'files' => true,
                         'class' => 'upload_submit',
                     ]) !!}
-                    @include('video::' . $pagePath . '.form')
+                    @include('video::form')
                     {!! Form::close() !!}
                 </div>
             </div>

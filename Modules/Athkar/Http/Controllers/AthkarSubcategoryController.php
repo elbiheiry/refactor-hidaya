@@ -196,6 +196,7 @@ class AthkarSubcategoryController extends Controller
             'langPath' => $this->langPath,
             'pagePath' => $this->pageUrl,
             'category' => $this->Models::with('category')->findOrFail(decrypt($id)),
+            'locales' => config('translatable.locales'),
             'id' => encrypt($id),
         ]);
     }

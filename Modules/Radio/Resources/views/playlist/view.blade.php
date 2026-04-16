@@ -32,38 +32,12 @@
                             <div class="table-responsive">
                                 <table class="table table-striped table-bordered">
                                     <tbody>
-                                        <tr>
-                                            <th style="width:30%">{{ __('admin_lang.en_title') }}</th>
-                                            <td style="width:70%">{{ $playlist->en_title }}</td>
-                                        </tr>
-                                        <tr>
-                                            <th style="width:30%">{{ __('admin_lang.ar_title') }}</th>
-                                            <td style="width:70%">{{ $playlist->ar_title }}</td>
-                                        </tr>
-                                        <tr>
-                                            <th>{{ __('admin_lang.fr_title') }}</th>
-                                            <td>{{ $playlist->fr_title }}</td>
-                                        </tr>
-                                        <tr>
-                                            <th>{{ __('admin_lang.ur_title') }}</th>
-                                            <td>{{ $playlist->ur_title }}</td>
-                                        </tr>
-                                        <tr>
-                                            <th>{{ __('admin_lang.hi_title') }}</th>
-                                            <td>{{ $playlist->hi_title }}</td>
-                                        </tr>
-                                        <tr>
-                                            <th>{{ __('admin_lang.id_title') }}</th>
-                                            <td>{{ $playlist->id_title }}</td>
-                                        </tr>
-                                        <tr>
-                                            <th>{{ __('admin_lang.ms_title') }}</th>
-                                            <td>{{ $playlist->ms_title }}</td>
-                                        </tr>
-                                        <tr>
-                                            <th>{{ __('admin_lang.tr_title') }}</th>
-                                            <td>{{ $playlist->tr_title }}</td>
-                                        </tr>
+                                        @foreach ($locales as $index => $locale)
+                                            <tr>
+                                                <th style="{{ $index == 0 ? 'width:30%' : '' }}">{{ __('admin_lang.' . $locale . '_title') }}</th>
+                                                <td style="{{ $index == 0 ? 'width:70%' : '' }}">{{ $playlist->translate($locale)?->title }}</td>
+                                            </tr>
+                                        @endforeach
                                         <tr>
                                             <th>{{ __('admin_lang.day') }}</th>
                                             <td>{!! @$week_days[$playlist['day']] !!}</td>
@@ -78,13 +52,13 @@
                                         </tr>
                                         <tr>
                                             <th style="width:30%">{{ __('admin_lang.reciter') }}</th>
-                                            <td style="width:70%">{{ @$playlist->reciter->en_title }}</td>
+                                            <td style="width:70%">{{ $playlist->reciter?->translate('en')?->title }}</td>
                                         </tr>
                                         <tr>
                                             <th style="width:30%">{{ __('admin_lang.songs') }}</th>
                                             <td style="width:70%">
                                                 @foreach ($playlist->audio as $song)
-                                                    {{ $song?->audio?->en_title }}<br />
+                                                    {{ $song?->audio?->translate('en')?->title }}<br />
                                                 @endforeach
                                             </td>
                                         </tr>

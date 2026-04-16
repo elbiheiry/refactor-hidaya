@@ -45,7 +45,7 @@
                                                 <th>
                                                     {{ __('admin_lang.' . $locale . '_description') }}</th>
                                                 <td>
-                                                    {{ $category->translate($locale)?->description }}</td>
+                                                    {{ $category->{$locale . '_description'} }}</td>
                                             </tr>
                                         @endforeach
                                         <tr>

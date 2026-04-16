@@ -13,14 +13,22 @@ class Reciter extends Model implements TranslatableContract
 {
     use Translatable;
 
-    public $translatedAttributes = ['title', 'description'];
+    public $translatedAttributes = ['title'];
 
     protected $guarded = [];
     protected $appends = ['is_following', 'no_of_following'];
     protected $fillable = [
         'image',
         'status',
-        'is_favourite'
+        'is_favourite',
+        'en_description',
+        'ar_description',
+        'fr_description',
+        'ur_description',
+        'hi_description',
+        'id_description',
+        'ms_description',
+        'tr_description',
     ];
 
     public function getModel($limit = null, $offset = null, $search = null, $orderby = null, $order = null)
@@ -53,4 +61,3 @@ class Reciter extends Model implements TranslatableContract
         return ReciterFollower::where('reciter_id', $this->id)->count();
     }
 }
-

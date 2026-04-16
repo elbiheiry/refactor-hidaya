@@ -31,13 +31,13 @@
                             <div class="col-md-6">
                                 <label for="{{ $locale }}_description"
                                     class="control-label label-custom required">{!! trans('admin_lang.' . $locale . '_description') !!}*</label>
-                                <div class="form-group @if ($errors->has($locale . '.description')) has-error @endif">
-                                    {!! Form::textarea($locale . '[description]', isset($sdata) ? $sdata->translate($locale)?->description : null, [
+                                <div class="form-group @if ($errors->has($locale . '_description')) has-error @endif">
+                                    {!! Form::textarea($locale . '_description', isset($sdata) ? $sdata->{$locale . '_description'} : null, [
                                         'class' => 'form-control',
                                         'placeholder' => trans('admin_lang.' . $locale . '_description'),
                                     ]) !!}
-                                    @if ($errors->has($locale . '.description'))
-                                        <span class="error">{{ $errors->first($locale . '.description') }}</span>
+                                    @if ($errors->has($locale . '_description'))
+                                        <span class="error">{{ $errors->first($locale . '_description') }}</span>
                                     @endif
                                 </div>
                             </div>

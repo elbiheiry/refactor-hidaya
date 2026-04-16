@@ -36,7 +36,7 @@ class ReciterRequest extends FormRequest
 
         foreach ($this->locales as $locale) {
             $data[$locale . '.title'] = ['required', 'string', 'max:255'];
-            $data[$locale . '.description'] = ['required'];
+            $data[$locale . '_description'] = ['required'];
         }
 
         return $data;
@@ -50,7 +50,7 @@ class ReciterRequest extends FormRequest
 
         foreach ($this->locales as $locale) {
             $data[$locale . '.title'] = 'Title (' . Str::upper($locale) . ')';
-            $data[$locale . '.description'] = 'Description (' . Str::upper($locale) . ')';
+            $data[$locale . '_description'] = 'Description (' . Str::upper($locale) . ')';
         }
 
         return $data;

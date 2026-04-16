@@ -173,6 +173,7 @@ class PlaylistController extends Controller
             'pagePath' => $this->pageUrl,
             'playlist' => $this->Models::findOrFail(decrypt($id)),
             'time_slots' => TimeSlot::get()->pluck('title', 'id'),
+            'locales' => config('translatable.locales'),
             'week_days' => $this->week_days,
             'id' => encrypt($id),
         ]);
@@ -295,15 +296,14 @@ class PlaylistController extends Controller
 
                 if ($case == PlaylistModule::Dua) {
                     $data[$case->value] = EntitiesDuaSubcategory::query()
-                        ->select('id', 'reciter_id', 'en_title')
-                        ->with('singer:en_title,id')
+                        ->with('singer')
                         ->whereType('audio')
                         ->whereHas('singer')
                         ->whereIn('reciter_id', $reciter_id)
                         ->orderBy('reciter_id')
-                        ->orderBy('en_title')
+                        ->listsTranslations('title')
                         ->get()
-                        ->mapWithKeys(fn($item) => [$item->id => "{$item->en_title} ({$item->singer->en_title})"]);
+                        ->mapWithKeys(fn($item) => [$item->id => "{$item->title} ({$item->singer?->translate('en')?->title})"]);
                 }
 
                 if ($case == PlaylistModule::Athkar) {
