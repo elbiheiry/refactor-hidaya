@@ -169,6 +169,7 @@ class DuaCategoryController extends Controller
             'langPath' => $this->langPath,
             'pagePath' => $this->pageUrl,
             'category' => DuaCategory::findOrFail(decrypt($id)),
+            'locales' => config('translatable.locales'),
             'id' => encrypt($id),
         ]);
     }

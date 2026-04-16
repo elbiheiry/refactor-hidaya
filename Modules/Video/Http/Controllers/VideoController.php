@@ -194,6 +194,7 @@ class VideoController extends Controller
             'langPath' => $this->langPath,
             'pagePath' => $this->pageUrl,
             'category' => $this->Models::findOrFail(decrypt($id)),
+            'locales' => config('translatable.locales'),
             'id' => encrypt($id),
         ]);
     }
