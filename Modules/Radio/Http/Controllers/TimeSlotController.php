@@ -168,12 +168,13 @@ class TimeSlotController extends Controller
     public function show(Request $request, $id)
     {
         $id = decrypt($id);
-        $category = DuaCategory::findOrFail($id);
+        $category = $this->Models::findOrFail($id);
         $sdata = [
             'page_title' => 'Admin | Manage  ' . ucwords($this->pageUrl),
             'langPath' => $this->langPath,
             'pagePath' => $this->pageUrl,
             'category' => $category,
+            'locales' => config('translatable.locales'),
             'id' => encrypt($id),
         ];
         return view('radio::timeslots.view', $sdata);
