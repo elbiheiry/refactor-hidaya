@@ -105,8 +105,8 @@ class KidsVideoController extends Controller
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
             "langPath"   => $this->langPath,
             'pagePath'   => $this->pageUrl,
-            'categories' => EntitiesMusicAlbum::whereStatus(true)->whereForKids(true)->orderBy('en_title')->pluck('en_title', 'id')->toArray(),
-            'reciters'   => Reciter::where('status', 1)->orderBy('en_title', 'asc')->pluck('en_title', 'id')->toArray(),
+            'categories' => EntitiesMusicAlbum::whereStatus(true)->whereForKids(true)->listsTranslations('title')->pluck('title', 'id')->toArray(),
+            'reciters'   => Reciter::where('status', 1)->listsTranslations('title')->pluck('title', 'id')->toArray(),
             'regions'    => [],
         ]);
     }
@@ -149,8 +149,8 @@ class KidsVideoController extends Controller
             'sdata'      => $this->Models::findOrFail(decrypt($id)),
             "langPath"   => $this->langPath,
             'pagePath'   => $this->pageUrl,
-            'categories' => EntitiesMusicAlbum::whereStatus(true)->whereForKids(true)->orderBy('en_title')->pluck('en_title', 'id'),
-            'reciters'   => Reciter::whereStatus(true)->orderBy('en_title')->pluck('en_title', 'id'),
+            'categories' => EntitiesMusicAlbum::whereStatus(true)->whereForKids(true)->listsTranslations('title')->pluck('title', 'id'),
+            'reciters'   => Reciter::whereStatus(true)->listsTranslations('title')->pluck('title', 'id'),
         ]);
     }
 
