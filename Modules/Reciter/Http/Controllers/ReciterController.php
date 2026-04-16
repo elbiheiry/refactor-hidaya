@@ -202,6 +202,7 @@ class ReciterController extends Controller
             'langPath' => $this->langPath,
             'pagePath' => $this->pageUrl,
             'category' => $category,
+            'locales' => config('translatable.locales'),
             'id' => encrypt($id),
         ];
         return view('reciter::reciter.view', $sdata);

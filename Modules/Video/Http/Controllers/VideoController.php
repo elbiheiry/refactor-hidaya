@@ -108,8 +108,8 @@ class VideoController extends Controller
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
-            'categories' => MusicAlbum::whereStatus(true)->orderBy('en_title')->get()->pluck('title', 'id'),
-            'reciters' => Reciter::whereStatus(true)->orderBy('en_title')->get()->pluck('title', 'id'),
+            'categories' => MusicAlbum::whereStatus(true)->listsTranslations('title')->pluck('title', 'id'),
+            'reciters' => Reciter::whereStatus(true)->listsTranslations('title')->pluck('title', 'id'),
             'regions' => [],
             'tenants' => $tenants
         ]);
@@ -151,8 +151,8 @@ class VideoController extends Controller
             'sdata' => $this->Models::withoutGlobalScopes()->findOrFail(decrypt($id)),
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
-            'categories' => MusicAlbum::whereStatus(true)->orderBy('en_title')->get()->pluck('title', 'id'),
-            'reciters' => Reciter::whereStatus(true)->orderBy('en_title')->get()->pluck('title', 'id'),
+            'categories' => MusicAlbum::whereStatus(true)->listsTranslations('title')->pluck('title', 'id'),
+            'reciters' => Reciter::whereStatus(true)->listsTranslations('title')->pluck('title', 'id'),
             'tenants' => $tenants,
         ]);
     }
