@@ -271,7 +271,7 @@ class QuizController extends ApiController
             } else {
                 $this->status = "true";
                 $this->message = trans('api_common.quiz.leaderboard_not_found');
-                $this->data = [];
+                $this->data = ['others_score' => [], 'my_score' => new \stdClass()];
             }
             /*} catch (\Exception $ex) {
                 $this->status = "false";

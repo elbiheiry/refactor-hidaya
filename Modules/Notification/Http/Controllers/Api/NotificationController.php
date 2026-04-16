@@ -47,7 +47,9 @@ class NotificationController extends Controller
                 $this->message = trans('api_user.get_profile.notification_off');
             }
         } else {
+            $this->status = "false";
             $this->message = trans('api_user.get_profile.error');
+            $this->data = new \stdClass();
         }
 
         return $this->response();
@@ -138,7 +140,7 @@ class NotificationController extends Controller
     {
         $other_user_id = $request->other_user_id;
         $msg_permission = User::select('message_permission')->find($other_user_id);
-        if ($msg_permission->message_permission) {
+        if ($msg_permission && $msg_permission->message_permission) {
             $user_id = $request->user_id;
             $chatData =  DB::table("message")->select('message.*', 'first_name', 'last_name', 'users.thumb_image as user_thumb_image')->join('users', 'users.id', 'message.user_id')->where('other_user_id', $other_user_id)->orderBy('message.id', 'desc')->first();
             $message = [
@@ -149,6 +151,8 @@ class NotificationController extends Controller
             $data = json_encode(['type' => 'CHAT', 'chat_data' => $chatData]);
             PushNotification::NotifyAll($other_user_id, $message, $data);
         }
+        $this->data = new \stdClass();
+        return $this->response();
     }
 
     /**
