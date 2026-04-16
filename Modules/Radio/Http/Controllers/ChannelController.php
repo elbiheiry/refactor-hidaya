@@ -183,5 +183,6 @@ class ChannelController extends Controller
             'locales' => config('translatable.locales'),
             'id' => encrypt($id),
         ];
+        return view('radio::channel.view', $sdata);
     }
 }
