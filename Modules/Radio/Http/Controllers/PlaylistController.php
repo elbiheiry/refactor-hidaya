@@ -19,8 +19,6 @@ use Illuminate\Support\Facades\{Auth, Blade};
 use Illuminate\View\View;
 use Modules\Dua\Entities\DuaSubcategory as EntitiesDuaSubcategory;
 
-use Modules\Radio\Services\RadioService;
-
 class PlaylistController extends Controller
 {
     public $pageUrl = "playlist";

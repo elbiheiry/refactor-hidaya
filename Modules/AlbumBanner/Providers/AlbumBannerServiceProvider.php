@@ -44,6 +44,10 @@ class AlbumBannerServiceProvider extends ServiceProvider
             \Modules\AlbumBanner\Repositories\AlbumBannerRepository::class
         );
     }
+
+    /**
+     * Register config.
+     *
      * @return void
      */
     protected function registerConfig()
