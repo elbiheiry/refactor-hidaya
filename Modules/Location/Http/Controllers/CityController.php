@@ -14,6 +14,7 @@ class CityController extends Controller
     public $pageUrl = "city";
     public $langPath = "city";
     public $pageTitle = 'Admin | Manage';
+    public array $sortable_columns = [];
 
     public function __construct(private readonly LocationService $service)
     {

@@ -20,18 +20,9 @@ interface AthkarInterface
     public function updateSubcategoryStatus(int $id, int $status): void;
     public function deleteSubcategory(int $id): void;
 
-    // Athkar items
-    public function getAthkarPaginated(int $limit, int $start, string $search, string $column, string $order);
-    public function findAthkarById(int $id);
-    public function createAthkar(array $data): void;
-    public function updateAthkar(int $id, array $data): void;
-    public function updateAthkarStatus(int $id, int $status): void;
-    public function deleteAthkar(int $id): void;
-
     // API
     public function getApiCategories();
     public function getApiSubcategories(int $categoryId);
-    public function getApiAthkar(int $subcategoryId);
     public function toggleFavourite(int $athkarId, int $userId): array;
     public function getFavourites(int $userId);
 }

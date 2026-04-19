@@ -7,7 +7,6 @@ use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\{Validator, Auth, Storage};
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use App\Lib\AzuraRadio;
-use Modules\Radio\Services\RadioService;
 
 class StationController extends Controller
 {
@@ -16,7 +15,7 @@ class StationController extends Controller
     public $pageTitle = 'Admin | Manage';
     public array $sortable_columns = [];
 
-    public function __construct(private readonly RadioService $service)
+    public function __construct()
     {
         $this->middleware('permission:view-radio-station', ['only' => ['index', 'show']]);
         $this->middleware('permission:create-radio-station', ['only' => ['create', 'store']]);
@@ -26,7 +25,6 @@ class StationController extends Controller
         $this->sortable_columns = [
             0 => 'id',
             1 => 'title',
-            // 3 => 'created_at'
         ];
     }
 
@@ -93,8 +91,7 @@ class StationController extends Controller
     public function edit($id)
     {
         $id = decrypt($id);
-
-        $datas = $this->service->findStationById($id);
+        $datas = AzuraRadio::getStationDetail($id);
         $data = [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
             'sdata' => $datas,
@@ -124,11 +121,15 @@ class StationController extends Controller
                     'ar_title' => $input['ar_title'],
                     'for_kids' => isset($input['for_kids']) ? 1 : 0,
                 ];
-                $this->service->updateStation($id, $data, $request->file('image'));
+                if (!empty($request->file('image'))) {
+                    $s = Storage::put('radio/stations', $request->file('image'));
+                    $data['image'] = $s;
+                }
+                AzuraRadio::updateStation($id, $data);
                 session()->flash('alert-success', trans("admin_lang.record_update_success"));
                 return redirectRoute($this->pageUrl . '.index');
             } catch (ModelNotFoundException $e) {
-                session()->flash('alert-danger', $message);
+                session()->flash('alert-danger', trans('admin_lang.something_went_wrong'));
                 return redirect()->back();
             }
         }
@@ -150,25 +151,12 @@ class StationController extends Controller
 
     public function updateStatus(Request $request)
     {
-        $id = $request->id;
-        try {
-            $this->service->updateStationStatus($id, $request->status);
-            return response(['label' => trans('admin_lang.status_change'), 'msg' => trans('admin_lang.status_change_successfully'), 'status' => 'success']);
-        } catch (ModelNotFoundException $e) {
-            return response(['label' => trans('admin_lang.error'), 'msg' => trans('admin_lang.something_went_wrong'), 'status' => 'failed']);
-        }
+        return response(['label' => trans('admin_lang.error'), 'msg' => trans('admin_lang.something_went_wrong'), 'status' => 'failed']);
     }
 
     public function destroy(Request $request)
     {
-        $id = decrypt($request->id);
-
-        try {
-            $this->service->deleteStation($id);
-            return response(['label' => trans('admin_lang.record_delete'), 'msg' => trans("admin_lang.record_delete_success"), 'status' => 'success']);
-        } catch (ModelNotFoundException $e) {
-            return response(['label' => trans('admin_lang.error'), 'msg' => trans('admin_lang.something_went_wrong'), 'status' => 'failed']);
-        }
+        return response(['label' => trans('admin_lang.error'), 'msg' => trans('admin_lang.something_went_wrong'), 'status' => 'failed']);
     }
 
     public function playLists($station_id, Request $request)

@@ -10,43 +10,6 @@ class VideoService
 {
     public function __construct(private VideoInterface $repository) {}
 
-    // Albums
-    public function getAlbumsPaginated(int $limit, int $start, string $search, string $column, string $order)
-    {
-        return $this->repository->getAlbumsPaginated($limit, $start, $search, $column, $order);
-    }
-
-    public function findAlbumById(int $id)
-    {
-        return $this->repository->findAlbumById($id);
-    }
-
-    public function createAlbum(array $data, ?UploadedFile $image): void
-    {
-        if ($image && in_array($image->getClientOriginalExtension(), ['jpeg', 'jpg', 'JPG', 'JPEG', 'png', 'PNG', 'gif', 'GIF'])) {
-            $data['image'] = Storage::put('music_album', $image);
-        }
-        $this->repository->createAlbum($data);
-    }
-
-    public function updateAlbum(int $id, array $data, ?UploadedFile $image): void
-    {
-        if ($image && in_array($image->getClientOriginalExtension(), ['jpeg', 'jpg', 'JPG', 'JPEG', 'png', 'PNG', 'gif', 'GIF'])) {
-            $data['image'] = Storage::put('music_album', $image);
-        }
-        $this->repository->updateAlbum($id, $data);
-    }
-
-    public function updateAlbumStatus(int $id, int $status): void
-    {
-        $this->repository->updateAlbumStatus($id, $status);
-    }
-
-    public function deleteAlbum(int $id): void
-    {
-        $this->repository->deleteAlbum($id);
-    }
-
     // Videos
     public function getVideosPaginated(int $limit, int $start, string $search, string $column, string $order)
     {

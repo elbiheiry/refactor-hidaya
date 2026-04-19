@@ -2,7 +2,7 @@
 
 namespace Modules\Athkar\Repositories;
 
-use Modules\Athkar\Entities\{AthkarCategory, AthkarSubCategory, Athkar};
+use Modules\Athkar\Entities\{AthkarCategory, AthkarSubcategory, AthkarSubcategoryFavourite};
 use Modules\Athkar\Interfaces\AthkarInterface;
 
 class AthkarRepository implements AthkarInterface
@@ -71,38 +71,6 @@ class AthkarRepository implements AthkarInterface
         AthkarSubCategory::findOrFail($id)->delete();
     }
 
-    public function getAthkarPaginated(int $limit, int $start, string $search, string $column, string $order)
-    {
-        return (new Athkar())->getModel($limit, $start, $search, $column, $order);
-    }
-
-    public function findAthkarById(int $id)
-    {
-        return Athkar::findOrFail($id);
-    }
-
-    public function createAthkar(array $data): void
-    {
-        Athkar::create($data);
-    }
-
-    public function updateAthkar(int $id, array $data): void
-    {
-        Athkar::findOrFail($id)->update($data);
-    }
-
-    public function updateAthkarStatus(int $id, int $status): void
-    {
-        $athkar = Athkar::findOrFail($id);
-        $athkar->status = $status;
-        $athkar->save();
-    }
-
-    public function deleteAthkar(int $id): void
-    {
-        Athkar::findOrFail($id)->delete();
-    }
-
     public function getApiCategories()
     {
         return AthkarCategory::where('status', 1)->orderBy('sort', 'asc')->get();
@@ -110,16 +78,9 @@ class AthkarRepository implements AthkarInterface
 
     public function getApiSubcategories(int $categoryId)
     {
-        return AthkarSubCategory::where('status', 1)
+        return AthkarSubcategory::where('status', 1)
             ->where('athkar_category_id', $categoryId)
             ->orderBy('sort', 'asc')
-            ->get();
-    }
-
-    public function getApiAthkar(int $subcategoryId)
-    {
-        return Athkar::where('status', 1)
-            ->where('athkar_subcategory_id', $subcategoryId)
             ->get();
     }
 

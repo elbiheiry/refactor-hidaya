@@ -2,47 +2,11 @@
 
 namespace Modules\Radio\Repositories;
 
-use Modules\Radio\Entities\{Station, Channel, TimeSlot, Playlist};
+use Modules\Radio\Entities\{Channel, TimeSlot, Playlist};
 use Modules\Radio\Interfaces\RadioInterface;
 
 class RadioRepository implements RadioInterface
 {
-    public function getStationsPaginated(int $limit, int $start, string $search, string $column, string $order)
-    {
-        return (new Station())->getModel($limit, $start, $search, $column, $order);
-    }
-
-    public function findStationById(int $id)
-    {
-        return Station::findOrFail($id);
-    }
-
-    public function createStation(array $data): void
-    {
-        Station::create($data);
-    }
-
-    public function updateStation(int $id, array $data): void
-    {
-        $station = Station::findOrFail($id);
-        foreach ($data as $key => $value) {
-            $station->{$key} = $value;
-        }
-        $station->save();
-    }
-
-    public function updateStationStatus(int $id, int $status): void
-    {
-        $station = Station::findOrFail($id);
-        $station->status = $status;
-        $station->save();
-    }
-
-    public function deleteStation(int $id): void
-    {
-        Station::findOrFail($id)->delete();
-    }
-
     public function getChannelsPaginated(int $limit, int $start, string $search, string $column, string $order)
     {
         return (new Channel())->getModel($limit, $start, $search, $column, $order);
@@ -149,11 +113,6 @@ class RadioRepository implements RadioInterface
     public function deletePlaylist(int $id): void
     {
         Playlist::findOrFail($id)->delete();
-    }
-
-    public function getApiStations(array $filters)
-    {
-        return Station::where('status', 1)->orderBy('sort', 'asc')->get();
     }
 
     public function getApiChannels(int $stationId)

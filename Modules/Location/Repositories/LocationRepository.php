@@ -24,6 +24,37 @@ class LocationRepository implements LocationInterface
         $country->save();
     }
 
+    public function getCountriesPaginated(int $limit, int $start, string $search, string $column, string $order)
+    {
+        $query = Country::query();
+        if ($search) {
+            $query->where('name', 'like', "%{$search}%");
+        }
+        return $query->orderBy($column, $order)->skip($start)->take($limit);
+    }
+
+    public function findCountryById(int $id)
+    {
+        return Country::findOrFail($id);
+    }
+
+    public function createCountry(array $data): void
+    {
+        Country::create($data);
+    }
+
+    public function updateCountry(int $id, array $data): void
+    {
+        $country = Country::findOrFail($id);
+        $country->fill($data);
+        $country->save();
+    }
+
+    public function deleteCountry(int $id): void
+    {
+        Country::findOrFail($id)->delete();
+    }
+
     public function getRegionsPaginated(int $limit, int $start, string $search, string $column, string $order)
     {
         return (new Region())->getModel($limit, $start, $search, $column, $order);

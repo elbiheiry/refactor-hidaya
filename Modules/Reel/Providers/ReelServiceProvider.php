@@ -3,7 +3,6 @@
 namespace Modules\Reel\Providers;
 
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Database\Eloquent\Factory;
 use Illuminate\Support\Facades\Config;
 
 class ReelServiceProvider extends ServiceProvider

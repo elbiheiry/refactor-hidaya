@@ -64,6 +64,13 @@ class QuizRepository implements QuizInterface
         Question::findOrFail($id)->delete();
     }
 
+    public function updateQuestionStatus(int $id, int $status): void
+    {
+        $question = Question::findOrFail($id);
+        $question->status = $status;
+        $question->save();
+    }
+
     public function getApiQuizzes(array $filters)
     {
         $query = Quiz::where('status', 1);

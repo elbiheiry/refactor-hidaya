@@ -67,6 +67,13 @@ class ReciterRepository implements ReciterInterface
         $chapter->save();
     }
 
+    public function updateChapterStatus(int $id, int $status): void
+    {
+        $chapter = ReciterChapter::findOrFail($id);
+        $chapter->status = $status;
+        $chapter->save();
+    }
+
     public function deleteChapter(int $id): void
     {
         ReciterChapter::findOrFail($id)->delete();
@@ -93,6 +100,13 @@ class ReciterRepository implements ReciterInterface
         foreach ($data as $key => $value) {
             $verse->{$key} = $value;
         }
+        $verse->save();
+    }
+
+    public function updateVerseStatus(int $id, int $status): void
+    {
+        $verse = ReciterVerse::findOrFail($id);
+        $verse->status = $status;
         $verse->save();
     }
 

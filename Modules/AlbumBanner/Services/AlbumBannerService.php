@@ -46,8 +46,8 @@ class AlbumBannerService
         $this->repository->delete($id);
     }
 
-    public function getActiveBanners()
+    public function getActiveBanners(?int $tenantId = null)
     {
-        return $this->repository->getActiveBanners();
+        return $this->repository->getActiveBanners($tenantId);
     }
 }

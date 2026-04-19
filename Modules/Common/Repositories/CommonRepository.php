@@ -2,13 +2,14 @@
 
 namespace Modules\Common\Repositories;
 
+use Illuminate\Support\Facades\DB;
 use Modules\Common\Interfaces\CommonInterface;
 
 class CommonRepository implements CommonInterface
 {
     public function getKidsVideosPaginated(int $limit, int $start, string $search, string $column, string $order)
     {
-        return \DB::table('videos')
+        return DB::table('videos')
             ->where('is_kids', 1)
             ->when($search, fn($q) => $q->where('title', 'like', "%$search%"))
             ->orderBy($column, $order)

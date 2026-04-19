@@ -2,7 +2,7 @@
 
 namespace Modules\Dua\Repositories;
 
-use Modules\Dua\Entities\{DuaCategory, DuaSubCategory, Dua};
+use Modules\Dua\Entities\{DuaCategory, DuaSubcategory};
 use Modules\Dua\Interfaces\DuaInterface;
 
 class DuaRepository implements DuaInterface
@@ -71,38 +71,6 @@ class DuaRepository implements DuaInterface
         DuaSubCategory::findOrFail($id)->delete();
     }
 
-    public function getDuaPaginated(int $limit, int $start, string $search, string $column, string $order)
-    {
-        return (new Dua())->getModel($limit, $start, $search, $column, $order);
-    }
-
-    public function findDuaById(int $id)
-    {
-        return Dua::findOrFail($id);
-    }
-
-    public function createDua(array $data): void
-    {
-        Dua::create($data);
-    }
-
-    public function updateDua(int $id, array $data): void
-    {
-        Dua::findOrFail($id)->update($data);
-    }
-
-    public function updateDuaStatus(int $id, int $status): void
-    {
-        $dua = Dua::findOrFail($id);
-        $dua->status = $status;
-        $dua->save();
-    }
-
-    public function deleteDua(int $id): void
-    {
-        Dua::findOrFail($id)->delete();
-    }
-
     public function getApiCategories()
     {
         return DuaCategory::where('status', 1)->orderBy('sort', 'asc')->get();
@@ -110,16 +78,9 @@ class DuaRepository implements DuaInterface
 
     public function getApiSubcategories(int $categoryId)
     {
-        return DuaSubCategory::where('status', 1)
+        return DuaSubcategory::where('status', 1)
             ->where('dua_category_id', $categoryId)
             ->orderBy('sort', 'asc')
-            ->get();
-    }
-
-    public function getApiDua(int $subcategoryId)
-    {
-        return Dua::where('status', 1)
-            ->where('dua_subcategory_id', $subcategoryId)
             ->get();
     }
 }

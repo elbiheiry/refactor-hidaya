@@ -66,13 +66,33 @@ class QuranService
     }
 
     // API
-    public function getReciterChapter(int $chapterId, int $reciterId, int $userId)
+    public function getApiChapters(int $userId)
     {
-        return $this->repository->getReciterChapter($chapterId, $reciterId, $userId);
+        return $this->repository->getApiChapters($userId);
     }
 
-    public function toggleFavourites(int $chapterId, int $userId): array
+    public function getApiVerses(int $chapterId, int $userId)
     {
-        return $this->repository->toggleFavourites($chapterId, $userId);
+        return $this->repository->getApiVerses($chapterId, $userId);
+    }
+
+    public function getReciterChapter(int $chapterId, int $reciterId, int $userId)
+    {
+        return $this->repository->getReciterChapter($reciterId, $chapterId, $userId);
+    }
+
+    public function getVersesCopy(int $reciterId, int $chapterId, int $userId)
+    {
+        return $this->repository->getVersesCopy($reciterId, $chapterId, $userId);
+    }
+
+    public function toggleVerseFavourite(int $verseId, int $chapterId, int $userId): array
+    {
+        return $this->repository->toggleVerseFavourite($verseId, $chapterId, $userId);
+    }
+
+    public function toggleChapterFavourite(int $chapterId, int $userId): array
+    {
+        return $this->repository->toggleChapterFavourite($chapterId, $userId);
     }
 }

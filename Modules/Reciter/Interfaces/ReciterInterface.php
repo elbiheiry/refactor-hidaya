@@ -17,6 +17,7 @@ interface ReciterInterface
     public function findChapterById(int $id);
     public function createChapter(array $data): void;
     public function updateChapter(int $id, array $data): void;
+    public function updateChapterStatus(int $id, int $status): void;
     public function deleteChapter(int $id): void;
 
     // Verses
@@ -24,5 +25,6 @@ interface ReciterInterface
     public function findVerseById(int $id);
     public function createVerse(array $data): void;
     public function updateVerse(int $id, array $data): void;
+    public function updateVerseStatus(int $id, int $status): void;
     public function deleteVerse(int $id): void;
 }

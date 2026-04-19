@@ -4,14 +4,6 @@ namespace Modules\Radio\Interfaces;
 
 interface RadioInterface
 {
-    // Stations
-    public function getStationsPaginated(int $limit, int $start, string $search, string $column, string $order);
-    public function findStationById(int $id);
-    public function createStation(array $data): void;
-    public function updateStation(int $id, array $data): void;
-    public function updateStationStatus(int $id, int $status): void;
-    public function deleteStation(int $id): void;
-
     // Channels
     public function getChannelsPaginated(int $limit, int $start, string $search, string $column, string $order);
     public function findChannelById(int $id);
@@ -37,7 +29,6 @@ interface RadioInterface
     public function deletePlaylist(int $id): void;
 
     // API
-    public function getApiStations(array $filters);
     public function getApiChannels(int $stationId);
     public function getApiTimeslots();
     public function getApiPlaylists(int $channelId);

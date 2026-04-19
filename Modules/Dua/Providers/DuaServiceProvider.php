@@ -3,7 +3,6 @@
 namespace Modules\Dua\Providers;
 
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Database\Eloquent\Factory;
 use Illuminate\Support\Facades\Config;
 
 class DuaServiceProvider extends ServiceProvider

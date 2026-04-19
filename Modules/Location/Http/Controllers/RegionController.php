@@ -14,6 +14,7 @@ class RegionController extends Controller
     public $pageUrl = "region";
     public $langPath = "region";
     public $pageTitle = 'Admin | Manage';
+    public array $sortable_columns = [];
 
     public function __construct(private readonly LocationService $service)
     {

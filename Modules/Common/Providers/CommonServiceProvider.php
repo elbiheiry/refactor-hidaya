@@ -3,7 +3,6 @@
 namespace Modules\Common\Providers;
 
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Database\Eloquent\Factory;
 use Illuminate\Support\Facades\Config;
 
 class CommonServiceProvider extends ServiceProvider

@@ -108,50 +108,14 @@ class DuaService
         $this->repository->deleteSubcategory($id);
     }
 
-    // Dua items
-    public function getItemsPaginated(int $limit, int $start, string $search, string $column, string $order)
-    {
-        return $this->repository->getItemsPaginated($limit, $start, $search, $column, $order);
-    }
-
-    public function findItemById(int $id)
-    {
-        return $this->repository->findItemById($id);
-    }
-
-    public function createItem(array $data): void
-    {
-        $this->repository->createItem($data);
-    }
-
-    public function updateItem(int $id, array $data): void
-    {
-        $this->repository->updateItem($id, $data);
-    }
-
-    public function updateItemStatus(int $id, int $status): void
-    {
-        $this->repository->updateItemStatus($id, $status);
-    }
-
-    public function deleteItem(int $id): void
-    {
-        $this->repository->deleteItem($id);
-    }
-
     // API
-    public function getApiCategories(int $userId)
+    public function getApiCategories()
     {
-        return $this->repository->getApiCategories($userId);
+        return $this->repository->getApiCategories();
     }
 
-    public function getApiSubcategories(int $categoryId, int $userId)
+    public function getApiSubcategories(int $categoryId)
     {
-        return $this->repository->getApiSubcategories($categoryId, $userId);
-    }
-
-    public function getApiItems(int $subcategoryId, int $userId)
-    {
-        return $this->repository->getApiItems($subcategoryId, $userId);
+        return $this->repository->getApiSubcategories($categoryId);
     }
 }

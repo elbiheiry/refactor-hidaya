@@ -10,7 +10,7 @@ class NotificationService
 
     public function getPaginated(int $limit, int $start, string $search, string $column, string $order)
     {
-        return $this->repository->getPaginated($limit, $start, $search, $column, $order);
+        return $this->repository->getNotificationsPaginated($limit, $start, $search, $column, $order);
     }
 
     public function findById(int $id)
@@ -18,19 +18,9 @@ class NotificationService
         return $this->repository->findById($id);
     }
 
-    public function create(array $data): void
+    public function send(array $data): void
     {
-        $this->repository->create($data);
-    }
-
-    public function update(int $id, array $data): void
-    {
-        $this->repository->update($id, $data);
-    }
-
-    public function updateStatus(int $id, int $status): void
-    {
-        $this->repository->updateStatus($id, $status);
+        $this->repository->send($data);
     }
 
     public function delete(int $id): void
@@ -43,23 +33,23 @@ class NotificationService
         return $this->repository->getUserNotifications($userId, $page);
     }
 
-    public function markAsRead(int $notificationId, int $userId): void
+    public function markAsRead(int $notificationId): void
     {
-        $this->repository->markAsRead($notificationId, $userId);
+        $this->repository->markAsRead($notificationId);
     }
 
-    public function removeNotification(int $notificationId, int $userId): void
+    public function removeNotification(int $userId, ?int $notificationId = null): void
     {
-        $this->repository->removeNotification($notificationId, $userId);
+        $this->repository->removeNotification($userId, $notificationId);
     }
 
-    public function updatePermissions(int $userId, array $permissions): void
+    public function updatePermissions(int $userId, int $status): object
     {
-        $this->repository->updatePermissions($userId, $permissions);
+        return $this->repository->updatePermissions($userId, $status);
     }
 
-    public function sendChatNotification(array $data): void
+    public function sendChatNotification(int $otherUserId, int $userId): void
     {
-        $this->repository->sendChatNotification($data);
+        $this->repository->sendChatNotification($otherUserId, $userId);
     }
 }

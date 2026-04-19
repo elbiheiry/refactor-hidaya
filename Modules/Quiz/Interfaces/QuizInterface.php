@@ -17,6 +17,7 @@ interface QuizInterface
     public function findQuestionById(int $id);
     public function createQuestion(array $data): void;
     public function updateQuestion(int $id, array $data): void;
+    public function updateQuestionStatus(int $id, int $status): void;
     public function deleteQuestion(int $id): void;
 
     // API

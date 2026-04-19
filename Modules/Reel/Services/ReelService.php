@@ -52,12 +52,12 @@ class ReelService
         $this->repository->deleteComment($id);
     }
 
-    public function getApiReels(int $userId, array $filters)
+    public function getApiReels(int $userId, ?int $page = null)
     {
-        return $this->repository->getApiReels($userId, $filters);
+        return $this->repository->getApiReels($userId, $page);
     }
 
-    public function addReel(int $userId, array $data, ?UploadedFile $video, ?UploadedFile $thumbnail): array
+    public function addReel(int $userId, array $data, ?UploadedFile $video, ?UploadedFile $thumbnail): object
     {
         if ($video) {
             $data['video'] = Storage::put('reels/videos', $video);
@@ -65,7 +65,8 @@ class ReelService
         if ($thumbnail) {
             $data['thumbnail'] = Storage::put('reels/thumbnails', $thumbnail);
         }
-        return $this->repository->addReel($userId, $data);
+        $data['user_id'] = $userId;
+        return $this->repository->addReel($data);
     }
 
     public function deleteReel(int $reelId, int $userId): void
@@ -73,12 +74,12 @@ class ReelService
         $this->repository->deleteReel($reelId, $userId);
     }
 
-    public function likeReel(int $reelId, int $userId): array
+    public function likeReel(int $reelId, int $userId): object
     {
         return $this->repository->likeReel($reelId, $userId);
     }
 
-    public function addComment(int $reelId, int $userId, string $comment): array
+    public function addComment(int $reelId, int $userId, string $comment): object
     {
         return $this->repository->addComment($reelId, $userId, $comment);
     }

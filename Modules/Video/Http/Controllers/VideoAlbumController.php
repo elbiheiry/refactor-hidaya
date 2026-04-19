@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Music\MusicAlbumRequest;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
-use Modules\Video\Services\VideoService;
+use Modules\Music\Services\MusicService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
@@ -18,7 +18,7 @@ class VideoAlbumController extends Controller
 
     public array $sortable_columns = [];
 
-    public function __construct(private readonly VideoService $service)
+    public function __construct(private readonly MusicService $service)
     {
         $this->middleware('permission:view-video-album', ['only' => ['index', 'show']]);
         $this->middleware('permission:create-video-album', ['only' => ['create', 'store']]);

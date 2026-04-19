@@ -91,6 +91,16 @@ class MusicService
     }
 
     // API
+    public function getApiAlbums(array $filters)
+    {
+        return $this->repository->getApiAlbums($filters);
+    }
+
+    public function getApiSongs(int $albumId, int $userId)
+    {
+        return $this->repository->getApiSongs($albumId, $userId);
+    }
+
     public function toggleSongFavourite(int $songId, int $userId): array
     {
         return $this->repository->toggleSongFavourite($songId, $userId);

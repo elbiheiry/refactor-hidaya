@@ -5,7 +5,6 @@ namespace Modules\Faq\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Modules\Faq\Http\Requests\FaqRequest;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Modules\Faq\Services\FaqService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Str;
@@ -144,7 +143,7 @@ class FaqController extends Controller
             session()->flash('alert-success', trans("admin_lang.record_update_success"));
             return redirect()->route(routeUser($this->pageUrl . '.index'));
         } catch (ModelNotFoundException $e) {
-            session()->flash('alert-danger', $message);
+            session()->flash('alert-danger', trans('admin_lang.something_went_wrong'));
             return redirect()->back();
         }
     }

@@ -10,43 +10,6 @@ class RadioService
 {
     public function __construct(private RadioInterface $repository) {}
 
-    // Stations
-    public function getStationsPaginated(int $limit, int $start, string $search, string $column, string $order)
-    {
-        return $this->repository->getStationsPaginated($limit, $start, $search, $column, $order);
-    }
-
-    public function findStationById(int $id)
-    {
-        return $this->repository->findStationById($id);
-    }
-
-    public function createStation(array $data, ?UploadedFile $image): void
-    {
-        if ($image) {
-            $data['image'] = Storage::put('radio/stations', $image);
-        }
-        $this->repository->createStation($data);
-    }
-
-    public function updateStation(int $id, array $data, ?UploadedFile $image): void
-    {
-        if ($image) {
-            $data['image'] = Storage::put('radio/stations', $image);
-        }
-        $this->repository->updateStation($id, $data);
-    }
-
-    public function updateStationStatus(int $id, int $status): void
-    {
-        $this->repository->updateStationStatus($id, $status);
-    }
-
-    public function deleteStation(int $id): void
-    {
-        $this->repository->deleteStation($id);
-    }
-
     // Channels
     public function getChannelsPaginated(int $limit, int $start, string $search, string $column, string $order)
     {
@@ -165,9 +128,14 @@ class RadioService
     }
 
     // API
-    public function getApiStations(int $userId, array $filters)
+    public function getApiChannels(int $stationId)
     {
-        return $this->repository->getApiStations($userId, $filters);
+        return $this->repository->getApiChannels($stationId);
+    }
+
+    public function getApiTimeslots()
+    {
+        return $this->repository->getApiTimeslots();
     }
 
     public function getApiPlaylists(int $stationId, int $userId)
