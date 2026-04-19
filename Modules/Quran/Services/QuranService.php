@@ -9,7 +9,7 @@ class QuranService
     public function __construct(private QuranInterface $repository) {}
 
     // Chapters
-    public function getChaptersPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getChaptersPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return $this->repository->getChaptersPaginated($limit, $start, $search, $column, $order);
     }
@@ -40,7 +40,7 @@ class QuranService
     }
 
     // Verses
-    public function getVersesPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getVersesPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return $this->repository->getVersesPaginated($limit, $start, $search, $column, $order);
     }

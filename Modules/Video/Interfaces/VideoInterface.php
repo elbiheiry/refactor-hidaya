@@ -5,7 +5,7 @@ namespace Modules\Video\Interfaces;
 interface VideoInterface
 {
     // Videos
-    public function getVideosPaginated(int $limit, int $start, string $search, string $column, string $order);
+    public function getVideosPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order);
     public function findVideoById(int $id);
     public function createVideo(array $data): void;
     public function updateVideo(int $id, array $data): void;

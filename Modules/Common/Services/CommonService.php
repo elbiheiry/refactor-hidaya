@@ -10,7 +10,7 @@ class CommonService
 {
     public function __construct(private CommonInterface $repository) {}
 
-    public function getKidsVideosPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getKidsVideosPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return $this->repository->getKidsVideosPaginated($limit, $start, $search, $column, $order);
     }

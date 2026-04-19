@@ -7,7 +7,7 @@ use Modules\Quran\Interfaces\QuranInterface;
 
 class QuranRepository implements QuranInterface
 {
-    public function getChaptersPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getChaptersPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return (new Chapter())->getModel($limit, $start, $search, $column, $order);
     }
@@ -43,7 +43,7 @@ class QuranRepository implements QuranInterface
         Chapter::findOrFail($id)->delete();
     }
 
-    public function getVersesPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getVersesPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return (new Verse())->getModel($limit, $start, $search, $column, $order);
     }

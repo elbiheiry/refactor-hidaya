@@ -63,11 +63,10 @@ class AthkarCategoryController extends Controller
                 $u['created_at'] = $value->created_at->format('M d, Y');
                 $u['status'] = createStatus($value->status, $value->id, ['1' => 'Active', '0' => 'Inactive'], 'changeStatus', $this->pageUrl . '.status')->toHtml();
                 $u['actions'] = '<div class="btn-group" role="group" aria-label="User Actions">';
-                if (Auth::user()->role_id != 2) {
-                    $u['actions'] .= createEditAction($this->pageUrl . '.edit', [encrypt($value->id)]);
-                    $u['actions'] .= createViewAction($this->pageUrl . '.show', [encrypt($value->id)]);
-                    $u['actions'] .= '<a href="javascript:void(0)" class="btn btn-xs btn-danger delete-cat" title="' . __('admin_lang.delete') . '" data-msg="' . __('admin_lang.delete_msg') . '" data-route="' . routeUser($this->pageUrl . '.destroy', [encrypt($value->id)]) . '" data-base_url="' . routeUser($this->pageUrl . '.index', null) . '"><i class="fas fa-trash"></i></a>';
-                }
+
+                $u['actions'] .= createEditAction($this->pageUrl . '.edit', [encrypt($value->id)]);
+                $u['actions'] .= createViewAction($this->pageUrl . '.show', [encrypt($value->id)]);
+                $u['actions'] .= '<a href="javascript:void(0)" class="btn btn-xs btn-danger delete-cat" title="' . __('admin_lang.delete') . '" data-msg="' . __('admin_lang.delete_msg') . '" data-route="' . routeUser($this->pageUrl . '.destroy', [encrypt($value->id)]) . '" data-base_url="' . routeUser($this->pageUrl . '.index', null) . '"><i class="fas fa-trash"></i></a>';
                 $u['actions'] .= '</div>';
                 $datas[] = $u;
                 $i++;

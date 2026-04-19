@@ -11,7 +11,7 @@ class VideoService
     public function __construct(private VideoInterface $repository) {}
 
     // Videos
-    public function getVideosPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getVideosPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return $this->repository->getVideosPaginated($limit, $start, $search, $column, $order);
     }

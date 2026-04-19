@@ -7,7 +7,7 @@ use Modules\Music\Interfaces\MusicInterface;
 
 class MusicRepository implements MusicInterface
 {
-    public function getAlbumsPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getAlbumsPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return (new MusicAlbum())->getModel($limit, $start, $search, $column, $order);
     }
@@ -43,7 +43,7 @@ class MusicRepository implements MusicInterface
         MusicAlbum::findOrFail($id)->delete();
     }
 
-    public function getSongsPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getSongsPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return (new Song())->getModel($limit, $start, $search, $column, $order);
     }

@@ -7,7 +7,7 @@ use Modules\Dua\Interfaces\DuaInterface;
 
 class DuaRepository implements DuaInterface
 {
-    public function getCategoriesPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getCategoriesPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return (new DuaCategory())->getModel($limit, $start, $search, $column, $order);
     }
@@ -39,7 +39,7 @@ class DuaRepository implements DuaInterface
         DuaCategory::findOrFail($id)->delete();
     }
 
-    public function getSubcategoriesPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getSubcategoriesPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return (new DuaSubCategory())->getModel($limit, $start, $search, $column, $order);
     }

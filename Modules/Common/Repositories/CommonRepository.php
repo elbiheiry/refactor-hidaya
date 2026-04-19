@@ -7,7 +7,7 @@ use Modules\Common\Interfaces\CommonInterface;
 
 class CommonRepository implements CommonInterface
 {
-    public function getKidsVideosPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getKidsVideosPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return DB::table('videos')
             ->where('is_kids', 1)

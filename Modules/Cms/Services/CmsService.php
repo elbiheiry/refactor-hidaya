@@ -9,7 +9,7 @@ class CmsService
 {
     public function __construct(private CmsInterface $repository) {}
 
-    public function getPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return $this->repository->getPaginated($limit, $start, $search, $column, $order);
     }

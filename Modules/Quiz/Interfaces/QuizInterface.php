@@ -5,7 +5,7 @@ namespace Modules\Quiz\Interfaces;
 interface QuizInterface
 {
     // Quizzes (Admin)
-    public function getQuizzesPaginated(int $limit, int $start, string $search, string $column, string $order);
+    public function getQuizzesPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order);
     public function findQuizById(int $id);
     public function createQuiz(array $data): void;
     public function updateQuiz(int $id, array $data): void;
@@ -13,7 +13,7 @@ interface QuizInterface
     public function deleteQuiz(int $id): void;
 
     // Questions (Admin)
-    public function getQuestionsPaginated(int $limit, int $start, string $search, string $column, string $order);
+    public function getQuestionsPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order);
     public function findQuestionById(int $id);
     public function createQuestion(array $data): void;
     public function updateQuestion(int $id, array $data): void;

@@ -11,7 +11,7 @@ class MusicService
     public function __construct(private MusicInterface $repository) {}
 
     // Albums
-    public function getAlbumsPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getAlbumsPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return $this->repository->getAlbumsPaginated($limit, $start, $search, $column, $order);
     }
@@ -48,7 +48,7 @@ class MusicService
     }
 
     // Songs
-    public function getSongsPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getSongsPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return $this->repository->getSongsPaginated($limit, $start, $search, $column, $order);
     }

@@ -7,7 +7,7 @@ use Modules\Subscription\Interfaces\SubscriptionInterface;
 
 class SubscriptionRepository implements SubscriptionInterface
 {
-    public function getPlansPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getPlansPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return (new Plan())->getModel($limit, $start, $search, $column, $order);
     }

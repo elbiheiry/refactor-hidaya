@@ -9,7 +9,7 @@ interface AdminInterface
     public function logout(): void;
 
     // Admins
-    public function getAdminsPaginated(int $limit, int $start, string $search, string $column, string $order);
+    public function getAdminsPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order);
     public function findAdminById(int $id);
     public function createAdmin(array $data): void;
     public function updateAdmin(int $id, array $data): void;

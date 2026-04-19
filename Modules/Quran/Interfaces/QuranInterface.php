@@ -5,7 +5,7 @@ namespace Modules\Quran\Interfaces;
 interface QuranInterface
 {
     // Chapters
-    public function getChaptersPaginated(int $limit, int $start, string $search, string $column, string $order);
+    public function getChaptersPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order);
     public function findChapterById(int $id);
     public function createChapter(array $data): void;
     public function updateChapter(int $id, array $data): void;
@@ -13,7 +13,7 @@ interface QuranInterface
     public function deleteChapter(int $id): void;
 
     // Verses
-    public function getVersesPaginated(int $limit, int $start, string $search, string $column, string $order);
+    public function getVersesPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order);
     public function findVerseById(int $id);
     public function createVerse(array $data): void;
     public function updateVerse(int $id, array $data): void;

@@ -11,7 +11,7 @@ class ReelService
 {
     public function __construct(private ReelInterface $repository) {}
 
-    public function getPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return $this->repository->getPaginated($limit, $start, $search, $column, $order);
     }
@@ -21,7 +21,7 @@ class ReelService
         return $this->repository->findById($id);
     }
 
-    public function getCommentsPaginated(int $limit, int $start, string $search, string $column, string $order, array $filters)
+    public function getCommentsPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order, array $filters)
     {
         return $this->repository->getCommentsPaginated($limit, $start, $search, $column, $order, $filters);
     }

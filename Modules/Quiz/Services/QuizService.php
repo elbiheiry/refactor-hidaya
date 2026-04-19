@@ -11,7 +11,7 @@ class QuizService
     public function __construct(private QuizInterface $repository) {}
 
     // Quizzes
-    public function getQuizzesPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getQuizzesPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return $this->repository->getQuizzesPaginated($limit, $start, $search, $column, $order);
     }
@@ -48,7 +48,7 @@ class QuizService
     }
 
     // Questions
-    public function getQuestionsPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getQuestionsPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return $this->repository->getQuestionsPaginated($limit, $start, $search, $column, $order);
     }

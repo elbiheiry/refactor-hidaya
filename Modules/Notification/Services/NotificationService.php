@@ -8,7 +8,7 @@ class NotificationService
 {
     public function __construct(private NotificationInterface $repository) {}
 
-    public function getPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return $this->repository->getNotificationsPaginated($limit, $start, $search, $column, $order);
     }

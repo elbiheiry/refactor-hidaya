@@ -11,7 +11,7 @@ class RadioService
     public function __construct(private RadioInterface $repository) {}
 
     // Channels
-    public function getChannelsPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getChannelsPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return $this->repository->getChannelsPaginated($limit, $start, $search, $column, $order);
     }
@@ -58,7 +58,7 @@ class RadioService
     }
 
     // TimeSlots
-    public function getTimeSlotsPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getTimeSlotsPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return $this->repository->getTimeSlotsPaginated($limit, $start, $search, $column, $order);
     }
@@ -91,7 +91,7 @@ class RadioService
     }
 
     // Playlists
-    public function getPlaylistsPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getPlaylistsPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return $this->repository->getPlaylistsPaginated($limit, $start, $search, $column, $order);
     }

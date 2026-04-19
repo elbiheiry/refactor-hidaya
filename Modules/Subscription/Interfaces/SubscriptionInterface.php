@@ -5,7 +5,7 @@ namespace Modules\Subscription\Interfaces;
 interface SubscriptionInterface
 {
     // Plans (Admin)
-    public function getPlansPaginated(int $limit, int $start, string $search, string $column, string $order);
+    public function getPlansPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order);
     public function findPlanById(int $id);
     public function createPlan(array $data): void;
     public function updatePlan(int $id, array $data): void;

@@ -5,7 +5,7 @@ namespace Modules\Common\Interfaces;
 interface CommonInterface
 {
     // Admin — Kids Videos
-    public function getKidsVideosPaginated(int $limit, int $start, string $search, string $column, string $order);
+    public function getKidsVideosPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order);
     public function findKidsVideoById(int $id);
     public function createKidsVideo(array $data): void;
     public function updateKidsVideo(int $id, array $data): void;

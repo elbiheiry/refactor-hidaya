@@ -8,7 +8,7 @@ class SubscriptionService
 {
     public function __construct(private SubscriptionInterface $repository) {}
 
-    public function getPlansPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getPlansPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return $this->repository->getPlansPaginated($limit, $start, $search, $column, $order);
     }

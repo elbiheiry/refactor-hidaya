@@ -8,7 +8,7 @@ use Modules\User\Entities\User;
 
 class NotificationRepository implements NotificationInterface
 {
-    public function getNotificationsPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getNotificationsPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return (new Notification())->getModel($limit, $start, $search, $column, $order);
     }

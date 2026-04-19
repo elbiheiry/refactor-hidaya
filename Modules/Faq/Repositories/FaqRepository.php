@@ -9,7 +9,7 @@ class FaqRepository implements FaqInterface
 {
     public function __construct(private readonly Faq $model) {}
 
-    public function getPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return $this->model->getModel($limit, $start, $search, $column, $order);
     }

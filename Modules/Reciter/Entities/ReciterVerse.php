@@ -31,10 +31,19 @@ class ReciterVerse extends Model implements HasAudio
 
     public function getModel($limit = null, $offset = null, $search = null, $orderby = null, $order = null, $input = null)
     {
-        $q = self::select('reciter_verses.*', 'verses.en_title')
+        $q = self::select('reciter_verses.*')
             ->leftJoin('verses', 'verses.id', '=', 'reciter_verses.verse_id')
             ->leftJoin('reciters', 'reciters.id', '=', 'reciter_verses.reciter_id')
             ->leftJoin('chapters', 'chapters.id', '=', 'reciter_verses.chapter_id')
+            ->leftJoin('verse_translations as vt', function ($join) {
+                $join->on('vt.verse_id', '=', 'verses.id')->where('vt.locale', '=', 'en');
+            })
+            ->leftJoin('chapter_translations as ct', function ($join) {
+                $join->on('ct.chapter_id', '=', 'chapters.id')->where('ct.locale', '=', 'en');
+            })
+            ->leftJoin('reciter_translations as rt', function ($join) {
+                $join->on('rt.reciter_id', '=', 'reciters.id')->where('rt.locale', '=', 'en');
+            })
             ->where('reciter_verses.id', '>', 0);
         if (isset($input['chapter_id']) && $input['chapter_id'] != "") {
             $q->where('reciter_verses.chapter_id', $input['chapter_id']);
@@ -47,12 +56,9 @@ class ReciterVerse extends Model implements HasAudio
 
         if ($search && !empty($search)) {
             $q->where(function ($query) use ($search) {
-                $query->where('verses.en_title', 'LIKE', '%' . $search . '%')
-                    ->orWhere('verses.ar_title', 'LIKE', '%' . $search . '%')
-                    ->orWhere('chapters.en_title', 'LIKE', '%' . $search . '%')
-                    ->orWhere('chapters.ar_title', 'LIKE', '%' . $search . '%')
-                    ->orWhere('reciters.en_title', 'LIKE', '%' . $search . '%')
-                    ->orWhere('reciters.ar_title', 'LIKE', '%' . $search . '%');
+                $query->where('vt.title', 'LIKE', '%' . $search . '%')
+                    ->orWhere('ct.title', 'LIKE', '%' . $search . '%')
+                    ->orWhere('rt.title', 'LIKE', '%' . $search . '%');
             });
         }
 

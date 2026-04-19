@@ -7,7 +7,7 @@ use Modules\Radio\Interfaces\RadioInterface;
 
 class RadioRepository implements RadioInterface
 {
-    public function getChannelsPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getChannelsPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return (new Channel())->getModel($limit, $start, $search, $column, $order);
     }
@@ -43,7 +43,7 @@ class RadioRepository implements RadioInterface
         Channel::findOrFail($id)->delete();
     }
 
-    public function getTimeSlotsPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getTimeSlotsPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return (new TimeSlot())->getModel($limit, $start, $search, $column, $order);
     }
@@ -79,7 +79,7 @@ class RadioRepository implements RadioInterface
         TimeSlot::findOrFail($id)->delete();
     }
 
-    public function getPlaylistsPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getPlaylistsPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return (new Playlist())->getModel($limit, $start, $search, $column, $order);
     }

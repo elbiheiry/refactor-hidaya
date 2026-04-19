@@ -7,7 +7,7 @@ use Modules\Athkar\Interfaces\AthkarInterface;
 
 class AthkarRepository implements AthkarInterface
 {
-    public function getCategoriesPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getCategoriesPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return (new AthkarCategory())->getModel($limit, $start, $search, $column, $order);
     }
@@ -39,7 +39,7 @@ class AthkarRepository implements AthkarInterface
         AthkarCategory::findOrFail($id)->delete();
     }
 
-    public function getSubcategoriesPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getSubcategoriesPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return (new AthkarSubCategory())->getModel($limit, $start, $search, $column, $order);
     }

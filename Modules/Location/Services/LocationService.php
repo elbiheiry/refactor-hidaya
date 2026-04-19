@@ -24,7 +24,7 @@ class LocationService
         return $this->repository->getRegionsByCountry($countryId);
     }
 
-    public function getCountriesPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getCountriesPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return $this->repository->getCountriesPaginated($limit, $start, $search, $column, $order);
     }
@@ -55,7 +55,7 @@ class LocationService
     }
 
     // Regions
-    public function getRegionsPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getRegionsPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return $this->repository->getRegionsPaginated($limit, $start, $search, $column, $order);
     }
@@ -86,7 +86,7 @@ class LocationService
     }
 
     // Cities
-    public function getCitiesPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getCitiesPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return $this->repository->getCitiesPaginated($limit, $start, $search, $column, $order);
     }

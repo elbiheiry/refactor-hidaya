@@ -20,7 +20,7 @@ class AdminService
         $this->repository->logout();
     }
 
-    public function getAdminsPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getAdminsPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return $this->repository->getAdminsPaginated($limit, $start, $search, $column, $order);
     }

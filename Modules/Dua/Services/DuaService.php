@@ -12,7 +12,7 @@ class DuaService
     public function __construct(private DuaInterface $repository) {}
 
     // Categories
-    public function getCategoriesPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getCategoriesPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return $this->repository->getCategoriesPaginated($limit, $start, $search, $column, $order);
     }
@@ -49,7 +49,7 @@ class DuaService
     }
 
     // Subcategories
-    public function getSubcategoriesPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getSubcategoriesPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return $this->repository->getSubcategoriesPaginated($limit, $start, $search, $column, $order);
     }

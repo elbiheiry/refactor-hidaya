@@ -7,7 +7,7 @@ use Modules\Reciter\Interfaces\ReciterInterface;
 
 class ReciterRepository implements ReciterInterface
 {
-    public function getRecitersPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getRecitersPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return (new Reciter())->getModel($limit, $start, $search, $column, $order);
     }
@@ -43,7 +43,7 @@ class ReciterRepository implements ReciterInterface
         Reciter::findOrFail($id)->delete();
     }
 
-    public function getChaptersPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getChaptersPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return (new ReciterChapter())->getModel($limit, $start, $search, $column, $order);
     }
@@ -79,7 +79,7 @@ class ReciterRepository implements ReciterInterface
         ReciterChapter::findOrFail($id)->delete();
     }
 
-    public function getVersesPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getVersesPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return (new ReciterVerse())->getModel($limit, $start, $search, $column, $order);
     }

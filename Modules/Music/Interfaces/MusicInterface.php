@@ -5,7 +5,7 @@ namespace Modules\Music\Interfaces;
 interface MusicInterface
 {
     // Albums
-    public function getAlbumsPaginated(int $limit, int $start, string $search, string $column, string $order);
+    public function getAlbumsPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order);
     public function findAlbumById(int $id);
     public function createAlbum(array $data): void;
     public function updateAlbum(int $id, array $data): void;
@@ -13,7 +13,7 @@ interface MusicInterface
     public function deleteAlbum(int $id): void;
 
     // Songs
-    public function getSongsPaginated(int $limit, int $start, string $search, string $column, string $order);
+    public function getSongsPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order);
     public function findSongById(int $id);
     public function createSong(array $data): void;
     public function updateSong(int $id, array $data): void;

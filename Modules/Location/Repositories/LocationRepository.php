@@ -24,7 +24,7 @@ class LocationRepository implements LocationInterface
         $country->save();
     }
 
-    public function getCountriesPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getCountriesPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         $query = Country::query();
         if ($search) {
@@ -55,7 +55,7 @@ class LocationRepository implements LocationInterface
         Country::findOrFail($id)->delete();
     }
 
-    public function getRegionsPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getRegionsPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return (new Region())->getModel($limit, $start, $search, $column, $order);
     }
@@ -99,7 +99,7 @@ class LocationRepository implements LocationInterface
         return Region::where('country_id', $countryId)->where('status', 1)->orderBy('name')->get();
     }
 
-    public function getCitiesPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getCitiesPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return (new City())->getModel($limit, $start, $search, $column, $order);
     }

@@ -7,7 +7,7 @@ use Modules\Video\Interfaces\VideoInterface;
 
 class VideoRepository implements VideoInterface
 {
-    public function getVideosPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getVideosPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return (new Video())->getModel($limit, $start, $search, $column, $order);
     }

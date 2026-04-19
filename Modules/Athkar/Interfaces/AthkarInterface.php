@@ -5,7 +5,7 @@ namespace Modules\Athkar\Interfaces;
 interface AthkarInterface
 {
     // Categories
-    public function getCategoriesPaginated(int $limit, int $start, string $search, string $column, string $order);
+    public function getCategoriesPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order);
     public function findCategoryById(int $id);
     public function createCategory(array $data): void;
     public function updateCategory(int $id, array $data): void;
@@ -13,7 +13,7 @@ interface AthkarInterface
     public function deleteCategory(int $id): void;
 
     // Subcategories
-    public function getSubcategoriesPaginated(int $limit, int $start, string $search, string $column, string $order);
+    public function getSubcategoriesPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order);
     public function findSubcategoryById(int $id);
     public function createSubcategory(array $data): void;
     public function updateSubcategory(int $id, array $data): void;

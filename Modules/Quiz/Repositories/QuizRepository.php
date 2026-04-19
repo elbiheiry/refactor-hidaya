@@ -7,7 +7,7 @@ use Modules\Quiz\Interfaces\QuizInterface;
 
 class QuizRepository implements QuizInterface
 {
-    public function getQuizzesPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getQuizzesPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return (new Quiz())->getModel($limit, $start, $search, $column, $order);
     }
@@ -39,7 +39,7 @@ class QuizRepository implements QuizInterface
         Quiz::findOrFail($id)->delete();
     }
 
-    public function getQuestionsPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getQuestionsPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return (new Question())->getModel($limit, $start, $search, $column, $order);
     }

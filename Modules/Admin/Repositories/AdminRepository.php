@@ -23,7 +23,7 @@ class AdminRepository implements AdminInterface
         auth('admin')->logout();
     }
 
-    public function getAdminsPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getAdminsPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return (new Admin())->getModel($limit, $start, $search, $column, $order);
     }

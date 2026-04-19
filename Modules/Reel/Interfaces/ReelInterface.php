@@ -4,8 +4,8 @@ namespace Modules\Reel\Interfaces;
 
 interface ReelInterface
 {
-    public function getPaginated(int $limit, int $start, string $search, string $column, string $order);
-    public function getCommentsPaginated(int $limit, int $start, string $search, string $column, string $order, array $filters);
+    public function getPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order);
+    public function getCommentsPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order, array $filters);
     public function findById(int $id);
     public function updateStatus(int $id, int $status): void;
     public function deleteComment(int $id): void;

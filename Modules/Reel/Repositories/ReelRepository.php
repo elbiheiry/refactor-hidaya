@@ -10,12 +10,12 @@ class ReelRepository implements ReelInterface
 {
     public function __construct(private readonly Reel $model) {}
 
-    public function getPaginated(int $limit, int $start, string $search, string $column, string $order)
+    public function getPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
         return $this->model->getModel($limit, $start, $search, $column, $order);
     }
 
-    public function getCommentsPaginated(int $limit, int $start, string $search, string $column, string $order, array $filters)
+    public function getCommentsPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order, array $filters)
     {
         return ReelComment::getModel($limit, $start, $search, $column, $order, $filters);
     }
