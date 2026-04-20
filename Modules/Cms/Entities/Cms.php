@@ -23,12 +23,16 @@ class Cms extends Model implements TranslatableContract
         $orderby = $orderby ? $orderby : 'cms.created_at';
         $order = $order ? $order : 'desc';
 
+        if (in_array($orderby, ['title', 'content', 'en_title', 'ar_title', 'en_description', 'ar_description', 'en_content', 'ar_content'])) {
+            $orderby = 'cms.created_at';
+        }
+
         if ($search && !empty($search)) {
-            $q->where(function ($query) use ($search) {
-                $query->whereRaw('LOWER(cms.en_title) ' . 'LIKE ' . '"%' . strtolower($search) . '%"')
-                    ->orWhereRaw('LOWER(cms.ar_title) ' . 'LIKE ' . '"%' . strtolower($search) . '%"')
-                    ->orWhereRaw('LOWER(cms.en_content) ' . 'LIKE ' . '"%' . strtolower($search) . '%"')
-                    ->orWhereRaw('LOWER(cms.ar_content) ' . 'LIKE ' . '"%' . strtolower($search) . '%"');
+            $q->whereHas('translations', function ($query) use ($search) {
+                $query->where(function ($translationQuery) use ($search) {
+                    $translationQuery->where('title', 'LIKE', '%' . $search . '%')
+                        ->orWhere('content', 'LIKE', '%' . $search . '%');
+                });
             });
         }
 

@@ -36,6 +36,10 @@ class AthkarCategory extends Model implements TranslatableContract
         $orderby = $orderby ? $orderby : 'athkar_categories.created_at';
         $order = $order ? $order : 'desc';
 
+        if (in_array($orderby, ['title', 'en_title', 'ar_title'])) {
+            $orderby = 'athkar_categories.created_at';
+        }
+
         if ($search && !empty($search)) {
             $q->whereTranslationLike('title', '%' . $search . '%');
         }
@@ -68,4 +72,3 @@ class AthkarCategory extends Model implements TranslatableContract
         return $this->hasMany("\Modules\Athkar\Entities\AthkarSubcategory", 'athkar_category_id', 'id');
     }
 }
-
