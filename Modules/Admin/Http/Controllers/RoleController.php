@@ -5,8 +5,7 @@ namespace Modules\Admin\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Spatie\Permission\Models\Role;
-use Spatie\Permission\Models\Permission;
+use Modules\Admin\Services\AdminService;
 
 class RoleController extends Controller
 {
@@ -15,7 +14,7 @@ class RoleController extends Controller
     public $langPath = "role";
     public array $sortable_columns = [];
 
-    public function __construct()
+    public function __construct(private readonly AdminService $service)
     {
         $this->middleware('permission:view-role', ['only' => ['index', 'show']]);
         $this->middleware('permission:create-role', ['only' => ['create', 'store']]);
@@ -40,7 +39,7 @@ class RoleController extends Controller
             $draw = $request['draw'];
             $sortable_columns = $this->sortable_columns;
 
-            $query = Role::where('guard_name', 'admin');
+            $query = $this->service->getAdminRolesQuery();
 
             if ($search && !empty($search)) {
                 $query->where('name', 'LIKE', '%' . $search . '%');
@@ -98,7 +97,7 @@ class RoleController extends Controller
 
     public function create()
     {
-        $permissions = Permission::where('guard_name', 'admin')->get();
+        $permissions = $this->service->getAdminPermissions();
         $data = [
             "page_title" => "Admin | Create Role",
             "langPath" => $this->langPath,
@@ -116,14 +115,10 @@ class RoleController extends Controller
         ]);
 
         try {
-            $role = Role::create([
+            $this->service->createRole([
                 'name' => $request->name,
-                'guard_name' => 'admin',
+                'permissions' => $request->permissions ?? [],
             ]);
-
-            if ($request->has('permissions')) {
-                $role->syncPermissions($request->permissions);
-            }
 
             session()->flash('alert-success', trans("admin_lang.record_add_success"));
             return redirectRoute($this->pageUrl . '.index');
@@ -136,7 +131,8 @@ class RoleController extends Controller
     public function show($id)
     {
         $id = decrypt($id);
-        $role = Role::with('permissions')->findOrFail($id);
+        $role = $this->service->findRoleById($id);
+        $role->load('permissions');
 
         $data = [
             'page_title' => 'Admin | View Role',
@@ -151,8 +147,8 @@ class RoleController extends Controller
     public function edit($id)
     {
         $id = decrypt($id);
-        $role = Role::findOrFail($id);
-        $permissions = Permission::where('guard_name', 'admin')->get();
+        $role = $this->service->findRoleById($id);
+        $permissions = $this->service->getAdminPermissions();
         $rolePermissions = $role->permissions->pluck('id')->toArray();
 
         $data = [
@@ -169,7 +165,7 @@ class RoleController extends Controller
     public function update(Request $request, $id)
     {
         $id = decrypt($id);
-        $role = Role::findOrFail($id);
+        $role = $this->service->findRoleById($id);
 
         $request->validate([
             'name' => 'required|max:255|unique:roles,name,' . $role->id,
@@ -177,15 +173,10 @@ class RoleController extends Controller
         ]);
 
         try {
-            $role->update([
+            $this->service->updateRole($id, [
                 'name' => $request->name,
+                'permissions' => $request->permissions ?? [],
             ]);
-
-            if ($request->has('permissions')) {
-                $role->syncPermissions($request->permissions);
-            } else {
-                $role->syncPermissions([]);
-            }
 
             session()->flash('alert-success', trans("admin_lang.record_update_success"));
             return redirectRoute($this->pageUrl . '.index');
@@ -199,8 +190,7 @@ class RoleController extends Controller
     {
         $id = decrypt($request->id);
         try {
-            $role = Role::findOrFail($id);
-            $role->delete();
+            $this->service->deleteRole($id);
             return response(['label' => trans('admin_lang.record_delete'), 'msg' => trans("admin_lang.record_delete_success"), 'status' => 'success']);
         } catch (\Exception $e) {
             return response(['label' => trans('admin_lang.error'), 'msg' => trans('admin_lang.something_went_wrong'), 'status' => 'failed']);

@@ -43,6 +43,10 @@ class SubscriptionServiceProvider extends ServiceProvider
     public function register()
     {
         $this->app->register(RouteServiceProvider::class);
+        $this->app->bind(
+            \Modules\Subscription\Interfaces\SubscriptionInterface::class,
+            \Modules\Subscription\Repositories\SubscriptionRepository::class
+        );
 
         $this->app->singleton(SubscriptionOperationFactory::class, function ($app) {
             return new SubscriptionOperationFactory(

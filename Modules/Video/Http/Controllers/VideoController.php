@@ -6,12 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Tenant;
 use Modules\Reciter\Entities\Reciter;
 use Modules\Music\Entities\MusicAlbum;
-use Modules\Video\Entities\Video;
 use Modules\Video\Http\Requests\VideoRequest;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\{Auth, Storage};
-use Illuminate\Support\Str;
+use Modules\Video\Services\VideoService;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 class VideoController extends Controller
@@ -19,17 +18,14 @@ class VideoController extends Controller
     public $pageUrl = "video";
     public $langPath = "video";
     public $pageTitle = 'Admin | Manage';
-    public Video $Models;
     public array $sortable_columns = [];
 
-    public function __construct()
+    public function __construct(private readonly VideoService $service)
     {
         $this->middleware('permission:view-video', ['only' => ['index', 'show']]);
         $this->middleware('permission:create-video', ['only' => ['create', 'store']]);
         $this->middleware('permission:edit-video', ['only' => ['edit', 'update']]);
         $this->middleware('permission:delete-video', ['only' => ['destroy']]);
-
-        $this->Models = new Video();
 
         $this->sortable_columns = [
             0 => 'id',
@@ -48,8 +44,8 @@ class VideoController extends Controller
             $order = $orderby != "" ? $request['order']['0']['dir'] : "";
             $draw = $request['draw'];
             $sortable_columns = $this->sortable_columns;
-            $totaldata = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)->count();
-            $response = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)
+            $totaldata = $this->service->getVideosPaginated($limit, $start, $search, $sortable_columns[$orderby], $order)->count();
+            $response = $this->service->getVideosPaginated($limit, $start, $search, $sortable_columns[$orderby], $order)
                 ->offset($start)
                 ->limit($limit)
                 ->get();
@@ -118,27 +114,8 @@ class VideoController extends Controller
     public function store(VideoRequest $request)
     {
         $inputs = $request->except('image', 'file');
-
-        $data = new $this->Models;
-
         $inputs['status'] = true;
-
-        if (
-            $request->hasFile('image') &&
-            in_array(Str::lower($request->file('image')->getClientOriginalExtension()), ['jpeg', 'jpg', 'png', 'gif'])
-        ) {
-            $inputs['image'] = Storage::put('videos', $request->file('image'));
-        }
-
-        if (
-            $request->hasFile('file') &&
-            in_array(Str::lower($request->file('file')->getClientOriginalExtension()), ['mp4',  'mov', 'wmv',  'avi',  'mkv',  'flv', 'mpeg-2'])
-        ) {
-            $inputs['file'] = Storage::put('videos', $request->file('file'));
-            $inputs['type'] = 'video';
-        }
-
-        $data->create($inputs);
+        $this->service->createVideo($inputs, $request->file('image'), $request->file('file'));
         session()->flash('alert-success', trans("admin_lang.record_add_success"));
         return redirectRoute("{$this->pageUrl}.index");
     }
@@ -148,7 +125,7 @@ class VideoController extends Controller
         $tenants = Tenant::pluck('name', 'id')->toArray();
         return view("video::edit", [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
-            'sdata' => $this->Models::withoutGlobalScopes()->findOrFail(decrypt($id)),
+            'sdata' => $this->service->findVideoById(decrypt($id)),
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
             'categories' => MusicAlbum::whereStatus(true)->listsTranslations('title')->pluck('title', 'id'),
@@ -159,30 +136,8 @@ class VideoController extends Controller
 
     public function update(VideoRequest $request, $id)
     {
-        try {
-            $data = $this->Models::findOrFail(decrypt($id));
-        } catch (ModelNotFoundException) {
-            session()->flash('alert-danger', []);
-            return redirect()->back();
-        }
         $inputs = $request->except('image', 'file');
-
-        if (
-            $request->hasFile('image') &&
-            in_array(Str::lower($request->file('image')->getClientOriginalExtension()), ['jpeg', 'jpg', 'png', 'gif'])
-        ) {
-            $inputs['image'] = Storage::put('videos', $request->file('image'));
-        }
-
-        if (
-            $request->hasFile('file') &&
-            in_array(Str::lower($request->file('file')->getClientOriginalExtension()), ['mp4', 'mov', 'wmv', 'avi', 'mkv', 'mpeg-2', 'flv'])
-        ) {
-            $inputs['file'] = Storage::put('videos', $request->file('file'));
-            $inputs['type'] = 'video';
-        }
-
-        $data->update($inputs);
+        $this->service->updateVideo(decrypt($id), $inputs, $request->file('image'), $request->file('file'));
         session()->flash('alert-success', trans("admin_lang.record_update_success"));
         return redirectRoute("{$this->pageUrl}.index");
     }
@@ -193,7 +148,7 @@ class VideoController extends Controller
             'page_title' => 'Admin | Manage  ' . ucwords($this->pageUrl),
             'langPath' => $this->langPath,
             'pagePath' => $this->pageUrl,
-            'category' => $this->Models::findOrFail(decrypt($id)),
+            'category' => $this->service->findVideoById(decrypt($id)),
             'locales' => config('translatable.locales'),
             'id' => encrypt($id),
         ]);
@@ -202,9 +157,7 @@ class VideoController extends Controller
     public function updateStatus(Request $request)
     {
         try {
-            $data = $this->Models::findOrFail($request->id);
-            $data->status = $request->status;
-            $data->save();
+            $this->service->updateVideoStatus($request->id, $request->status);
             return response(['label' => trans('admin_lang.status_change'), 'msg' => trans('admin_lang.status_change_successfully'), 'status' => 'success']);
         } catch (ModelNotFoundException $e) {
             return response(['label' => trans('admin_lang.error'), 'msg' => trans('admin_lang.something_went_wrong'), 'status' => 'failed']);
@@ -214,8 +167,7 @@ class VideoController extends Controller
     public function destroy($id)
     {
         try {
-            $data = $this->Models::findOrFail(decrypt($id));
-            $data->delete();
+            $this->service->deleteVideo(decrypt($id));
             return response(['label' => trans('admin_lang.record_delete'), 'msg' => trans("admin_lang.record_delete_success"), 'status' => 'success']);
         } catch (ModelNotFoundException $e) {
             return response(['label' => trans('admin_lang.error'), 'msg' => trans('admin_lang.something_went_wrong'), 'status' => 'failed']);

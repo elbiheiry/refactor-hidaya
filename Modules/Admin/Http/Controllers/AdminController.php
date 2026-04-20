@@ -4,27 +4,23 @@ namespace Modules\Admin\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Modules\Admin\Entities\Admin;
+use Modules\Admin\Services\AdminService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
-use Spatie\Permission\Models\Role;
 
 class AdminController extends Controller
 {
     public $pageUrl = "admin-user";
     public $viewPath = "admin::admins";
     public $langPath = "admin";
-    public Admin $Models;
     public array $sortable_columns = [];
 
-    public function __construct()
+    public function __construct(private readonly AdminService $service)
     {
         $this->middleware('permission:view-admin', ['only' => ['index', 'show']]);
         $this->middleware('permission:create-admin', ['only' => ['create', 'store']]);
         $this->middleware('permission:edit-admin', ['only' => ['edit', 'update']]);
         $this->middleware('permission:delete-admin', ['only' => ['destroy']]);
-
-        $this->Models = new Admin();
 
         $this->sortable_columns = [
             0 => 'id',
@@ -45,7 +41,7 @@ class AdminController extends Controller
             $draw = $request['draw'];
             $sortable_columns = $this->sortable_columns;
 
-            $query = $this->Models->with('roles')
+            $query = Admin::with('roles')
                 ->where('id', '>', 0);
 
             if ($search && !empty($search)) {
@@ -110,7 +106,7 @@ class AdminController extends Controller
 
     public function create(Request $request)
     {
-        $roles = Role::where('guard_name', 'admin')->get();
+        $roles = $this->service->getAdminRoles();
         $data = [
             "page_title" => "Admin | Create Admin",
             "langPath" => $this->langPath,
@@ -131,18 +127,15 @@ class AdminController extends Controller
         ]);
 
         try {
-            $admin = $this->Models->create([
+            $this->service->createAdmin([
                 'name' => $request->name,
                 'email' => $request->email,
                 'username' => $request->username,
-                'password' => Hash::make($request->password),
+                'password' => $request->password,
                 'is_active' => $request->has('is_active') ? 1 : 0,
                 'is_super_admin' => $request->has('is_super_admin') ? 1 : 0,
+                'roles' => $request->roles ?? [],
             ]);
-
-            if ($request->has('roles')) {
-                $admin->syncRoles($request->roles);
-            }
 
             session()->flash('alert-success', trans("admin_lang.record_add_success"));
             return redirectRoute($this->pageUrl . '.index');
@@ -155,7 +148,7 @@ class AdminController extends Controller
     public function show($id)
     {
         $id = decrypt($id);
-        $admin = $this->Models::with('roles')->findOrFail($id);
+        $admin = $this->service->findAdminById($id);
 
         $data = [
             'page_title' => 'Admin | View Admin',
@@ -170,8 +163,8 @@ class AdminController extends Controller
     public function edit($id)
     {
         $id = decrypt($id);
-        $admin = $this->Models::with('roles')->findOrFail($id);
-        $roles = Role::where('guard_name', 'admin')->get();
+        $admin = $this->service->findAdminById($id);
+        $roles = $this->service->getAdminRoles();
 
         $data = [
             'page_title' => 'Admin | Update Admin',
@@ -197,27 +190,15 @@ class AdminController extends Controller
         ]);
 
         try {
-            $admin = $this->Models::findOrFail($id);
-
-            $updateData = [
+            $this->service->updateAdmin($id, [
                 'name' => $request->name,
                 'email' => $request->email,
                 'username' => $request->username,
                 'is_active' => $request->has('is_active') ? 1 : 0,
                 'is_super_admin' => $request->has('is_super_admin') ? 1 : 0,
-            ];
-
-            if ($request->filled('password')) {
-                $updateData['password'] = Hash::make($request->password);
-            }
-
-            $admin->update($updateData);
-
-            if ($request->has('roles')) {
-                $admin->syncRoles($request->roles);
-            } else {
-                $admin->syncRoles([]);
-            }
+                'password' => $request->filled('password') ? $request->password : null,
+                'roles' => $request->roles ?? [],
+            ]);
 
             session()->flash('alert-success', trans("admin_lang.record_update_success"));
             return redirectRoute($this->pageUrl . '.index');
@@ -231,9 +212,7 @@ class AdminController extends Controller
     {
         $id = $request->id;
         try {
-            $admin = $this->Models::findOrFail($id);
-            $admin->is_active = $request->status;
-            $admin->save();
+            $this->service->updateAdminStatus($id, $request->status);
             return response(['label' => trans('admin_lang.status_change'), 'msg' => trans('admin_lang.status_change_successfully'), 'status' => 'success']);
         } catch (\Exception $e) {
             return response(['label' => trans('admin_lang.error'), 'msg' => trans('admin_lang.something_went_wrong'), 'status' => 'failed']);
@@ -249,8 +228,7 @@ class AdminController extends Controller
                 return response(['label' => trans('admin_lang.error'), 'msg' => 'Cannot delete your own account', 'status' => 'failed']);
             }
 
-            $admin = $this->Models::findOrFail($id);
-            $admin->delete();
+            $this->service->deleteAdmin($id);
             return response(['label' => trans('admin_lang.record_delete'), 'msg' => trans("admin_lang.record_delete_success"), 'status' => 'success']);
         } catch (\Exception $e) {
             return response(['label' => trans('admin_lang.error'), 'msg' => trans('admin_lang.something_went_wrong'), 'status' => 'failed']);

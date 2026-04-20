@@ -4,30 +4,24 @@ namespace Modules\AlbumBanner\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Modules\AlbumBanner\Http\Requests\AlbumBannerRequest;
-use Modules\AlbumBanner\Entities\AlbumBanner;
+use Modules\AlbumBanner\Services\AlbumBannerService;
 use Modules\Music\Entities\MusicAlbum;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Illuminate\Support\Facades\{Auth, Storage};
 
 class AlbumBannerController extends Controller
 {
     public $pageUrl = "album_banner";
     public $langPath = "top_pic";
     public $pageTitle = 'Admin | Manage';
-    public AlbumBanner $Models;
     public array $sortable_columns = [];
 
-
-    public function __construct()
+    public function __construct(private readonly AlbumBannerService $service)
     {
         $this->middleware('permission:view-album-banner', ['only' => ['index', 'show']]);
         $this->middleware('permission:create-album-banner', ['only' => ['create', 'store']]);
         $this->middleware('permission:edit-album-banner', ['only' => ['edit', 'update']]);
         $this->middleware('permission:delete-album-banner', ['only' => ['destroy']]);
-
-        $this->Models = new AlbumBanner();
 
         $this->sortable_columns = [
             0 => 'album_banners.id',
@@ -50,8 +44,8 @@ class AlbumBannerController extends Controller
             $order = $orderby != "" ? $request['order']['0']['dir'] : "";
             $draw = $request['draw'];
             $sortable_columns = $this->sortable_columns;
-            $totaldata = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)->count();
-            $response = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)
+            $totaldata = $this->service->getPaginated($limit, $start, $search, $sortable_columns[$orderby], $order)->count();
+            $response = $this->service->getPaginated($limit, $start, $search, $sortable_columns[$orderby], $order)
                 ->offset($start)
                 ->limit($limit)
                 ->get();
@@ -74,16 +68,15 @@ class AlbumBannerController extends Controller
                 $u['created_at'] = $value->created_at->format('M d, Y');
                 $u['status'] = createStatus($value->status, $value->id, ['1' => 'Active', '0' => 'Inactive'], 'changeStatus', $this->pageUrl . '.status')->toHtml();
                 $u['actions'] = '<div class="btn-group" role="group" aria-label="User Actions">';
-                if (Auth::user()->role_id != 2) {
-                    $u['actions'] .= createEditAction($this->pageUrl . '.edit', [encrypt($value->id)]);
-                    $u['actions'] .= createViewAction($this->pageUrl . '.show', [encrypt($value->id)]);
-                    $u['actions'] .= '<a href="javascript:void(0)" 
+
+                $u['actions'] .= createEditAction($this->pageUrl . '.edit', [encrypt($value->id)]);
+                $u['actions'] .= createViewAction($this->pageUrl . '.show', [encrypt($value->id)]);
+                $u['actions'] .= '<a href="javascript:void(0)" 
                     class="btn btn-xs btn-danger delete-cat" 
                     title="' . __('admin_lang.delete') .
-                        '" data-msg="' . __('admin_lang.delete_msg') .
-                        '" data-route="' . routeUser($this->pageUrl . '.destroy', [encrypt($value->id)]) .
-                        '" data-base_url="' . routeUser($this->pageUrl . '.index', null) . '"><i class="fas fa-trash"></i></a>';
-                }
+                    '" data-msg="' . __('admin_lang.delete_msg') .
+                    '" data-route="' . routeUser($this->pageUrl . '.destroy', [encrypt($value->id)]) .
+                    '" data-base_url="' . routeUser($this->pageUrl . '.index', null) . '"><i class="fas fa-trash"></i></a>';
                 $u['actions'] .= '</div>';
                 $datas[] = $u;
                 $i++;
@@ -139,31 +132,14 @@ class AlbumBannerController extends Controller
     public function store(AlbumBannerRequest $request)
     {
         $input = $request->validated();
-        $message = [
-            //'title.required' => trans('validate.title_required'),
-            //'image.required' => trans('validate.image_required'),
-        ];
+        $input['status'] = 1;
 
         try {
-            $data = new $this->Models;
-            $data->music_album_id = $input['music_album_id'];
-            $data->status = 1;
-            if (!empty($request->file('image'))) {
-                $extension = $request->file('image')->getClientOriginalExtension();
-                $size = getimagesize($request->file('image'));
-                if (in_array($extension, ['jpeg', 'jpg', 'JPG', 'JPEG', 'png', 'PNG', 'gif', 'GIF'])) {
-                    $fileNameExt = time();
-                    $fileName = $fileNameExt . '.' . $extension;
-                    $imagePath = 'album_banner';
-                    $s = Storage::put($imagePath, $request->file('image'));
-                    $data->image = $s;
-                }
-            }
-            $data->save();
+            $this->service->create($input, $request->file('image'));
             session()->flash('alert-success', trans("admin_lang.record_add_success"));
             return redirectRoute($this->pageUrl . '.index');
         } catch (ModelNotFoundException $e) {
-            session()->flash('alert-danger', $message);
+            session()->flash('alert-danger', []);
             return redirect()->back();
         }
     }
@@ -177,7 +153,7 @@ class AlbumBannerController extends Controller
     public function show($id)
     {
         $id = decrypt($id);
-        $category = $this->Models::findOrFail($id);
+        $category = $this->service->findById($id);
         $sdata = [
             'page_title' => 'Admin | Manage  ' . ucwords($this->pageUrl),
             'langPath' => $this->langPath,
@@ -198,7 +174,7 @@ class AlbumBannerController extends Controller
     {
         $id = decrypt($id);
 
-        $datas = $this->Models::where('id', $id)->first();
+        $datas = $this->service->findById($id);
         $categories = MusicAlbum::where('status', 1)
             ->with('translations')
             ->get()
@@ -228,9 +204,7 @@ class AlbumBannerController extends Controller
     {
         $id = $request->id;
         try {
-            $data = $this->Models::findOrFail($id);
-            $data->status = $request->status;
-            $data->save();
+            $this->service->updateStatus($id, $request->status);
             return response(['label' => trans('admin_lang.status_change'), 'msg' => trans('admin_lang.status_change_successfully'), 'status' => 'success']);
         } catch (ModelNotFoundException $e) {
             return response(['label' => trans('admin_lang.error'), 'msg' => $e->getMessage() . $e->getLine(), 'status' => 'failed']);
@@ -240,48 +214,22 @@ class AlbumBannerController extends Controller
     {
         $id = decrypt($id);
         $input = $request->validated();
-        $message = [
-            //'title.required' => trans('validate.title_required'),
-        ];
 
         try {
-            $data = $this->Models::where(['id' => $id])->first();
-            if (!isset($data)) {
-                $data = new $this->Models;
-            }
-            $data->music_album_id = $input['music_album_id'];
-            if (!empty($request->file('image'))) {
-                $extension = $request->file('image')->getClientOriginalExtension();
-                $size = getimagesize($request->file('image'));
-                if (in_array($extension, ['jpeg', 'jpg', 'JPG', 'JPEG', 'png', 'PNG', 'gif', 'GIF'])) {
-                    $fileNameExt = time();
-                    $fileName = $fileNameExt . '.' . $extension;
-                    $imagePath = 'album_banner';
-                    $s = Storage::put($imagePath, $request->file('image'));
-                    $data->image = $s;
-                }
-            }
-            $data->save();
+            $this->service->update($id, $input, $request->file('image'));
             session()->flash('alert-success', trans("admin_lang.record_update_success"));
             return redirectRoute($this->pageUrl . '.index');
         } catch (ModelNotFoundException $e) {
-            session()->flash('alert-danger', $message);
+            session()->flash('alert-danger', []);
             return redirect()->back();
         }
     }
 
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
     public function destroy($id)
     {
         $id = decrypt($id);
         try {
-            $data = $this->Models::findOrFail($id);
-            $data->delete();
+            $this->service->delete($id);
             return response(['label' => trans('admin_lang.record_delete'), 'msg' => trans("admin_lang.record_delete_success"), 'status' => 'success']);
         } catch (ModelNotFoundException $e) {
             return response(['label' => trans('admin_lang.error'), 'msg' => trans('admin_lang.something_went_wrong'), 'status' => 'failed']);

@@ -3,7 +3,7 @@
 namespace Modules\Music\Providers;
 
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Database\Eloquent\Factory;
+use Illuminate\Support\Facades\Config;
 
 class MusicServiceProvider extends ServiceProvider
 {
@@ -38,6 +38,10 @@ class MusicServiceProvider extends ServiceProvider
     public function register()
     {
         $this->app->register(RouteServiceProvider::class);
+        $this->app->bind(
+            \Modules\Music\Interfaces\MusicInterface::class,
+            \Modules\Music\Repositories\MusicRepository::class
+        );
     }
 
     /**
@@ -103,7 +107,7 @@ class MusicServiceProvider extends ServiceProvider
     private function getPublishableViewPaths(): array
     {
         $paths = [];
-        foreach (\Config::get('view.paths') as $path) {
+        foreach (Config::get('view.paths') as $path) {
             if (is_dir($path . '/modules/' . $this->moduleNameLower)) {
                 $paths[] = $path . '/modules/' . $this->moduleNameLower;
             }

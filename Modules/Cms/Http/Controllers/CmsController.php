@@ -2,7 +2,7 @@
 
 namespace Modules\Cms\Http\Controllers;
 
-use Modules\Cms\Entities\Cms;
+use Modules\Cms\Services\CmsService;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use Modules\Cms\Http\Requests\CmsRequest;
@@ -15,12 +15,10 @@ class CmsController extends Controller
     public $pageUrl = "cms";
     public $langPath = "cms";
 
-    public Cms $Models;
     public array $sortable_columns = [];
 
-    public function __construct()
+    public function __construct(private readonly CmsService $service)
     {
-        $this->Models = new Cms();
         $this->sortable_columns = [
             0 => 'id',
             1 => 'title',
@@ -38,8 +36,8 @@ class CmsController extends Controller
             $order = $orderby != "" ? $request['order']['0']['dir'] : "";
             $draw = $request['draw'];
 
-            $totaldata = $this->Models->getModel($limit, $start, $search, $this->sortable_columns[$orderby], $order)->count();
-            $response = $this->Models->getModel($limit, $start, $search, $this->sortable_columns[$orderby], $order)
+            $totaldata = $this->service->getPaginated($limit, $start, $search, $this->sortable_columns[$orderby], $order)->count();
+            $response = $this->service->getPaginated($limit, $start, $search, $this->sortable_columns[$orderby], $order)
                 ->offset($start)
                 ->limit($limit)
                 ->get();
@@ -97,10 +95,7 @@ class CmsController extends Controller
     public function store(CmsRequest $request)
     {
         $input = $request->all();
-        $data = new $this->Models;
-
-        $input['slug'] = Str::slug($input['en']['title'] ?? '', '-');
-        $data->create($input);
+        $this->service->create($input);
 
         session()->flash('alert-success', trans("admin_lang.record_add_success"));
         return redirect()->route(routeUser($this->pageUrl . '.index'));
@@ -109,7 +104,7 @@ class CmsController extends Controller
     public function edit($id)
     {
         $id = decrypt($id);
-        $datas = Cms::where('id', $id)->first();
+        $datas = $this->service->findById($id);
         $data = [
             'page_title' => 'Admin | Update  ' . ucwords(trans('admin_lang.' . $this->langPath)),
             'sdata' => $datas,
@@ -123,22 +118,14 @@ class CmsController extends Controller
     public function update(CmsRequest $request, $id)
     {
         $id = decrypt($id);
-        $data = Cms::where('id', $id)->first();
         $input = $request->all();
 
         try {
-            $currentEnTitle = $data->translate('en')?->title ?? '';
-            $newEnTitle = $input['en']['title'] ?? '';
-
-            if ($currentEnTitle != $newEnTitle) {
-                $input['slug'] = Str::slug($newEnTitle, '-');
-            }
-            $data->update($input);
+            $this->service->update($id, $input);
             session()->flash('alert-success', trans("admin_lang.record_update_success"));
             return redirect()->route(routeUser($this->pageUrl . '.index'));
         } catch (ModelNotFoundException $e) {
-            $message = trans("admin_lang.record_update_failed");
-            session()->flash('alert-danger', $message);
+            session()->flash('alert-danger', trans("admin_lang.record_update_failed"));
             return redirect()->back();
         }
     }
@@ -146,7 +133,7 @@ class CmsController extends Controller
     public function show(Request $request)
     {
         $id = decrypt($request->id);
-        $datas = Cms::where('id', $id)->first();
+        $datas = $this->service->findById($id);
         $data = [
             'page_title' => 'Admin | View  ' . ucwords(trans('admin_lang.' . $this->langPath)),
             'sdata' => $datas,
@@ -160,9 +147,7 @@ class CmsController extends Controller
     {
         $id = $request->id;
         try {
-            $data = Cms::findOrFail($id);
-            $data->status = $request->status;
-            $data->save();
+            $this->service->updateStatus($id, $request->status);
             return response(['label' => 'Record Update', 'msg' => trans("admin_lang.status_update_success"), 'status' => 'success']);
         } catch (ModelNotFoundException $e) {
             session()->flash('alert-danger', trans("admin_lang.status_update_failed"));
@@ -173,8 +158,7 @@ class CmsController extends Controller
     {
         $id = decrypt($id);
         try {
-            $data = Cms::findOrFail($id);
-            $data->delete();
+            $this->service->delete($id);
             return response(['label' => 'Record Delete', 'msg' => trans("admin_lang.record_delete_success"), 'status' => 'success']);
         } catch (ModelNotFoundException $e) {
             return response(['label' => 'Error', 'msg' => trans("admin_lang.something_went_wrong"), 'status' => 'failed']);

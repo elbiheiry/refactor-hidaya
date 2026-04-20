@@ -6,10 +6,9 @@ use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
 use Modules\Radio\Http\Requests\TimeSlotRequest;
-use Modules\Dua\Entities\DuaCategory;
-use Illuminate\Support\Facades\{Validator, Auth};
+use Modules\Radio\Services\RadioService;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Modules\Radio\Entities\TimeSlot;
 
 class TimeSlotController extends Controller
 {
@@ -17,13 +16,10 @@ class TimeSlotController extends Controller
     public $pageUrl = "timeslots";
     public $langPath = "timeslots";
     public $pageTitle = 'Admin | Manage';
-    public TimeSlot $Models;
     public array $sortable_columns = [];
 
-    public function __construct()
+    public function __construct(private readonly RadioService $service)
     {
-        $this->Models = new TimeSlot();
-
         $this->sortable_columns = [
             0 => 'id',
             1 => 'title',
@@ -41,17 +37,15 @@ class TimeSlotController extends Controller
             $order = $orderby != "" ? $request['order']['0']['dir'] : "";
             $draw = $request['draw'];
             $sortable_columns = $this->sortable_columns;
-            $totaldata = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)->count();
-            $response = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)
+            $totaldata = $this->service->getTimeSlotsPaginated($limit, $start, $search, $sortable_columns[$orderby], $order)->count();
+            $response = $this->service->getTimeSlotsPaginated($limit, $start, $search, $sortable_columns[$orderby], $order)
                 ->offset($start)
                 ->limit($limit)
                 ->get();
             if (!$response) {
                 $data = [];
-                $paging = [];
             } else {
                 $data = $response;
-                $paging = $response;
             }
 
             $datas = array();
@@ -62,12 +56,9 @@ class TimeSlotController extends Controller
                 $u['start_time'] = $value->start_time;
                 $u['end_time'] = $value->end_time;
                 $u['created_at'] = $value->created_at->format('M d, Y');
-                //$u['status'] = createStatus($value->status, $value->id, ['1' => 'Active', '0' => 'Inactive'], 'changeStatus', $this->pageUrl . '.status')->toHtml();
                 $u['actions'] = '<div class="btn-group" role="group" aria-label="User Actions">';
                 if (Auth::user()->role_id != 2) {
                     $u['actions'] .= createEditAction($this->pageUrl . '.edit', [encrypt($value->id)]);
-                    //$u['actions'] .= createViewAction($this->pageUrl . '.show', [encrypt($value->id)]);
-                    //$u['actions'] .= '<a href="javascript:void(0)" class="btn btn-xs btn-danger delete-cat" title="' . __('admin_lang.delete') . '" data-msg="' . __('admin_lang.delete_msg') . '" data-route="' . routeUser($this->pageUrl . '.delete', [encrypt($value->id)]) . '" data-base_url="' . routeUser($this->pageUrl . '.index',null) . '"><i class="fas fa-trash"></i></a>';
                 }
                 $u['actions'] .= '</div>';
                 $datas[] = $u;
@@ -110,19 +101,12 @@ class TimeSlotController extends Controller
             ->unique()
             ->values()
             ->all();
-        $message = [
-            //'title.required' => trans('validate.title_required'),
-            //'image.required' => trans('validate.image_required'),
-        ];
-
         try {
-            foreach ($tenantIds as $tenantId) {
-                $this->Models->create(array_merge($input, ['tenant_id' => $tenantId]));
-            }
+            $this->service->createTimeSlotForTenants($input, $tenantIds);
             session()->flash('alert-success', trans("admin_lang.record_add_success"));
             return redirectRoute($this->pageUrl . '.index');
         } catch (ModelNotFoundException $e) {
-            session()->flash('alert-danger', $message);
+            session()->flash('alert-danger', trans("admin_lang.something_went_wrong"));
             return redirect()->back();
         }
     }
@@ -130,8 +114,7 @@ class TimeSlotController extends Controller
     public function edit($id)
     {
         $id = decrypt($id);
-
-        $datas = $this->Models::withoutGlobalScopes()->where('id', $id)->first();
+        $datas = $this->service->findTimeSlotById($id);
         $tenants = Tenant::pluck('name', 'id')->toArray();
         $data = [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
@@ -147,20 +130,12 @@ class TimeSlotController extends Controller
     {
         $id = decrypt($id);
         $input = $request->except([]);
-        $message = [
-            //'title.required' => trans('validate.title_required'),
-        ];
         try {
-            $data = $this->Models::where(['id' => $id])->first();
-            if (!isset($data)) {
-                $data = new $this->Models;
-            }
-
-            $data->update($input);
+            $this->service->updateTimeSlot($id, $input);
             session()->flash('alert-success', trans("admin_lang.record_update_success"));
             return redirectRoute($this->pageUrl . '.index');
         } catch (ModelNotFoundException $e) {
-            session()->flash('alert-danger', $message);
+            session()->flash('alert-danger', trans("admin_lang.something_went_wrong"));
             return redirect()->back();
         }
     }
@@ -168,7 +143,7 @@ class TimeSlotController extends Controller
     public function show(Request $request, $id)
     {
         $id = decrypt($id);
-        $category = $this->Models::findOrFail($id);
+        $category = $this->service->findTimeSlotById($id);
         $sdata = [
             'page_title' => 'Admin | Manage  ' . ucwords($this->pageUrl),
             'langPath' => $this->langPath,
@@ -185,8 +160,7 @@ class TimeSlotController extends Controller
         $id = decrypt($request->id);
 
         try {
-            $data = $this->Models::findOrFail($id);
-            $data->delete();
+            $this->service->deleteTimeSlot($id);
             return response(['label' => trans('admin_lang.record_delete'), 'msg' => trans("admin_lang.record_delete_success"), 'status' => 'success']);
         } catch (ModelNotFoundException $e) {
             return response(['label' => trans('admin_lang.error'), 'msg' => trans('admin_lang.something_went_wrong'), 'status' => 'failed']);

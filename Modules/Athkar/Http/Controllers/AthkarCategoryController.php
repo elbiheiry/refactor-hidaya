@@ -6,10 +6,8 @@ use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
 use Modules\Athkar\Http\Requests\AthkarCategoryRequest;
+use Modules\Athkar\Services\AthkarService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Illuminate\Support\Facades\{Auth, Storage, Validator};
-use Modules\Athkar\Entities\{AthkarCategory, AthkarSubcategory};
-use Illuminate\Support\Str;
 
 class AthkarCategoryController extends Controller
 {
@@ -17,17 +15,14 @@ class AthkarCategoryController extends Controller
     public $pageUrl = "athkar_category";
     public $langPath = "athkar_category";
     public $pageTitle = 'Admin | Manage';
-    public AthkarCategory $Models;
     public array $sortable_columns = [];
 
-    public function __construct()
+    public function __construct(private readonly AthkarService $service)
     {
         $this->middleware('permission:view-athkar-category', ['only' => ['index', 'show']]);
         $this->middleware('permission:create-athkar-category', ['only' => ['create', 'store']]);
         $this->middleware('permission:edit-athkar-category', ['only' => ['edit', 'update']]);
         $this->middleware('permission:delete-athkar-category', ['only' => ['destroy']]);
-
-        $this->Models = new AthkarCategory();
 
         $this->sortable_columns = [
             0 => 'id',
@@ -46,8 +41,8 @@ class AthkarCategoryController extends Controller
             $order = $orderby != "" ? $request['order']['0']['dir'] : "";
             $draw = $request['draw'];
             $sortable_columns = $this->sortable_columns;
-            $totaldata = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)->count();
-            $response = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)
+            $totaldata = $this->service->getCategoriesPaginated($limit, $start, $search, $sortable_columns[$orderby], $order)->count();
+            $response = $this->service->getCategoriesPaginated($limit, $start, $search, $sortable_columns[$orderby], $order)
                 ->offset($start)
                 ->limit($limit)
                 ->get();
@@ -68,11 +63,10 @@ class AthkarCategoryController extends Controller
                 $u['created_at'] = $value->created_at->format('M d, Y');
                 $u['status'] = createStatus($value->status, $value->id, ['1' => 'Active', '0' => 'Inactive'], 'changeStatus', $this->pageUrl . '.status')->toHtml();
                 $u['actions'] = '<div class="btn-group" role="group" aria-label="User Actions">';
-                if (Auth::user()->role_id != 2) {
-                    $u['actions'] .= createEditAction($this->pageUrl . '.edit', [encrypt($value->id)]);
-                    $u['actions'] .= createViewAction($this->pageUrl . '.show', [encrypt($value->id)]);
-                    $u['actions'] .= '<a href="javascript:void(0)" class="btn btn-xs btn-danger delete-cat" title="' . __('admin_lang.delete') . '" data-msg="' . __('admin_lang.delete_msg') . '" data-route="' . routeUser($this->pageUrl . '.destroy', [encrypt($value->id)]) . '" data-base_url="' . routeUser($this->pageUrl . '.index', null) . '"><i class="fas fa-trash"></i></a>';
-                }
+
+                $u['actions'] .= createEditAction($this->pageUrl . '.edit', [encrypt($value->id)]);
+                $u['actions'] .= createViewAction($this->pageUrl . '.show', [encrypt($value->id)]);
+                $u['actions'] .= '<a href="javascript:void(0)" class="btn btn-xs btn-danger delete-cat" title="' . __('admin_lang.delete') . '" data-msg="' . __('admin_lang.delete_msg') . '" data-route="' . routeUser($this->pageUrl . '.destroy', [encrypt($value->id)]) . '" data-base_url="' . routeUser($this->pageUrl . '.index', null) . '"><i class="fas fa-trash"></i></a>';
                 $u['actions'] .= '</div>';
                 $datas[] = $u;
                 $i++;
@@ -111,33 +105,16 @@ class AthkarCategoryController extends Controller
     {
         $input = $request->except(['image', 'tenant_ids']);
         $tenantIds = collect($request->input('tenant_ids', [$request->input('tenant_id')]))
-            ->filter()
-            ->unique()
-            ->values()
-            ->all();
-        $message = [
-            //'title.required' => trans('validate.title_required'),
-            //'image.required' => trans('validate.image_required'),
-        ];
+            ->filter()->unique()->values()->all();
 
         try {
-            if (!empty($request->file('image'))) {
-                $extension = $request->file('image')->getClientOriginalExtension();
-                if (in_array($extension, ['jpeg', 'jpg', 'JPG', 'JPEG', 'png', 'PNG', 'gif', 'GIF'])) {
-                    $fileNameExt = time();
-                    $fileName = $fileNameExt . '.' . $extension;
-                    $imagePath = 'athkar_category';
-                    $s = Storage::put($imagePath, ($request->file('image')));
-                    $input['image'] = $s;
-                }
-            }
             foreach ($tenantIds as $tenantId) {
-                $this->Models->create(array_merge($input, ['tenant_id' => $tenantId]));
+                $this->service->createCategory(array_merge($input, ['tenant_id' => $tenantId]), $request->file('image'));
             }
             session()->flash('alert-success', trans("admin_lang.record_add_success"));
             return redirectRoute($this->pageUrl . '.index');
         } catch (ModelNotFoundException $e) {
-            session()->flash('alert-danger', $message);
+            session()->flash('alert-danger', []);
             return redirect()->back();
         }
     }
@@ -146,7 +123,7 @@ class AthkarCategoryController extends Controller
     {
         $id = decrypt($id);
 
-        $datas = $this->Models::withoutGlobalScopes()->where('id', $id)->first();
+        $datas = $this->service->findCategoryById($id);
         $tenants = Tenant::pluck('name', 'id')->toArray();
         $data = [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
@@ -162,26 +139,14 @@ class AthkarCategoryController extends Controller
     {
         $id = decrypt($id);
         $input = $request->except('image');
-        $message = [
-            //'title.required' => trans('validate.title_required'),
-        ];
+        $input['for_kids'] = isset($input['for_kids']) ? 1 : 0;
 
         try {
-            $data = $this->Models::where(['id' => $id])->first();
-
-            $input['for_kids'] = isset($input['for_kids']) ? 1 : 0;
-
-            if (
-                $request->hasFile('image') &&
-                in_array(Str::lower($request->file('image')->getClientOriginalExtension()), ['jpeg', 'jpg', 'JPG', 'JPEG', 'png', 'PNG', 'gif', 'GIF'])
-            ) {
-                $input['image'] = Storage::put('athkar_category', $request->file('image'));
-            }
-            $data->update($input);
+            $this->service->updateCategory($id, $input, $request->file('image'));
             session()->flash('alert-success', trans("admin_lang.record_update_success"));
             return redirectRoute($this->pageUrl . '.index');
         } catch (ModelNotFoundException $e) {
-            session()->flash('alert-danger', $message);
+            session()->flash('alert-danger', []);
             return redirect()->back();
         }
     }
@@ -189,7 +154,7 @@ class AthkarCategoryController extends Controller
     public function show($id)
     {
         $id = decrypt($id);
-        $category = $this->Models::findOrFail($id);
+        $category = $this->service->findCategoryById($id);
         $sdata = [
             'page_title' => 'Admin | Manage  ' . ucwords($this->pageUrl),
             'langPath' => $this->langPath,
@@ -205,9 +170,7 @@ class AthkarCategoryController extends Controller
     {
         $id = $request->id;
         try {
-            $data = $this->Models::findOrFail($id);
-            $data->status = $request->status;
-            $data->save();
+            $this->service->updateCategoryStatus($id, $request->status);
             return response(['label' => trans('admin_lang.status_change'), 'msg' => trans('admin_lang.status_change_successfully'), 'status' => 'success']);
         } catch (ModelNotFoundException $e) {
             return response(['label' => trans('admin_lang.error'), 'msg' => trans('admin_lang.something_went_wrong'), 'status' => 'failed']);
@@ -219,12 +182,11 @@ class AthkarCategoryController extends Controller
         $id = decrypt($id);
 
         try {
-            $is_exist = AthkarSubcategory::where('athkar_category_id', $id)->count();
+            $is_exist = \Modules\Athkar\Entities\AthkarSubcategory::where('athkar_category_id', $id)->count();
             if ($is_exist > 0) {
                 return response(['label' => trans('admin_lang.record_delete'), 'msg' => trans("admin_lang.record_delete_validation_failed"), 'status' => 'failed']);
             }
-            $data = $this->Models::findOrFail($id);
-            $data->delete();
+            $this->service->deleteCategory($id);
             return response(['label' => trans('admin_lang.record_delete'), 'msg' => trans("admin_lang.record_delete_success"), 'status' => 'success']);
         } catch (ModelNotFoundException $e) {
             return response(['label' => trans('admin_lang.error'), 'msg' => trans('admin_lang.something_went_wrong'), 'status' => 'failed']);

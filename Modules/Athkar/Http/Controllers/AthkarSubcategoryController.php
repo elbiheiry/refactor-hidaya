@@ -4,12 +4,12 @@ namespace Modules\Athkar\Http\Controllers;
 
 use App\Models\Tenant;
 use Modules\Reciter\Entities\Reciter;
-use Modules\Athkar\Entities\{AthkarCategory, AthkarSubcategory};
-use App\Lib\VIDEOSTREAM;
+use Modules\Athkar\Entities\AthkarCategory;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use Modules\Athkar\Http\Requests\AthkarSubCategoryRequest;
-use Illuminate\Support\Facades\{Auth, Validator, Storage};
+use Modules\Athkar\Services\AthkarService;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\View\View;
 
@@ -18,21 +18,18 @@ class AthkarSubcategoryController extends Controller
     public $pageUrl = "athkar_subcategory";
     public $langPath = "athkar_subcategory";
     public $pageTitle = 'Admin | Manage';
-    public $Models;
     public $sortable_columns = [
         0 => 'id',
         1 => 'title',
         3 => 'created_at'
     ];
 
-    public function __construct()
+    public function __construct(private readonly AthkarService $service)
     {
         $this->middleware('permission:view-athkar-subcategory', ['only' => ['index', 'show']]);
         $this->middleware('permission:create-athkar-subcategory', ['only' => ['create', 'store']]);
         $this->middleware('permission:edit-athkar-subcategory', ['only' => ['edit', 'update']]);
         $this->middleware('permission:delete-athkar-subcategory', ['only' => ['destroy']]);
-
-        $this->Models = new AthkarSubcategory();
     }
 
     public function index(Request $request)
@@ -45,8 +42,8 @@ class AthkarSubcategoryController extends Controller
             $order = $orderby != "" ? $request['order']['0']['dir'] : "";
             $draw = $request['draw'];
             $sortable_columns = $this->sortable_columns;
-            $totaldata = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)->count();
-            $response = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)
+            $totaldata = $this->service->getSubcategoriesPaginated($limit, $start, $search, $sortable_columns[$orderby], $order)->count();
+            $response = $this->service->getSubcategoriesPaginated($limit, $start, $search, $sortable_columns[$orderby], $order)
                 ->offset($start)
                 ->limit($limit)
                 ->get();
@@ -110,35 +107,10 @@ class AthkarSubcategoryController extends Controller
     {
         $data = $request->except(['tenant_ids']);
         $tenantIds = collect($request->input('tenant_ids', [$request->input('tenant_id')]))
-            ->filter()
-            ->unique()
-            ->values()
-            ->all();
-
+            ->filter()->unique()->values()->all();
         $data['reciter_id'] = $request->reciter_id ?? 0;
         $data['status'] = true;
-
-        if ($request->hasFile('audio')) {
-            $extension = $request->file('audio')->getClientOriginalExtension();
-            if (in_array($extension, ['mp3', 'wav'])) {
-                $data['audio'] = Storage::put('athkar_subcategory', $request->file('audio'));
-                $data['type'] = 'audio';
-            } else if (in_array($extension, ['mp4', 'MP4', 'mov', 'MOV', 'wmv', 'WMV', 'avi', 'AVI', 'mkv', 'MKV', 'flv', 'FLV', 'MPEG-2', 'mpeg-2'])) {
-                $data['audio'] = Storage::put('athkar_subcategory', $request->file('audio'));
-                $data['type'] = 'video';
-            }
-            $audio = new VIDEOSTREAM;
-            $audio->load($request->file('audio'));
-            $data['duration'] = $audio->getDuration();
-        } else {
-            $data['type'] = 'text';
-            $data['duration'] = 0;
-        }
-
-        foreach ($tenantIds as $tenantId) {
-            $this->Models->create(array_merge($data, ['tenant_id' => $tenantId]));
-        }
-
+        $this->service->createSubcategory($data, $tenantIds, $request->file('audio'));
         session()->flash('alert-success', trans("admin_lang.record_add_success"));
         return redirectRoute("{$this->pageUrl}.index");
     }
@@ -148,7 +120,7 @@ class AthkarSubcategoryController extends Controller
         $tenants = Tenant::pluck('name', 'id')->toArray();
         return view("athkar::athkar_subcategory.edit", [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
-            'sdata' => $this->Models::withoutGlobalScopes()->findOrFail(decrypt($id)),
+            'sdata' => $this->service->findSubcategoryById(decrypt($id)),
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
             'categories' => AthkarCategory::whereStatus(true)->orderBy('id')->get()->pluck('title', 'id'),
@@ -159,32 +131,9 @@ class AthkarSubcategoryController extends Controller
 
     public function update(AthkarSubCategoryRequest $request, $id)
     {
-        try {
-            $data = $this->Models::find(decrypt($id));
-        } catch (ModelNotFoundException) {
-            session()->flash('alert-danger', []);
-            return redirect()->back();
-        }
         $inputs = $request->all();
-
         $inputs['reciter_id'] = $request->reciter_id ?? 0;
-
-        if ($request->hasFile('audio')) {
-            $extension = $request->file('audio')->getClientOriginalExtension();
-            if (in_array($extension, ['mp3', 'wav'])) {
-                $inputs['audio'] = Storage::put('athkar_subcategory', $request->file('audio'));
-                $inputs['type'] = 'audio';
-            } else if (in_array($extension, ['mp4', 'MP4', 'mov', 'MOV', 'wmv', 'WMV', 'avi', 'AVI', 'mkv', 'MKV', 'flv', 'FLV', 'MPEG-2', 'mpeg-2'])) {
-                $inputs['audio'] = Storage::put('athkar_subcategory', $request->file('audio'));
-                $inputs['type'] = 'video';
-            }
-
-            $audio = new VIDEOSTREAM;
-            $audio->load($request->file('audio'));
-            $inputs['duration'] = $audio->getDuration();
-        }
-
-        $data->update($inputs);
+        $this->service->updateSubcategory(decrypt($id), $inputs, $request->file('audio'));
         session()->flash('alert-success', trans("admin_lang.record_update_success"));
         return redirectRoute("{$this->pageUrl}.index");
     }
@@ -195,7 +144,7 @@ class AthkarSubcategoryController extends Controller
             'page_title' => 'Admin | Manage  ' . ucwords($this->pageUrl),
             'langPath' => $this->langPath,
             'pagePath' => $this->pageUrl,
-            'category' => $this->Models::with('category')->findOrFail(decrypt($id)),
+            'category' => $this->service->findSubcategoryById(decrypt($id)),
             'locales' => config('translatable.locales'),
             'id' => encrypt($id),
         ]);
@@ -204,9 +153,7 @@ class AthkarSubcategoryController extends Controller
     public function updateStatus(Request $request)
     {
         try {
-            $data = $this->Models::findOrFail($request->id);
-            $data->status = $request->status;
-            $data->save();
+            $this->service->updateSubcategoryStatus($request->id, $request->status);
             return response(['label' => trans('admin_lang.status_change'), 'msg' => trans('admin_lang.status_change_successfully'), 'status' => 'success']);
         } catch (ModelNotFoundException $e) {
             return response(['label' => trans('admin_lang.error'), 'msg' => trans('admin_lang.something_went_wrong'), 'status' => 'failed']);
@@ -216,19 +163,10 @@ class AthkarSubcategoryController extends Controller
     public function destroy($id)
     {
         try {
-            $data = $this->Models::findOrFail(decrypt($id));
-            $data->delete();
-            return response([
-                'label' => trans('admin_lang.record_delete'),
-                'msg' => trans("admin_lang.record_delete_success"),
-                'status' => 'success'
-            ]);
+            $this->service->deleteSubcategory(decrypt($id));
+            return response(['label' => trans('admin_lang.record_delete'), 'msg' => trans("admin_lang.record_delete_success"), 'status' => 'success']);
         } catch (ModelNotFoundException) {
-            return response([
-                'label' => trans('admin_lang.error'),
-                'msg' => trans('admin_lang.something_went_wrong'),
-                'status' => 'failed'
-            ]);
+            return response(['label' => trans('admin_lang.error'), 'msg' => trans('admin_lang.something_went_wrong'), 'status' => 'failed']);
         }
     }
 }

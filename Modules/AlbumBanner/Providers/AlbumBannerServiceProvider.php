@@ -3,7 +3,6 @@
 namespace Modules\AlbumBanner\Providers;
 
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Database\Eloquent\Factory;
 use Illuminate\Support\Facades\Config;
 
 class AlbumBannerServiceProvider extends ServiceProvider
@@ -39,6 +38,10 @@ class AlbumBannerServiceProvider extends ServiceProvider
     public function register()
     {
         $this->app->register(RouteServiceProvider::class);
+        $this->app->bind(
+            \Modules\AlbumBanner\Interfaces\AlbumBannerInterface::class,
+            \Modules\AlbumBanner\Repositories\AlbumBannerRepository::class
+        );
     }
 
     /**

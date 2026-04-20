@@ -11,6 +11,7 @@ use Modules\User\Entities\User;
 use Modules\Athkar\Entities\AthkarSubcategory;
 use Modules\Dua\Entities\DuaSubcategory;
 use Modules\Radio\Entities\{Playlist, TimeSlot};
+use Modules\Radio\Services\RadioService;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -19,7 +20,7 @@ use Modules\Music\Entities\Song as EntitiesSong;
 
 class RadioApiController extends ApiController
 {
-    public function __construct()
+    public function __construct(private readonly RadioService $service)
     {
         if (isset(getallheaders()['lang'])) {
             App::setLocale(getallheaders()['lang']);

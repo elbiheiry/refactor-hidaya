@@ -3,7 +3,7 @@
 namespace Modules\Notification\Providers;
 
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Database\Eloquent\Factory;
+use Illuminate\Support\Facades\Config;
 
 class NotificationServiceProvider extends ServiceProvider
 {
@@ -38,6 +38,10 @@ class NotificationServiceProvider extends ServiceProvider
     public function register()
     {
         $this->app->register(RouteServiceProvider::class);
+        $this->app->bind(
+            \Modules\Notification\Interfaces\NotificationInterface::class,
+            \Modules\Notification\Repositories\NotificationRepository::class
+        );
     }
 
     /**
@@ -103,7 +107,7 @@ class NotificationServiceProvider extends ServiceProvider
     private function getPublishableViewPaths(): array
     {
         $paths = [];
-        foreach (\Config::get('view.paths') as $path) {
+        foreach (Config::get('view.paths') as $path) {
             if (is_dir($path . '/modules/' . $this->moduleNameLower)) {
                 $paths[] = $path . '/modules/' . $this->moduleNameLower;
             }

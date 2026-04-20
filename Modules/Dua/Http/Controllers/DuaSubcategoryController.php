@@ -5,16 +5,15 @@ namespace Modules\Dua\Http\Controllers;
 use App\Models\Tenant;
 use Modules\Reciter\Entities\Reciter;
 use Modules\Dua\Entities\{DuaCategory, DuaSubcategory};
-use App\Lib\VIDEOSTREAM;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use Modules\Dua\Http\Requests\DuaSubCategoryRequest;
-use Illuminate\Support\Facades\{Auth, Validator, Storage};
+use Modules\Dua\Services\DuaService;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class DuaSubcategoryController extends Controller
 {
-    public $Models;
     public $pageUrl = "dua_subcategory";
     public $langPath = "dua_subcategory";
     public $pageTitle = 'Admin | Manage';
@@ -24,14 +23,12 @@ class DuaSubcategoryController extends Controller
         3 => 'created_at'
     ];
 
-    public function __construct()
+    public function __construct(private readonly DuaService $service)
     {
         $this->middleware('permission:view-dua-subcategory', ['only' => ['index', 'show']]);
         $this->middleware('permission:create-dua-subcategory', ['only' => ['create', 'store']]);
         $this->middleware('permission:edit-dua-subcategory', ['only' => ['edit', 'update']]);
         $this->middleware('permission:delete-dua-subcategory', ['only' => ['destroy']]);
-
-        $this->Models = new DuaSubcategory();
     }
 
     public function index(Request $request)
@@ -44,8 +41,8 @@ class DuaSubcategoryController extends Controller
             $order = $orderby != "" ? $request['order']['0']['dir'] : "";
             $draw = $request['draw'];
             $sortable_columns = $this->sortable_columns;
-            $totaldata = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)->count();
-            $response = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)
+            $totaldata = $this->service->getSubcategoriesPaginated($limit, $start, $search, $sortable_columns[$orderby], $order)->count();
+            $response = $this->service->getSubcategoriesPaginated($limit, $start, $search, $sortable_columns[$orderby], $order)
                 ->offset($start)
                 ->limit($limit)
                 ->get();
@@ -126,30 +123,9 @@ class DuaSubcategoryController extends Controller
     public function store(DuaSubCategoryRequest $request)
     {
         $input = $request->all();
-
-        $data = new $this->Models;
-
         $input['reciter_id'] = $request->reciter_id ?? 0;
         $input['status'] = true;
-
-        if ($request->hasFile('audio')) {
-            $extension = $request->file('audio')->getClientOriginalExtension();
-            if (in_array($extension, ['mp3', 'wav'])) {
-                $input['audio'] = Storage::put('dua_subcategory', $request->file('audio'));
-                $input['type'] = 'audio';
-            } else if (in_array($extension, ['mp4', 'MP4', 'mov', 'MOV', 'wmv', 'WMV', 'avi', 'AVI', 'mkv', 'MKV', 'flv', 'FLV', 'MPEG-2', 'mpeg-2'])) {
-                $input['audio'] = Storage::put('songs', $request->file('audio'));
-                $input['type'] = 'video';
-            }
-            $audio = new VIDEOSTREAM;
-            $audio->load($request->file('audio'));
-            $input['duration'] = $audio->getDuration();
-        } else {
-            $input['type'] = 'text';
-            $input['duration'] = 0;
-        }
-
-        $data->create($input);
+        $this->service->createSubcategory($input, $request->file('audio'));
         session()->flash('alert-success', trans("admin_lang.record_add_success"));
         return redirect(routeUser($this->pageUrl . '.index'));
     }
@@ -165,7 +141,7 @@ class DuaSubcategoryController extends Controller
                 return $translations->firstWhere('locale', 'en')->title ?? '';
             })
             ->toArray();
-        $datas = $this->Models::withoutGlobalScopes()->where('id', $id)->first();
+        $datas = $this->service->findSubcategoryById($id);
         $reciters = Reciter::where('status', 1)
             ->with('translations')
             ->get()
@@ -190,33 +166,9 @@ class DuaSubcategoryController extends Controller
 
     public function update(DuaSubCategoryRequest $request, $id)
     {
-        try {
-            $data = $this->Models::find(decrypt($id));
-        } catch (ModelNotFoundException $e) {
-            session()->flash('alert-danger', []);
-            return redirect()->back();
-        }
-
         $input = $request->all();
-
         $input['reciter_id'] = $request->reciter_id ?? 0;
-
-        if ($request->hasFile('audio')) {
-            $extension = $request->file('audio')->getClientOriginalExtension();
-            if (in_array($extension, ['mp3', 'wav'])) {
-                $input['audio'] = Storage::put('dua_subcategory', $request->file('audio'));
-                $input['type'] = 'audio';
-            } else if (in_array($extension, ['mp4', 'MP4', 'mov', 'MOV', 'wmv', 'WMV', 'avi', 'AVI', 'mkv', 'MKV', 'flv', 'FLV', 'MPEG-2', 'mpeg-2'])) {
-                $input['audio'] = Storage::put('songs', $request->file('audio'));
-                $input['type'] = 'video';
-            }
-
-            $audio = new VIDEOSTREAM;
-            $audio->load($request->file('audio'));
-            $input['duration'] = $audio->getDuration();
-        }
-
-        $data->update($input);
+        $this->service->updateSubcategory(decrypt($id), $input, $request->file('audio'));
         session()->flash('alert-success', trans("admin_lang.record_update_success"));
         return redirect(routeUser($this->pageUrl . '.index'));
     }
@@ -227,7 +179,7 @@ class DuaSubcategoryController extends Controller
             'page_title' => 'Admin | Manage  ' . ucwords($this->pageUrl),
             'langPath' => $this->langPath,
             'pagePath' => $this->pageUrl,
-            'category' => DuaSubcategory::with('category')->findOrFail(decrypt($id)),
+            'category' => $this->service->findSubcategoryById(decrypt($id)),
             'locales' => config('translatable.locales'),
             'id' => encrypt($id),
         ]);
@@ -235,11 +187,8 @@ class DuaSubcategoryController extends Controller
 
     public function updateStatus(Request $request)
     {
-        $id = $request->id;
         try {
-            $data = $this->Models::findOrFail($id);
-            $data->status = $request->status;
-            $data->save();
+            $this->service->updateSubcategoryStatus($request->id, $request->status);
             return response(['label' => trans('admin_lang.status_change'), 'msg' => trans('admin_lang.status_change_successfully'), 'status' => 'success']);
         } catch (ModelNotFoundException $e) {
             return response(['label' => trans('admin_lang.error'), 'msg' => trans('admin_lang.something_went_wrong'), 'status' => 'failed']);
@@ -248,11 +197,8 @@ class DuaSubcategoryController extends Controller
 
     public function destroy($id)
     {
-        $id = decrypt($id);
-
         try {
-            $data = $this->Models::findOrFail($id);
-            $data->delete();
+            $this->service->deleteSubcategory(decrypt($id));
             return response(['label' => trans('admin_lang.record_delete'), 'msg' => trans("admin_lang.record_delete_success"), 'status' => 'success']);
         } catch (ModelNotFoundException $e) {
             return response(['label' => trans('admin_lang.error'), 'msg' => trans('admin_lang.something_went_wrong'), 'status' => 'failed']);

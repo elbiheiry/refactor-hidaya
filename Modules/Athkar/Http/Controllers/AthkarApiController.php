@@ -6,11 +6,12 @@ use App\Http\Controllers\ApiController;
 use Illuminate\Support\Facades\{Validator, Auth, App, Cache, DB};
 use Illuminate\Http\Request;
 use Modules\Athkar\Entities\{AthkarSubcategory, AthkarSubcategoryFavourite};
+use Modules\Athkar\Services\AthkarService;
 
 class AthkarApiController extends ApiController
 {
 
-    public function __construct()
+    public function __construct(private readonly AthkarService $service)
     {
         if (isset(getallheaders()['lang']))
             App::setLocale(getallheaders()['lang']);

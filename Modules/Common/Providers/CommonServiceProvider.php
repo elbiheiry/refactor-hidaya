@@ -3,7 +3,6 @@
 namespace Modules\Common\Providers;
 
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Database\Eloquent\Factory;
 use Illuminate\Support\Facades\Config;
 
 class CommonServiceProvider extends ServiceProvider
@@ -39,6 +38,10 @@ class CommonServiceProvider extends ServiceProvider
     public function register()
     {
         $this->app->register(RouteServiceProvider::class);
+        $this->app->bind(
+            \Modules\Common\Interfaces\CommonInterface::class,
+            \Modules\Common\Repositories\CommonRepository::class
+        );
     }
 
     /**

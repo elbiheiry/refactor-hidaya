@@ -4,7 +4,7 @@ namespace Modules\Location\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Modules\Location\Entities\Country;
+use Modules\Location\Services\LocationService;
 
 class CountryController extends Controller
 {
@@ -12,27 +12,21 @@ class CountryController extends Controller
     public $langPath = "country";
     public $pageTitle = 'Admin | Manage';
 
-    public function __construct() {}
+    public function __construct(private readonly LocationService $service) {}
 
     public function index()
     {
-        $country = Country::all();
-
         $data = [
             'page_title' => 'Admin | Manage  ' . ucwords($this->pageUrl),
             "langPath" => 'country',
             'pagePath' => 'country',
-            'country' => $country,
+            'country' => $this->service->getAllCountries(),
         ];
         return view('location::country.index', $data);
     }
 
     public function countryStatus(Request $request)
     {
-        $id = $request->id;
-
-        $data = Country::findOrFail($id);
-        $data->status = $request->status;
-        $data->save();
+        $this->service->updateCountryStatus($request->id, $request->status);
     }
 }

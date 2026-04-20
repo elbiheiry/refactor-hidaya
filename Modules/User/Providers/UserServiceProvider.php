@@ -3,7 +3,6 @@
 namespace Modules\User\Providers;
 
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Database\Eloquent\Factory;
 use Illuminate\Support\Facades\Config;
 
 class UserServiceProvider extends ServiceProvider
@@ -39,6 +38,10 @@ class UserServiceProvider extends ServiceProvider
     public function register()
     {
         $this->app->register(RouteServiceProvider::class);
+        $this->app->bind(
+            \Modules\User\Interfaces\UserInterface::class,
+            \Modules\User\Repositories\UserRepository::class
+        );
     }
 
     /**
