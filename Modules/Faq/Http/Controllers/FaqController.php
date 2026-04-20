@@ -28,6 +28,7 @@ class FaqController extends Controller
         $this->sortable_columns = [
             0 => 'id',
             1 => 'title',
+            1 => 'title',
         ];
     }
 
@@ -41,6 +42,17 @@ class FaqController extends Controller
             $order = $orderby != "" ? $request['order']['0']['dir'] : "";
             $draw = $request['draw'];
             $role_id = $request->input('role_id');
+            $locale = app()->getLocale();
+            $titleColumn = $locale . '_title';
+            $descriptionColumn = $locale . '_description';
+
+            if (!Schema::hasColumn('faqs', $titleColumn)) {
+                $titleColumn = 'en_title';
+            }
+            if (!Schema::hasColumn('faqs', $descriptionColumn)) {
+                $descriptionColumn = 'en_description';
+            }
+
             $locale = app()->getLocale();
             $titleColumn = $locale . '_title';
             $descriptionColumn = $locale . '_description';
@@ -70,6 +82,8 @@ class FaqController extends Controller
             $i = 1;
             foreach ($data as $value) {
                 $u['DT_RowId'] = $start + $i;
+                $u['title'] = isset($value->{$titleColumn}) ? Str::limit($value->{$titleColumn}, 50) : '-';
+                $u['description'] = Str::words($value->{$descriptionColumn} ?? '', 50);
                 $u['title'] = isset($value->{$titleColumn}) ? Str::limit($value->{$titleColumn}, 50) : '-';
                 $u['description'] = Str::words($value->{$descriptionColumn} ?? '', 50);
                 $u['status'] = createStatus($value->status, $value->id, ['1' => 'Active', '0' => 'Inactive'], 'changeStatus', $this->pageUrl . '.status')->toHtml();
