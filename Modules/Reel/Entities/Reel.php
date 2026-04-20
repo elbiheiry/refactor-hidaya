@@ -62,6 +62,11 @@ class Reel extends Model
         return $this->hasMany(ReelComment::class);
     }
 
+    public function reports()
+    {
+        return $this->hasMany(ReelReport::class);
+    }
+
     public function isLike()
     {
         $user_id = FacadesAuth::user()->id;

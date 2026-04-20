@@ -1394,16 +1394,36 @@ class UserController extends ApiController
             ->select('id', 'image', 'is_favourite')
             ->whereStatusAndIsFavourite(true, true)
             ->with('translations')
+            ->withCount([
+                'followers as no_of_following_count',
+                'followers as is_following_count' => function ($query) use ($user_id) {
+                    $query->where('user_id', $user_id);
+                },
+            ])
             ->limit(20)
             ->get();
         $data['reciters'] = $reciters->map(fn($reciter) => $reciterTransformer->transformReciter($reciter))->toArray();
 
         $data['reels'] = Reel::query()
             ->whereStatus(1)
-            ->whereRaw('(SELECT COUNT(*) from reel_reports where reel_id=reels.id and user_id = ' . $user_id . ')=0')
-            ->whereRaw('(SELECT COUNT(*) from reel_reports where reel_id=reels.id)<5')
+            ->whereDoesntHave('reports', function ($query) use ($user_id) {
+                $query->where('user_id', $user_id);
+            })
             ->with('user')
-            ->withCount('likes', 'dislikes', 'isLike', 'isDislike', 'views', 'comments')
+            ->withCount([
+                'likes',
+                'dislikes',
+                'views',
+                'comments',
+                'reports',
+                'likes as is_like_count' => function ($query) use ($user_id) {
+                    $query->where('user_id', $user_id);
+                },
+                'dislikes as is_dislike_count' => function ($query) use ($user_id) {
+                    $query->where('user_id', $user_id);
+                },
+            ])
+            ->having('reports_count', '<', 5)
             ->orderBy('id', 'desc')
             ->limit(15)
             ->get();
@@ -1411,14 +1431,9 @@ class UserController extends ApiController
         $data['streams'] = null;
 
         $data['guest_expire'] = "false";
+        $guestLogin = null;
 
-        if ($request->device_unique_id && Auth::user()->id == 1) {
-            $guestLogin = GuestLogin::firstWhere('device_unique_id', $request->device_unique_id);
-
-            if (isset($guestLogin) && strtotime($guestLogin->created_at) < strtotime('-30 days')) {
-                $data['guest_expire'] = "true";
-            }
-        } elseif ($request->device_unique_id) {
+        if ($request->device_unique_id) {
             $guestLogin = GuestLogin::firstWhere('device_unique_id', $request->device_unique_id);
 
             if (isset($guestLogin) && strtotime($guestLogin->created_at) < strtotime('-30 days')) {
@@ -1426,7 +1441,7 @@ class UserController extends ApiController
             }
         }
 
-        $data['is_plan_purchase'] = PlanPurchase::isPlanPurchase($user_id);
+        $data['is_plan_purchase'] = PlanPurchase::isPlanPurchase($user_id, $guestLogin);
 
         return $this->successResponse($data, __('api_common.user.home_data'));
     }

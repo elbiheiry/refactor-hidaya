@@ -36,7 +36,7 @@ class TranslationTransformer
 
         // Add base fields
         foreach ($fields as $field) {
-            $data[$field] = $item->$field ?? null;
+            $data[$field] = $item->getAttribute($field);
         }
 
         // Add translated fields

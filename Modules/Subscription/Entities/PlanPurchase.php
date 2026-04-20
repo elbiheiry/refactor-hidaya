@@ -57,7 +57,7 @@ class PlanPurchase extends Model
         return $this->belongsTo(Plan::class, 'renew_plan_id');
     }
 
-    public static function isPlanPurchase($user_id)
+    public static function isPlanPurchase($user_id, $guestLogin = null)
     {
         $plan = PlanPurchase::where('user_id', $user_id)->latest('id')->first();
 
@@ -66,12 +66,16 @@ class PlanPurchase extends Model
                 return 1;
             }
 
-            $plan->device_type === DeviceType::IOS->value
+            return (int) ($plan->device_type === DeviceType::IOS->value
                 ? PlanPurchase::iOsReceiptValidator($plan->receipt, 1, $user_id)
-                : PlanPurchase::AndroidReceiptValidator($plan->receipt, 1, $user_id);
+                : PlanPurchase::AndroidReceiptValidator($plan->receipt, 1, $user_id));
         }
 
-        $guest = GuestLogin::where('device_unique_id', request()->device_unique_id)->first();
+        $guest = $guestLogin;
+
+        if (!$guest && request()->filled('device_unique_id')) {
+            $guest = GuestLogin::where('device_unique_id', request()->device_unique_id)->first();
+        }
 
         if ($guest) {
             if (Carbon::parse($guest->created_at)->diffInDays(now()) <= 30) return 1;
@@ -81,12 +85,7 @@ class PlanPurchase extends Model
             }
         }
 
-        return (int) PlanPurchase::query()
-            ->where('user_id', $user_id)
-            ->where('start_date', '<=', now())
-            ->where('end_date', '>=', now())
-            ->where('payment_status', 'SUCCESS')
-            ->exists();
+        return 0;
     }
 
 
