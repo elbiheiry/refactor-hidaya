@@ -7,14 +7,26 @@ interface CommonInterface
     // Admin — Kids Videos
     public function getKidsVideosPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order);
     public function findKidsVideoById(int $id);
-    public function createKidsVideo(array $data): void;
+    public function createKidsVideo(array $data);
     public function updateKidsVideo(int $id, array $data): void;
-    public function updateKidsVideoStatus(int $id, int $status): void;
+    public function updateKidsVideoStatus(int $id, int $status);
     public function deleteKidsVideo(int $id): void;
 
     // Admin — Settings
     public function getSettings(): array;
     public function updateSettings(array $data): void;
+
+    // Admin — Contacts
+    public function getContactsPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order);
+    public function findContactById(int $id);
+    public function deleteContact(int $id): void;
+
+    // Admin — Mobile Screens
+    public function getMobileScreensPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order);
+    public function findMobileScreenById(int $id);
+    public function createMobileScreen(array $data): void;
+    public function updateMobileScreen(int $id, array $data): void;
+    public function deleteMobileScreen(int $id): void;
 
     // API — Common
     public function getPage(string $slug);

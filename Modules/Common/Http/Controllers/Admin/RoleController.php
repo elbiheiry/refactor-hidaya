@@ -5,8 +5,10 @@ namespace Modules\Common\Http\Controllers\Admin;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use Modules\Common\Entities\{Role, Permission, Module};
-use Illuminate\Support\Facades\{Validator, Auth};
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Modules\Common\Http\Requests\AdminStoreRoleRequest;
+use Modules\Common\Http\Requests\AdminUpdateRoleRequest;
 
 class RoleController extends Controller
 {
@@ -32,12 +34,15 @@ class RoleController extends Controller
             $limit = $request->input('length');
             $start = $request->input('start');
             $search = $request['search']['value'];
-            $orderby = $request['order']['0']['column'];
-            $order = $orderby != "" ? $request['order']['0']['dir'] : "";
+            $orderby = (int)($request->input('order.0.column', 0));
+            $order = strtolower((string)$request->input('order.0.dir', 'desc'));
+            $order = in_array($order, ['asc', 'desc'], true) ? $order : 'desc';
             $draw = $request['draw'];
+            $sortable_columns = $this->sortable_columns;
+            $sortColumn = $sortable_columns[$orderby] ?? 'id';
 
-            $totaldata = $this->Models->getModel($limit, $start, $search, $this->sortable_columns[$orderby], $order)->count();
-            $response = $this->Models->getModel($limit, $start, $search, $this->sortable_columns[$orderby], $order)
+            $totaldata = $this->Models->getModel($limit, $start, $search, $sortColumn, $order)->count();
+            $response = $this->Models->getModel($limit, $start, $search, $sortColumn, $order)
                 ->offset($start)
                 ->limit($limit)
                 ->get();
@@ -117,39 +122,29 @@ class RoleController extends Controller
         ];
         return view('admin::roles.create', $data);
     }
-    public function store(Request $request)
+    public function store(AdminStoreRoleRequest $request)
     {
         checkRolePermission($this->pageUrl . '-add');
         $input = $request->all();
-        $message = ['permission=>' => 'Minimum one permission is required.'];
-        $validator = Validator::make($input, [
-            'name' => 'required|unique:roles,name|max:50|regex:/^[a-zA-Z ]+$/',
-            'permission' => 'required',
-        ], $message);
 
-        if (!$this->validate_admin($validator)) {
-            $errors = $validator->errors();
-            return back()->withErrors($errors)->withInput();
-        } else {
-            try {
-                $role = new Role;
-                $role->name = $input['name'];
-                $role->display_name  = ucfirst($input['name']);
-                $role->description = ucfirst($input['name']);
+        try {
+            $role = new Role;
+            $role->name = $input['name'];
+            $role->display_name  = ucfirst($input['name']);
+            $role->description = ucfirst($input['name']);
+            $role->save();
+            $role_id = $role->id;
+            foreach ($request->input('permission') as $value) {
+                $role = new Permission;
+                $role->method_id = $value;
+                $role->role_id = $role_id;
                 $role->save();
-                $role_id = $role->id;
-                foreach ($request->input('permission') as $value) {
-                    $role = new Permission;
-                    $role->method_id = $value;
-                    $role->role_id = $role_id;
-                    $role->save();
-                }
-                session()->flash('alert-success', trans("admin_lang.record_add_success"));
-                return redirectRoute($this->pageUrl . '.index');
-            } catch (ModelNotFoundException $e) {
-                session()->flash('alert-danger', $message);
-                return redirect()->back();
             }
+            session()->flash('alert-success', trans("admin_lang.record_add_success"));
+            return redirectRoute($this->pageUrl . '.index');
+        } catch (ModelNotFoundException $e) {
+            session()->flash('alert-danger', trans("admin_lang.something_went_wrong"));
+            return redirect()->back();
         }
     }
 
@@ -205,44 +200,33 @@ class RoleController extends Controller
         return view('admin::roles.edit', $data);
     }
 
-    public function update(Request $request, $id)
+    public function update(AdminUpdateRoleRequest $request, $id)
     {
         checkRolePermission($this->pageUrl . '-edit');
         $id = decrypt($id);
-        $input = $request->all();
-        $message = ['permission=>' => 'Minimum one permission is required.'];
-        $validator = Validator::make($input, [
-            'name' => 'required|max:50|regex:/^[a-zA-Z ]+$/',
-            'permission' => 'required',
-        ], $message);
-        if (!$this->validate_admin($validator)) {
-            $errors = $validator->errors();
-            return back()->withErrors($errors)->withInput();
-        } else {
-            try {
-                $role = Role::find($id);
-                $role->name = $request->input('name');
-                $role->display_name = $request->input('name');
-                $role->description = $request->input('name');
-                $role->save();
-                $role_id = $role->id;
-                $rolepermission = Permission::where('role_id', $role_id)->whereNotIn('method_id', $request->input('permission'))->delete();
-                foreach ($request->input('permission') as $value) {
-                    $rolepermission = Permission::where('role_id', $role_id)->where('method_id', $value)->first();
-                    if (!isset($rolepermission)) {
-                        $role = new Permission;
-                        $role->method_id = $value;
-                        $role->role_id = $role_id;
-                        $role->save();
-                    }
+        try {
+            $role = Role::find($id);
+            $role->name = $request->input('name');
+            $role->display_name = $request->input('name');
+            $role->description = $request->input('name');
+            $role->save();
+            $role_id = $role->id;
+            Permission::where('role_id', $role_id)->whereNotIn('method_id', $request->input('permission'))->delete();
+            foreach ($request->input('permission') as $value) {
+                $rolepermission = Permission::where('role_id', $role_id)->where('method_id', $value)->first();
+                if (!isset($rolepermission)) {
+                    $role = new Permission;
+                    $role->method_id = $value;
+                    $role->role_id = $role_id;
+                    $role->save();
                 }
-                session()->flash('alert-success', trans("admin_lang.record_update_success"));
-                return redirectRoute($this->pageUrl . '.index');
-            } catch (ModelNotFoundException $e) {
-                $message = trans("admin_lang.record_update_failed");
-                session()->flash('alert-danger', $message);
-                return redirect()->back();
             }
+            session()->flash('alert-success', trans("admin_lang.record_update_success"));
+            return redirectRoute($this->pageUrl . '.index');
+        } catch (ModelNotFoundException $e) {
+            $message = trans("admin_lang.something_went_wrong");
+            session()->flash('alert-danger', $message);
+            return redirect()->back();
         }
     }
 

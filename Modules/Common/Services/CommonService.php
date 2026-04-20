@@ -2,6 +2,7 @@
 
 namespace Modules\Common\Services;
 
+use App\Lib\VIDEOSTREAM;
 use Modules\Common\Interfaces\CommonInterface;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -20,25 +21,46 @@ class CommonService
         return $this->repository->findKidsVideoById($id);
     }
 
-    public function createKidsVideo(array $data, ?UploadedFile $thumbnail = null): void
+    public function createKidsVideo(array $data, ?UploadedFile $image = null, ?UploadedFile $file = null)
     {
-        if ($thumbnail) {
-            $data['thumbnail'] = Storage::put('kids/videos', $thumbnail);
+        $data['reciter_id'] = $data['reciter_id'] ?? 0;
+        $data['status'] = true;
+
+        if ($image && in_array($image->getClientOriginalExtension(), ['jpeg', 'jpg', 'JPG', 'JPEG', 'png', 'PNG', 'gif', 'GIF'], true)) {
+            $data['image'] = Storage::put('songs', $image);
         }
-        $this->repository->createKidsVideo($data);
+
+        if ($file && in_array($file->getClientOriginalExtension(), ['mp4', 'MP4', 'mov', 'MOV', 'wmv', 'WMV', 'avi', 'AVI', 'mkv', 'MKV', 'flv', 'FLV', 'MPEG-2', 'mpeg-2'], true)) {
+            $data['type'] = 'video';
+            $data['file'] = Storage::put('songs', $file);
+        }
+
+        return $this->repository->createKidsVideo($data);
     }
 
-    public function updateKidsVideo(int $id, array $data, ?UploadedFile $thumbnail = null): void
+    public function updateKidsVideo(int $id, array $data, ?UploadedFile $image = null, ?UploadedFile $file = null): void
     {
-        if ($thumbnail) {
-            $data['thumbnail'] = Storage::put('kids/videos', $thumbnail);
+        $data['reciter_id'] = $data['reciter_id'] ?? 0;
+
+        if ($image && in_array($image->getClientOriginalExtension(), ['jpeg', 'jpg', 'JPG', 'JPEG', 'png', 'PNG', 'gif', 'GIF'], true)) {
+            $data['image'] = Storage::put('songs', $image);
         }
+
+        if ($file && in_array($file->getClientOriginalExtension(), ['mp4', 'MP4', 'mov', 'MOV', 'wmv', 'WMV', 'avi', 'AVI', 'mkv', 'MKV', 'mpeg-2', 'MPEG-2', 'flv', 'FLV'], true)) {
+            $data['type'] = 'video';
+            $data['file'] = Storage::put('songs', $file);
+
+            $audio = new VIDEOSTREAM;
+            $audio->load($file);
+            $data['duration'] = $audio->getDuration();
+        }
+
         $this->repository->updateKidsVideo($id, $data);
     }
 
-    public function updateKidsVideoStatus(int $id, int $status): void
+    public function updateKidsVideoStatus(int $id, int $status)
     {
-        $this->repository->updateKidsVideoStatus($id, $status);
+        return $this->repository->updateKidsVideoStatus($id, $status);
     }
 
     public function deleteKidsVideo(int $id): void
@@ -54,6 +76,46 @@ class CommonService
     public function updateSettings(array $data): void
     {
         $this->repository->updateSettings($data);
+    }
+
+    public function getContactsPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
+    {
+        return $this->repository->getContactsPaginated($limit, $start, $search, $column, $order);
+    }
+
+    public function findContactById(int $id)
+    {
+        return $this->repository->findContactById($id);
+    }
+
+    public function deleteContact(int $id): void
+    {
+        $this->repository->deleteContact($id);
+    }
+
+    public function getMobileScreensPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
+    {
+        return $this->repository->getMobileScreensPaginated($limit, $start, $search, $column, $order);
+    }
+
+    public function findMobileScreenById(int $id)
+    {
+        return $this->repository->findMobileScreenById($id);
+    }
+
+    public function createMobileScreen(array $data): void
+    {
+        $this->repository->createMobileScreen($data);
+    }
+
+    public function updateMobileScreen(int $id, array $data): void
+    {
+        $this->repository->updateMobileScreen($id, $data);
+    }
+
+    public function deleteMobileScreen(int $id): void
+    {
+        $this->repository->deleteMobileScreen($id);
     }
 
     public function getPage(string $slug)

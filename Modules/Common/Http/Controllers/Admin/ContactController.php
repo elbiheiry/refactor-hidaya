@@ -4,8 +4,8 @@ namespace Modules\Common\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Modules\Common\Entities\Contact;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Modules\Common\Services\CommonService;
 
 class ContactController extends Controller
 {
@@ -13,12 +13,10 @@ class ContactController extends Controller
     public $pageUrl = "contact";
     public $pageTitle = 'Admin | Report Issue Manage';
     public $langPath = "contact";
-    public Contact $Models;
     public array $sortable_columns = [];
 
-    public function __construct()
+    public function __construct(private readonly CommonService $service)
     {
-        $this->Models = new Contact();
         $this->sortable_columns = [
             0 => 'id',
             1 => 'name',
@@ -33,13 +31,16 @@ class ContactController extends Controller
             $limit = $request->input('length');
             $start = $request->input('start');
             $search = $request['search']['value'];
-            $orderby = $request['order']['0']['column'];
-            $order = $orderby != "" ? $request['order']['0']['dir'] : "";
+            $orderby = (int)($request->input('order.0.column', 0));
+            $order = strtolower((string)$request->input('order.0.dir', 'desc'));
+            $order = in_array($order, ['asc', 'desc'], true) ? $order : 'desc';
             $draw = $request['draw'];
             $role_id = $request->input('role_id');
             $sortable_columns = $this->sortable_columns;
-            $totaldata = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)->count();
-            $response = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)
+            $sortColumn = $sortable_columns[$orderby] ?? 'id';
+            $query = $this->service->getContactsPaginated($limit, $start, $search, $sortColumn, $order);
+            $totaldata = $query->count();
+            $response = $query
                 ->offset($start)
                 ->limit($limit)
                 ->get();
@@ -86,8 +87,7 @@ class ContactController extends Controller
     {
         $id = decrypt($id);
         try {
-            $data = Contact::findOrFail($id);
-            $data->delete();
+            $this->service->deleteContact($id);
             return response(['label' => 'Record Delete', 'msg' => trans("admin_lang.record_delete_success"), 'status' => 'success']);
         } catch (ModelNotFoundException $e) {
             return response(['label' => 'Error', 'msg' => trans("admin_lang.something_went_wrong"), 'status' => 'failed']);
@@ -97,7 +97,7 @@ class ContactController extends Controller
     public function show($id)
     {
         $id = decrypt($id);
-        $contact = Contact::where('id', $id)->first();
+        $contact = $this->service->findContactById($id);
         $data = [
             'page_title' => 'Admin | View  ' . ucwords($this->pageUrl),
             'pagePath' => $this->pageUrl,

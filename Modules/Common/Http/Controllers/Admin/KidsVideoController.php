@@ -4,13 +4,12 @@ namespace Modules\Common\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Kids\KidsVideoRequest;
-use App\Lib\VIDEOSTREAM;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\{Auth, Storage};
+use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
+use Modules\Common\Services\CommonService;
 use Modules\Music\Entities\MusicAlbum as EntitiesMusicAlbum;
-use Modules\Music\Entities\Song as EntitiesSong;
 use Modules\Reciter\Entities\Reciter;
 
 class KidsVideoController extends Controller
@@ -18,17 +17,14 @@ class KidsVideoController extends Controller
     public $pageUrl          = "kids-videos";
     public $langPath         = "kids-videos";
     public $pageTitle        = 'Admin | Manage';
-    public $Models           = null;
     public $sortable_columns = [
         0 => 'id',
         1 => 'title',
+        2 => 'status',
         3 => 'created_at',
     ];
 
-    public function __construct()
-    {
-        $this->Models = new EntitiesSong();
-    }
+    public function __construct(private readonly CommonService $service) {}
     /**
      * Display a listing of the resource.
      *
@@ -40,13 +36,15 @@ class KidsVideoController extends Controller
             $limit            = $request->input('length');
             $start            = $request->input('start');
             $search           = $request['search']['value'];
-            $orderby          = $request['order']['0']['column'];
-            $order            = $orderby != "" ? $request['order']['0']['dir'] : "";
+            $orderby          = (int)($request->input('order.0.column', 0));
+            $order            = strtolower((string)$request->input('order.0.dir', 'desc'));
+            $order            = in_array($order, ['asc', 'desc'], true) ? $order : 'desc';
             $draw             = $request['draw'];
             $sortable_columns = $this->sortable_columns;
-            $totaldata        = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)->forKids()->count();
-            $response         = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)
-                ->forKids()
+            $sortColumn       = $sortable_columns[$orderby] ?? 'created_at';
+            $query            = $this->service->getKidsVideosPaginated($limit, $start, $search, $sortColumn, $order);
+            $totaldata        = $query->count();
+            $response         = $query
                 ->offset($start)
                 ->limit($limit)
                 ->get();
@@ -68,6 +66,7 @@ class KidsVideoController extends Controller
                 $u['created_at'] = $value->created_at->format('M d, Y');
                 $u['status']     = createStatus($value->status, $value->id, ['1' => 'Active', '0' => 'Inactive'], 'changeStatus', $this->pageUrl . '.status')->toHtml();
                 $u['actions']    = '<div class="btn-group" role="group" aria-label="User Actions">';
+
                 if (Auth::user()->role_id != 2) {
                     $u['actions'] .= createEditAction($this->pageUrl . '.edit', [encrypt($value->id)]);
                     $u['actions'] .= createViewAction($this->pageUrl . '.show', [encrypt($value->id)]);
@@ -113,31 +112,12 @@ class KidsVideoController extends Controller
 
     public function store(KidsVideoRequest $request)
     {
-        $inputs = $request->all();
+        $this->service->createKidsVideo(
+            $request->all(),
+            $request->file('image'),
+            $request->file('file')
+        );
 
-        $data                 = new $this->Models;
-
-        $inputs['reciter_id']     = $request->reciter_id ?? 0;
-        $inputs['status']         = true;
-
-        if (
-            $request->hasFile('image') &&
-            in_array($request->file('image')->getClientOriginalExtension(), ['jpeg', 'jpg', 'JPG', 'JPEG', 'png', 'PNG', 'gif', 'GIF'])
-        ) {
-            $inputs['image'] = Storage::put('songs', $request->file('image'));
-        }
-
-        if (
-            $request->hasFile('file') &&
-            in_array(
-                $request->file('file')->getClientOriginalExtension(),
-                ['mp4', 'MP4', 'mov', 'MOV', 'wmv', 'WMV', 'avi', 'AVI', 'mkv', 'MKV', 'flv', 'FLV', 'MPEG-2', 'mpeg-2']
-            )
-        ) {
-            $inputs['type'] = 'video';
-            $inputs['file'] = Storage::put('songs', $request->file('file'));
-        }
-        $data->create($inputs);
         session()->flash('alert-success', trans("admin_lang.record_add_success"));
         return redirectRoute("{$this->pageUrl}.index");
     }
@@ -146,7 +126,7 @@ class KidsVideoController extends Controller
     {
         return view("admin.{$this->pageUrl}.edit", [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
-            'sdata'      => $this->Models::findOrFail(decrypt($id)),
+            'sdata'      => $this->service->findKidsVideoById(decrypt($id)),
             "langPath"   => $this->langPath,
             'pagePath'   => $this->pageUrl,
             'categories' => EntitiesMusicAlbum::whereStatus(true)->whereForKids(true)->listsTranslations('title')->pluck('title', 'id'),
@@ -157,38 +137,19 @@ class KidsVideoController extends Controller
     public function update(KidsVideoRequest $request, $id)
     {
         try {
-            $data = $this->Models::findOrFail(decrypt($id));
+            $this->service->findKidsVideoById(decrypt($id));
         } catch (ModelNotFoundException) {
             session()->flash('alert-danger', []);
             return redirect()->back();
         }
 
-        $inputs = $request->all();
+        $this->service->updateKidsVideo(
+            decrypt($id),
+            $request->all(),
+            $request->file('image'),
+            $request->file('file')
+        );
 
-        $inputs['reciter_id']     = $request->reciter_id ?? 0;
-
-        if (
-            $request->hasFile('image') &&
-            in_array($request->file('image')->getClientOriginalExtension(), ['jpeg', 'jpg', 'JPG', 'JPEG', 'png', 'PNG', 'gif', 'GIF'])
-        ) {
-            $inputs['image'] = Storage::put('songs', $request->file('image'));
-        }
-
-        if (
-            $request->hasFile('file') &&
-            in_array(
-                $request->file('file')->getClientOriginalExtension(),
-                ['mp4', 'MP4', 'mov', 'MOV', 'wmv', 'WMV', 'avi', 'AVI', 'mkv', 'MKV', 'mpeg-2', 'MPEG-2', 'flv', 'FLV']
-            )
-        ) {
-            $inputs['type'] = 'video';
-            $inputs['file'] = Storage::put('songs', $request->file('file'));
-
-            $audio = new VIDEOSTREAM;
-            $audio->load($request->file('file'));
-            $inputs['duration'] = $audio->getDuration();
-        }
-        $data->update($inputs);
         session()->flash('alert-success', trans("admin_lang.record_update_success"));
         return redirectRoute("{$this->pageUrl}.index");
     }
@@ -199,7 +160,7 @@ class KidsVideoController extends Controller
             'page_title' => 'Admin | Manage  ' . ucwords($this->pageUrl),
             'langPath'   => $this->langPath,
             'pagePath'   => $this->pageUrl,
-            'category'   => $this->Models::findOrFail(decrypt($id)),
+            'category'   => $this->service->findKidsVideoById(decrypt($id)),
             'locales'    => config('translatable.locales'),
             'id'         => encrypt($id),
         ]);
@@ -208,8 +169,7 @@ class KidsVideoController extends Controller
     public function updateStatus(Request $request)
     {
         try {
-            $data = $this->Models::findOrFail($request->id)->status = $request->status;
-            $data->save();
+            $this->service->updateKidsVideoStatus((int)$request->id, (int)$request->status);
             return response(['label' => trans('admin_lang.status_change'), 'msg' => trans('admin_lang.status_change_successfully'), 'status' => 'success']);
         } catch (ModelNotFoundException) {
             return response(['label' => trans('admin_lang.error'), 'msg' => trans('admin_lang.something_went_wrong'), 'status' => 'failed']);
@@ -219,7 +179,7 @@ class KidsVideoController extends Controller
     public function destroy($id)
     {
         try {
-            $this->Models::findOrFail(decrypt($id))->delete();
+            $this->service->deleteKidsVideo(decrypt($id));
             return response(['label' => trans('admin_lang.record_delete'), 'msg' => trans("admin_lang.record_delete_success"), 'status' => 'success']);
         } catch (ModelNotFoundException $e) {
             return response(['label' => trans('admin_lang.error'), 'msg' => trans('admin_lang.something_went_wrong'), 'status' => 'failed']);

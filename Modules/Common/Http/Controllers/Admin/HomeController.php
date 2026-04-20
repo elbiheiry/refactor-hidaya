@@ -5,7 +5,6 @@ namespace Modules\Common\Http\Controllers\Admin;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
-use Illuminate\Support\Facades\Validator;
 use Modules\User\Entities\User;
 use Modules\Admin\Entities\Admin;
 use Modules\Athkar\Entities\AthkarCategory;
@@ -13,6 +12,8 @@ use Modules\Dua\Entities\DuaCategory;
 use Modules\Music\Entities\MusicAlbum;
 use Illuminate\Support\Facades\{Storage, Auth, Hash};
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Modules\Common\Http\Requests\UpdateProfileRequest;
+use Modules\Common\Http\Requests\ChangePasswordRequest;
 
 class HomeController extends Controller
 {
@@ -99,46 +100,35 @@ class HomeController extends Controller
      * params Request $request
      * @return void
      */
-    public function updateProfile(Request $request)
+    public function updateProfile(UpdateProfileRequest $request)
     {
         $input = $request->all();
         $id = Auth::guard('admin')->user()->id;
 
-        $validator = Validator::make($input, [
-            'name'              => 'required|regex:/^[a-zA-Z0-9 ]+$/u|max:50',
-            'phone_number'      => 'required|numeric|digits_between:8,11',
-            "phone_code"        => 'required',
-        ]);
+        try {
+            $user = Admin::findOrFail($id);
 
-        if ($validator->fails()) {
-            $errors = $validator->errors();
-            return back()->withErrors($errors)->withInput();
-        } else {
-            try {
-                $user = Admin::findOrFail($id);
+            $user->name = $input['name'];
+            $user->phone_number = $input['phone_number'];
+            $user->phone_code = $input['phone_code'];
 
-                $user->name = $input['name'];
-                $user->phone_number = $input['phone_number'];
-                $user->phone_code = $input['phone_code'];
-
-                if (!empty($request->file('profile_picture'))) {
+            if (!empty($request->file('profile_picture'))) {
+                $extension = $request->file('profile_picture')->getClientOriginalExtension();
+                if (in_array($extension, ['jpeg', 'jpg', 'JPG', 'JPEG', 'png', 'PNG', 'gif', 'GIF'])) {
                     $extension = $request->file('profile_picture')->getClientOriginalExtension();
-                    if (in_array($extension, ['jpeg', 'jpg', 'JPG', 'JPEG', 'png', 'PNG', 'gif', 'GIF'])) {
-                        $extension = $request->file('profile_picture')->getClientOriginalExtension();
-                        $fileNameExt = time();
-                        $fileName = $fileNameExt . '.' . $extension;
-                        $imagePath = 'users';
-                        $s = Storage::put($imagePath, $request->file('profile_picture'));
-                        $user->profile_picture = $s;
-                    }
+                    $fileNameExt = time();
+                    $fileName = $fileNameExt . '.' . $extension;
+                    $imagePath = 'users';
+                    $s = Storage::put($imagePath, $request->file('profile_picture'));
+                    $user->profile_picture = $s;
                 }
-                $user->save();
-                session()->flash('alert-success', 'Admin profile updated successfully.');
-                return redirectUser('profile');
-            } catch (ModelNotFoundException $e) {
-                $message = trans("admin_lang.record_update_failed");
-                session()->flash('alert-danger', $message);
             }
+            $user->save();
+            session()->flash('alert-success', 'Admin profile updated successfully.');
+            return redirectUser('profile');
+        } catch (ModelNotFoundException $e) {
+            $message = trans("admin_lang.record_update_failed");
+            session()->flash('alert-danger', $message);
         }
     }
 
@@ -253,51 +243,35 @@ class HomeController extends Controller
      * params Request $request
      * @return void
      */
-    public function changePassword(Request $request)
+    public function changePassword(ChangePasswordRequest $request)
     {
         $input = $request->all();
         $id = Auth::guard('admin')->user()->id;
-        $message = ['password.regex' => 'Password must contain at least one number and one special character and both uppercase and lowercase letters.'];
-        $validator = Validator::make($input, [
-            'current_password' => getRule('current_password', true),
-            'password'          => 'required_with:password_confirmation|same:password_confirmation|string|min:6|regex:/^(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])(?=.*?[#?!@$%^&*-]).{6,}$/',
-            'password_confirmation' => 'required|string|min:6|regex:/^(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])(?=.*?[#?!@$%^&*-]).{6,}$/',
-        ], $message);
 
-        if ($validator->fails()) {
-            $errors = $validator->errors();
-            return [
-                'status' => false,
-                'message' => $errors
-            ];
-        } else {
-            try {
-                $old_pwd = $input['current_password'];
-                $new_pwd = $input['password'];
+        try {
+            $old_pwd = $input['current_password'];
+            $new_pwd = $input['password'];
 
-                $user = Admin::findOrFail($id);
+            $user = Admin::findOrFail($id);
 
-                if (Hash::check($old_pwd, $user['password'])) {
-                    $user->password = bcrypt($new_pwd);
-                    $user->is_default_password = 0;
-                    $user->save();
+            if (Hash::check($old_pwd, $user['password'])) {
+                $user->password = bcrypt($new_pwd);
+                $user->is_default_password = 0;
+                $user->save();
 
-
-
-                    session()->flash('alert-success', 'Password Changed successfully.');
-                    return ['status' => true];
-                } else {
-                    return [
-                        'status' => false,
-                        'message' => ['current_password' => 'Current password is wrong.']
-                    ];
-                }
-            } catch (ModelNotFoundException $e) {
+                session()->flash('alert-success', 'Password Changed successfully.');
+                return ['status' => true];
+            } else {
                 return [
                     'status' => false,
-                    'message' => ['error' => 'Some Internal Error occured']
+                    'message' => ['current_password' => 'Current password is wrong.']
                 ];
             }
+        } catch (ModelNotFoundException $e) {
+            return [
+                'status' => false,
+                'message' => ['error' => 'Some Internal Error occured']
+            ];
         }
     }
 }

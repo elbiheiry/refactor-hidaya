@@ -2,46 +2,46 @@
 
 namespace Modules\Common\Repositories;
 
-use Illuminate\Support\Facades\DB;
 use Modules\Common\Interfaces\CommonInterface;
+use Modules\Common\Entities\Contact;
+use Modules\Common\Entities\MobileScreen;
+use Modules\Music\Entities\Song;
 
 class CommonRepository implements CommonInterface
 {
     public function getKidsVideosPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
     {
-        return DB::table('videos')
-            ->where('is_kids', 1)
-            ->when($search, fn($q) => $q->where('title', 'like', "%$search%"))
-            ->orderBy($column, $order)
-            ->skip($start)->take($limit);
+        return (new Song())->getModel($limit, $start, $search, $column, $order)->forKids();
     }
 
     public function findKidsVideoById(int $id)
     {
-        return \Modules\Video\Entities\Video::findOrFail($id);
+        return Song::findOrFail($id);
     }
 
-    public function createKidsVideo(array $data): void
+    public function createKidsVideo(array $data)
     {
-        \Modules\Video\Entities\Video::create($data);
+        return Song::create($data);
     }
 
     public function updateKidsVideo(int $id, array $data): void
     {
-        $video = \Modules\Video\Entities\Video::findOrFail($id);
+        $video = Song::findOrFail($id);
         $video->fill($data)->save();
     }
 
-    public function updateKidsVideoStatus(int $id, int $status): void
+    public function updateKidsVideoStatus(int $id, int $status)
     {
-        $video = \Modules\Video\Entities\Video::findOrFail($id);
+        $video = Song::findOrFail($id);
         $video->status = $status;
         $video->save();
+
+        return $video;
     }
 
     public function deleteKidsVideo(int $id): void
     {
-        \Modules\Video\Entities\Video::findOrFail($id)->delete();
+        Song::findOrFail($id)->delete();
     }
 
     public function getSettings(): array
@@ -57,6 +57,46 @@ class CommonRepository implements CommonInterface
         foreach ($data as $key => $value) {
             \Illuminate\Support\Facades\DB::table('settings')->updateOrInsert(['key' => $key], ['value' => $value]);
         }
+    }
+
+    public function getContactsPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
+    {
+        return (new Contact())->getModel($limit, $start, $search, $column, $order);
+    }
+
+    public function findContactById(int $id)
+    {
+        return Contact::where('id', $id)->first();
+    }
+
+    public function deleteContact(int $id): void
+    {
+        Contact::findOrFail($id)->delete();
+    }
+
+    public function getMobileScreensPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)
+    {
+        return (new MobileScreen())->getModel($limit, $start, $search, $column, $order);
+    }
+
+    public function findMobileScreenById(int $id)
+    {
+        return MobileScreen::findOrFail($id);
+    }
+
+    public function createMobileScreen(array $data): void
+    {
+        MobileScreen::create($data);
+    }
+
+    public function updateMobileScreen(int $id, array $data): void
+    {
+        MobileScreen::findOrFail($id)->update($data);
+    }
+
+    public function deleteMobileScreen(int $id): void
+    {
+        MobileScreen::findOrFail($id)->delete();
     }
 
     public function getPage(string $slug)

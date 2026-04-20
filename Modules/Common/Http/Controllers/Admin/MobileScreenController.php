@@ -4,11 +4,11 @@ namespace Modules\Common\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\MobileScreen\MobileScreenRequest;
-use Modules\Common\Entities\MobileScreen;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
+use Modules\Common\Services\CommonService;
 
 class MobileScreenController extends Controller
 {
@@ -16,12 +16,9 @@ class MobileScreenController extends Controller
     public string $langPath = "mobile-screen";
     public string $pageTitle = 'Admin | Manage';
     public array $sortable_columns = [];
-    public MobileScreen $Models;
 
-    public function __construct()
+    public function __construct(private readonly CommonService $service)
     {
-        $this->Models = new MobileScreen();
-
         $this->sortable_columns = [
             0 => 'mobile_screens.id',
             1 => 'mobile_screens.title',
@@ -41,8 +38,9 @@ class MobileScreenController extends Controller
             $draw = $request['draw'];
             $sortable_columns = $this->sortable_columns;
             $sortColumn = $sortable_columns[$orderby] ?? 'mobile_screens.created_at';
-            $totaldata = $this->Models->getModel($limit, $start, $search, $sortColumn, $order)->count();
-            $response = $this->Models->getModel($limit, $start, $search, $sortColumn, $order)
+            $query = $this->service->getMobileScreensPaginated($limit, $start, $search, $sortColumn, $order);
+            $totaldata = $query->count();
+            $response = $query
                 ->offset($start)
                 ->limit($limit)
                 ->get();
@@ -102,7 +100,7 @@ class MobileScreenController extends Controller
 
     public function store(MobileScreenRequest $request): RedirectResponse
     {
-        $this->Models->create($request->all());
+        $this->service->createMobileScreen($request->all());
 
         session()->flash('alert-success', trans("admin_lang.record_add_success"));
 
@@ -113,7 +111,7 @@ class MobileScreenController extends Controller
     {
         return view("admin.{$this->pageUrl}.edit", [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
-            'sdata' => $this->Models->findOrFail(decrypt($screen)),
+            'sdata' => $this->service->findMobileScreenById(decrypt($screen)),
             'langPath' => $this->langPath,
             'pagePath' => $this->pageUrl,
         ]);
@@ -121,7 +119,7 @@ class MobileScreenController extends Controller
 
     public function update(MobileScreenRequest $request, $screen): RedirectResponse
     {
-        MobileScreen::findOrFail(decrypt($screen))->update($request->all());
+        $this->service->updateMobileScreen(decrypt($screen), $request->all());
 
         return redirect()
             ->route("admin.{$this->pageUrl}.index")
@@ -130,7 +128,7 @@ class MobileScreenController extends Controller
 
     public function destroy($screen): RedirectResponse
     {
-        MobileScreen::findOrFail(decrypt($screen))->delete();
+        $this->service->deleteMobileScreen(decrypt($screen));
 
         return redirect()
             ->route("admin.{$this->pageUrl}.index")
