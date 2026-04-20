@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\Tenant;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class SetTenant
 {
@@ -18,6 +19,30 @@ class SetTenant
     public function handle(Request $request, Closure $next)
     {
         $telescopePath = trim((string) config('telescope.path', 'telescope'), '/');
+
+        // Livewire endpoints are outside the admin prefix; keep them reachable and
+        // restore admin tenant context from session when available.
+        if ($request->is('livewire/*') || $request->is('*/livewire/*')) {
+            $tenantId = session('admin_tenant_id');
+
+            if (!$tenantId && Auth::guard('admin')->check()) {
+                $firstTenant = Tenant::first();
+                if ($firstTenant) {
+                    $tenantId = $firstTenant->id;
+                    session(['admin_tenant_id' => $tenantId]);
+                }
+            }
+
+            if ($tenantId) {
+                $tenant = Tenant::find($tenantId);
+                if ($tenant) {
+                    $request->attributes->set('tenant', $tenant);
+                    app()->instance('tenant', $tenant);
+                }
+            }
+
+            return $next($request);
+        }
 
         // Allow Telescope to run without tenant domain matching.
         if ($request->is($telescopePath) || $request->is($telescopePath . '/*')) {

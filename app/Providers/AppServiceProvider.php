@@ -35,6 +35,11 @@ class AppServiceProvider extends ServiceProvider
             'reciter_chapter' => ReciterChapter::class,
             'reciter_verse' => ReciterVerse::class,
             'athkar_subcategory' => AthkarSubcategory::class,
+            'App\\Models\\DuaSubcategory' => DuaSubcategory::class,
+            'App\\Models\\Song' => Song::class,
+            'App\\Models\\ReciterChapter' => ReciterChapter::class,
+            'App\\Models\\ReciterVerse' => ReciterVerse::class,
+            'App\\Models\\AthkarSubcategory' => AthkarSubcategory::class,
         ]);
 
         JsonResource::withoutWrapping();
