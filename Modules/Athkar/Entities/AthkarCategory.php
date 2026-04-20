@@ -36,7 +36,7 @@ class AthkarCategory extends Model implements TranslatableContract
         $orderby = $orderby ? $orderby : 'athkar_categories.created_at';
         $order = $order ? $order : 'desc';
 
-        if (in_array($orderby, ['title', 'en_title', 'ar_title'])) {
+        if ($orderby === 'title') {
             $orderby = 'athkar_categories.created_at';
         }
 

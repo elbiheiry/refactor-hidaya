@@ -23,7 +23,7 @@ class Cms extends Model implements TranslatableContract
         $orderby = $orderby ? $orderby : 'cms.created_at';
         $order = $order ? $order : 'desc';
 
-        if (in_array($orderby, ['title', 'content', 'en_title', 'ar_title', 'en_description', 'ar_description', 'en_content', 'ar_content'])) {
+        if (in_array($orderby, ['title', 'content'])) {
             $orderby = 'cms.created_at';
         }
 

@@ -5,8 +5,7 @@ namespace Modules\Faq\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Modules\Faq\Http\Requests\FaqRequest;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Schema;
 use Modules\Faq\Entities\Faq;
 use Illuminate\Support\Str;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -31,7 +30,7 @@ class FaqController extends Controller
 
         $this->sortable_columns = [
             0 => 'id',
-            1 => 'en_title',
+            1 => 'title',
         ];
     }
 
@@ -45,6 +44,17 @@ class FaqController extends Controller
             $order = $orderby != "" ? $request['order']['0']['dir'] : "";
             $draw = $request['draw'];
             $role_id = $request->input('role_id');
+            $locale = app()->getLocale();
+            $titleColumn = $locale . '_title';
+            $descriptionColumn = $locale . '_description';
+
+            if (!Schema::hasColumn('faqs', $titleColumn)) {
+                $titleColumn = 'en_title';
+            }
+            if (!Schema::hasColumn('faqs', $descriptionColumn)) {
+                $descriptionColumn = 'en_description';
+            }
+
             $sortable_columns = $this->sortable_columns;
             $totaldata = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)->count();
             $response = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)
@@ -63,8 +73,8 @@ class FaqController extends Controller
             $i = 1;
             foreach ($data as $value) {
                 $u['DT_RowId'] = $start + $i;
-                $u['title'] = isset($value->en_title) ? Str::limit($value->en_title, 50) : '-';
-                $u['description'] = Str::words($value->en_description, 50);
+                $u['title'] = isset($value->{$titleColumn}) ? Str::limit($value->{$titleColumn}, 50) : '-';
+                $u['description'] = Str::words($value->{$descriptionColumn} ?? '', 50);
                 $u['status'] = createStatus($value->status, $value->id, ['1' => 'Active', '0' => 'Inactive'], 'changeStatus', $this->pageUrl . '.status')->toHtml();
                 $u['actions'] = '<div class="btn-group" role="group" aria-label="User Actions">';
                 $u['actions'] .= createEditAction($this->pageUrl . '.edit', [encrypt($value->id)]);

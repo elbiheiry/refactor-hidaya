@@ -37,7 +37,7 @@ class Song extends Model implements HasAudio, TranslatableContract
         $orderby ??= 'songs.created_at';
         $order ??= 'desc';
 
-        if (in_array($orderby, ['title', 'en_title', 'ar_title'])) {
+        if ($orderby === 'title') {
             $orderby = 'songs.created_at';
         }
 

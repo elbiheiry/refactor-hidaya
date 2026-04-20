@@ -21,7 +21,7 @@ class SongController extends Controller
     public $Models;
     public $sortable_columns = [
         0 => 'id',
-        1 => 'en_title',
+        1 => 'title',
         3 => 'created_at',
     ];
 

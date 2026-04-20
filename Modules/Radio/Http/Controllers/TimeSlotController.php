@@ -26,7 +26,7 @@ class TimeSlotController extends Controller
 
         $this->sortable_columns = [
             0 => 'id',
-            1 => 'en_title',
+            1 => 'title',
             //4 => 'created_at'
         ];
     }

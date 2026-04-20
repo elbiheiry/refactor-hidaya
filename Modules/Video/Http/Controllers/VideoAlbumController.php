@@ -29,7 +29,7 @@ class VideoAlbumController extends Controller
 
         $this->sortable_columns = [
             0 => 'id',
-            1 => 'en_title',
+            1 => 'title',
             3 => 'created_at',
         ];
     }

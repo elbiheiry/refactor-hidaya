@@ -58,7 +58,13 @@
                                             <th style="width:30%">{{ __('admin_lang.songs') }}</th>
                                             <td style="width:70%">
                                                 @foreach ($playlist->audio as $song)
-                                                    {{ $song?->audio?->translate('en')?->title }}<br />
+                                                    @php
+                                                        $audio = $song?->audio;
+                                                        $audioTitle = method_exists($audio, 'translate')
+                                                            ? ($audio?->translate('en')?->title ?? $audio?->title)
+                                                            : ($audio?->chapter?->translate('en')?->title ?? $audio?->verse?->translate('en')?->title ?? $audio?->title);
+                                                    @endphp
+                                                    {{ $audioTitle ?? '-' }}<br />
                                                 @endforeach
                                             </td>
                                         </tr>

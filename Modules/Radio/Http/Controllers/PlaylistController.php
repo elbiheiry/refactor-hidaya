@@ -35,7 +35,7 @@ class PlaylistController extends Controller
     ];
     public $sortable_columns = [
         0 => 'id',
-        1 => 'en_title',
+        1 => 'title',
     ];
 
     public function __construct()
@@ -119,7 +119,7 @@ class PlaylistController extends Controller
             'station_id' => $station_id,
             'time_slots' => TimeSlot::get()->pluck('title', 'id'),
             'week_days' => $this->week_days,
-            'songs' => [], //Song::where('type','audio')->pluck('en_title','id')->toArray();
+            'songs' => [],
             'reciters' => Reciter::whereStatus(true)->listsTranslations('title')->pluck('title', 'id'),
             'tenants' => $tenants,
         ]);
@@ -271,7 +271,7 @@ class PlaylistController extends Controller
                 if ($case == PlaylistModule::QuranStreaming) {
                     $data[$case->value] = ReciterChapter::query()
                         ->select('id', 'chapter_id', 'reciter_id')
-                        ->with('chapter:en_title,id', 'reciter:en_title,id')
+                        ->with('chapter.translations', 'reciter.translations')
                         ->whereHas('chapter')
                         ->whereHas('reciter')
                         ->whereType('audio')
@@ -279,7 +279,7 @@ class PlaylistController extends Controller
                         ->orderBy('reciter_id')
                         ->orderBy('chapter_id')
                         ->get()
-                        ->mapWithKeys(fn($item) => [$item->id => "{$item->chapter->en_title} ({$item->reciter->en_title})"]);
+                        ->mapWithKeys(fn($item) => [$item->id => ($item->chapter?->title ?? '-') . ' (' . ($item->reciter?->title ?? '-') . ')']);
                 }
 
                 if ($case == PlaylistModule::Quran) {
@@ -287,11 +287,11 @@ class PlaylistController extends Controller
                         ->select(['id', 'verse_id', 'reciter_id'])
                         ->whereHas('verse')
                         ->whereHas('reciter')
-                        ->with('verse:en_title,id', 'reciter:en_title,id')
+                        ->with('verse.translations', 'reciter.translations')
                         ->whereType('audio')
                         ->whereIn('reciter_id', $reciter_id)
                         ->get()
-                        ->mapWithKeys(fn($item) => [$item->id => "{$item->verse->en_title} ({$item->reciter->en_title})"]);
+                        ->mapWithKeys(fn($item) => [$item->id => ($item->verse?->title ?? '-') . ' (' . ($item->reciter?->title ?? '-') . ')']);
                 }
 
                 if ($case == PlaylistModule::Dua) {

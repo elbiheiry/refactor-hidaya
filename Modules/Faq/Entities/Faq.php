@@ -3,7 +3,7 @@
 namespace Modules\Faq\Entities;
 
 use Illuminate\Database\Eloquent\Model;
-use Auth;
+use Illuminate\Support\Facades\Schema;
 
 class Faq extends Model
 {
@@ -35,9 +35,28 @@ class Faq extends Model
         $q = Faq::select('faqs.*');
         $orderby = $orderby ? $orderby : 'faqs.created_at';
         $order = $order ? $order : 'desc';
+
+        $locale = app()->getLocale();
+        $titleColumn = $locale . '_title';
+
+        if (!Schema::hasColumn('faqs', $titleColumn)) {
+            $titleColumn = 'en_title';
+        }
+
+        if ($orderby === 'title') {
+            $orderby = 'faqs.' . $titleColumn;
+        }
+
         if ($search && !empty($search)) {
             $q->where(function ($query) use ($search) {
-                $query->whereRaw('LOWER(faqs.en_title) ' . 'LIKE ' . '"%' . strtolower($search) . '%"');
+                $locale = app()->getLocale();
+                $titleColumn = $locale . '_title';
+
+                if (!Schema::hasColumn('faqs', $titleColumn)) {
+                    $titleColumn = 'en_title';
+                }
+
+                $query->whereRaw('LOWER(faqs.' . $titleColumn . ') LIKE ?', ['%' . strtolower($search) . '%']);
             });
         }
         $response = $q->orderBy($orderby, $order);
