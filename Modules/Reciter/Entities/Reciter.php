@@ -53,11 +53,24 @@ class Reciter extends Model implements TranslatableContract
 
     public function getIsFollowingAttribute()
     {
+        if (array_key_exists('is_following', $this->attributes)) {
+            return (int) $this->attributes['is_following'];
+        }
+
         return ReciterFollower::where('user_id', Auth::id())->where('reciter_id', $this->id)->count() ?? 0;
     }
 
     public function getNoOfFollowingAttribute()
     {
+        if (array_key_exists('no_of_following', $this->attributes)) {
+            return (int) $this->attributes['no_of_following'];
+        }
+
         return ReciterFollower::where('reciter_id', $this->id)->count();
+    }
+
+    public function followers(): HasMany
+    {
+        return $this->hasMany(ReciterFollower::class, 'reciter_id');
     }
 }

@@ -16,7 +16,20 @@ class ReciterTransformer extends TranslationTransformer
             return [];
         }
 
-        return $this->transform($reciter, ['id', 'image', 'is_favourite', 'is_following', 'no_of_following'], ['title', 'description']);
+        $data = $this->transform($reciter, ['id', 'image', 'is_favourite'], ['title', 'description']);
+        $attributes = $reciter->getAttributes();
+
+        $data['is_following'] = (int) ($attributes['is_following_count']
+            ?? $attributes['is_following']
+            ?? $reciter->getAttribute('is_following')
+            ?? 0);
+
+        $data['no_of_following'] = (int) ($attributes['no_of_following_count']
+            ?? $attributes['no_of_following']
+            ?? $reciter->getAttribute('no_of_following')
+            ?? 0);
+
+        return $data;
     }
 
     /**
