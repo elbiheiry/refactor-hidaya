@@ -5,6 +5,8 @@ namespace Modules\Admin\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Modules\Admin\Http\Requests\RoleRequest;
+use Modules\Admin\Http\Requests\UpdateRoleRequest;
 use Modules\Admin\Services\AdminService;
 
 class RoleController extends Controller
@@ -107,12 +109,8 @@ class RoleController extends Controller
         return view($this->viewPath . '.create', $data);
     }
 
-    public function store(Request $request)
+    public function store(RoleRequest $request)
     {
-        $request->validate([
-            'name' => 'required|unique:roles,name|max:255',
-            'permissions' => 'nullable|array',
-        ]);
 
         try {
             $this->service->createRole([
@@ -162,15 +160,11 @@ class RoleController extends Controller
         return view($this->viewPath . '.edit', $data);
     }
 
-    public function update(Request $request, $id)
+    public function update(UpdateRoleRequest $request, $id)
     {
         $id = decrypt($id);
         $role = $this->service->findRoleById($id);
 
-        $request->validate([
-            'name' => 'required|max:255|unique:roles,name,' . $role->id,
-            'permissions' => 'nullable|array',
-        ]);
 
         try {
             $this->service->updateRole($id, [

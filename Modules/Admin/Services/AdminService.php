@@ -10,9 +10,9 @@ class AdminService
 {
     public function __construct(private AdminInterface $repository) {}
 
-    public function login(string $email, string $password): array
+    public function login(string $email, string $password, bool $remember = false): string
     {
-        return $this->repository->login($email, $password);
+        return $this->repository->login($email, $password, $remember);
     }
 
     public function logout(): void

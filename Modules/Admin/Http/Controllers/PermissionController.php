@@ -5,6 +5,8 @@ namespace Modules\Admin\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Modules\Admin\Http\Requests\PermissionRequest;
+use Modules\Admin\Http\Requests\UpdatePermissionRequest;
 use Modules\Admin\Services\AdminService;
 
 class PermissionController extends Controller
@@ -107,12 +109,8 @@ class PermissionController extends Controller
         return view($this->viewPath . '.create', $data);
     }
 
-    public function store(Request $request)
+    public function store(PermissionRequest $request)
     {
-        $request->validate([
-            'name' => 'required|unique:permissions,name|max:255',
-            'roles' => 'nullable|array',
-        ]);
 
         try {
             $this->service->createPermission([
@@ -162,15 +160,11 @@ class PermissionController extends Controller
         return view($this->viewPath . '.edit', $data);
     }
 
-    public function update(Request $request, $id)
+    public function update(UpdatePermissionRequest $request, $id)
     {
         $id = decrypt($id);
         $permission = $this->service->findPermissionById($id);
 
-        $request->validate([
-            'name' => 'required|max:255|unique:permissions,name,' . $permission->id,
-            'roles' => 'nullable|array',
-        ]);
 
         try {
             $this->service->updatePermission($id, [
@@ -189,7 +183,7 @@ class PermissionController extends Controller
     /**
      * Remove the specified resource from storage.
      * @param int $id
-     * @return Renderable
+     * @return \Illuminate\Http\RedirectResponse
      */
     public function destroy($id)
     {

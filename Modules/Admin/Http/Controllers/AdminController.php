@@ -7,6 +7,8 @@ use Modules\Admin\Entities\Admin;
 use Modules\Admin\Services\AdminService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Modules\Admin\Http\Requests\StoreAdminRequest;
+use Modules\Admin\Http\Requests\UpdateAdminRequest;
 
 class AdminController extends Controller
 {
@@ -116,15 +118,8 @@ class AdminController extends Controller
         return view($this->viewPath . '.create', $data);
     }
 
-    public function store(Request $request)
+    public function store(StoreAdminRequest $request)
     {
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:admins,email',
-            'username' => 'nullable|string|unique:admins,username|max:255',
-            'password' => 'required|string|min:6|confirmed',
-            'roles' => 'nullable|array',
-        ]);
 
         try {
             $this->service->createAdmin([
@@ -177,17 +172,10 @@ class AdminController extends Controller
         return view($this->viewPath . '.edit', $data);
     }
 
-    public function update(Request $request, $id)
+    public function update(UpdateAdminRequest $request, $id)
     {
         $id = decrypt($id);
 
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:admins,email,' . $id,
-            'username' => 'nullable|string|unique:admins,username,' . $id . '|max:255',
-            'password' => 'nullable|string|min:6|confirmed',
-            'roles' => 'nullable|array',
-        ]);
 
         try {
             $this->service->updateAdmin($id, [

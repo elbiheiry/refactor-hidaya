@@ -11,10 +11,11 @@ class PermissionRequest extends FormRequest
      *
      * @return array
      */
-    public function rules()
+    public function rules(): array
     {
         return [
-            //
+            'name'  => 'required|unique:permissions,name|max:255',
+            'roles' => 'nullable|array',
         ];
     }
 
@@ -23,7 +24,7 @@ class PermissionRequest extends FormRequest
      *
      * @return bool
      */
-    public function authorize()
+    public function authorize(): bool
     {
         return true;
     }

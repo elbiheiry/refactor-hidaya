@@ -5,22 +5,36 @@ namespace Modules\Admin\Repositories;
 use Modules\Admin\Entities\Admin;
 use Modules\Admin\Interfaces\AdminInterface;
 use Spatie\Permission\Models\{Role, Permission};
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 
 class AdminRepository implements AdminInterface
 {
-    public function login(string $email, string $password): array
+    /**
+     * Attempt to authenticate the admin via the guard.
+     * Returns: 'success' | 'inactive' | 'failed'
+     */
+    public function login(string $email, string $password, bool $remember = false): string
     {
-        $admin = Admin::where('email', $email)->first();
-        if (!$admin || !Hash::check($password, $admin->password)) {
-            return ['success' => false];
+        $credentials = ['email' => $email, 'password' => $password];
+
+        if (!Auth::guard('admin')->attempt($credentials, $remember)) {
+            return 'failed';
         }
-        return ['success' => true, 'user' => $admin];
+
+        $admin = Auth::guard('admin')->user();
+
+        if (!$admin->isActive()) {
+            Auth::guard('admin')->logout();
+            return 'inactive';
+        }
+
+        return 'success';
     }
 
     public function logout(): void
     {
-        auth('admin')->logout();
+        Auth::guard('admin')->logout();
     }
 
     public function getAdminsPaginated(int $limit, int $start, ?string $search, ?string $column, ?string $order)

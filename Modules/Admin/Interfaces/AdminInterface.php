@@ -5,7 +5,7 @@ namespace Modules\Admin\Interfaces;
 interface AdminInterface
 {
     // Auth
-    public function login(string $email, string $password): array;
+    public function login(string $email, string $password, bool $remember = false): string;
     public function logout(): void;
 
     // Admins
