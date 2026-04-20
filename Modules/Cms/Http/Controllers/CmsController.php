@@ -23,8 +23,8 @@ class CmsController extends Controller
         $this->Models = new Cms();
         $this->sortable_columns = [
             0 => 'id',
-            1 => 'en_title',
-            2 => 'en_description',
+            1 => 'title',
+            2 => 'content',
         ];
     }
 

@@ -52,7 +52,7 @@ class Playlist extends Model implements TranslatableContract
         $orderby = $orderby ? $orderby : 'playlists.created_at';
         $order = $order ? $order : 'desc';
 
-        if (in_array($orderby, ['title', 'en_title', 'ar_title'])) {
+        if ($orderby === 'title') {
             $orderby = 'playlists.created_at';
         }
 

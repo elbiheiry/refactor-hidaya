@@ -39,7 +39,12 @@ class PlaylistItemsRow extends Component
     {
         return view('livewire.playlist-items-row', [
             'modules' => $this->modules(),
-            'reciters' => Reciter::whereStatus(true)->orderBy('en_title')->pluck('en_title', 'id'),
+            'reciters' => Reciter::query()
+                ->whereStatus(true)
+                ->with('translations')
+                ->get()
+                ->sortBy('title')
+                ->pluck('title', 'id'),
             'items' => $this->items(),
         ]);
     }
@@ -50,7 +55,7 @@ class PlaylistItemsRow extends Component
             if ($this->module == PlaylistModule::QuranStreaming->value) {
                 return ReciterChapter::query()
                     ->select('id', 'chapter_id', 'reciter_id')
-                    ->with('chapter:en_title,id', 'reciter:en_title,id')
+                    ->with('chapter.translations', 'reciter.translations')
                     ->whereHas('chapter')
                     ->whereHas('reciter')
                     ->whereType('audio')
@@ -58,7 +63,7 @@ class PlaylistItemsRow extends Component
                     ->orderBy('reciter_id')
                     ->orderBy('chapter_id')
                     ->get()
-                    ->mapWithKeys(fn($item) => [$item->id => "{$item->chapter->en_title}"])
+                    ->mapWithKeys(fn($item) => [$item->id => $item->chapter?->title ?? '-'])
                     ->toArray();
             }
 
@@ -67,25 +72,25 @@ class PlaylistItemsRow extends Component
                     ->select(['id', 'verse_id', 'reciter_id'])
                     ->whereHas('verse')
                     ->whereHas('reciter')
-                    ->with('verse:en_title,id', 'reciter:en_title,id')
+                    ->with('verse.translations', 'reciter.translations')
                     ->whereType('audio')
                     ->where('reciter_id', $this->reciter_id)
                     ->get()
-                    ->mapWithKeys(fn($item) => [$item->id => "{$item->verse->en_title}"])
+                    ->mapWithKeys(fn($item) => [$item->id => $item->verse?->title ?? '-'])
                     ->toArray();
             }
 
             if ($this->module == PlaylistModule::Dua->value) {
                 return EntitiesDuaSubcategory::query()
-                    ->select('id', 'reciter_id', 'en_title')
-                    ->with('singer:en_title,id')
+                    ->select('id', 'reciter_id')
+                    ->with('translations', 'singer.translations')
                     ->whereType('audio')
                     ->whereHas('singer')
                     ->where('reciter_id', $this->reciter_id)
                     ->orderBy('reciter_id')
-                    ->orderBy('en_title')
                     ->get()
-                    ->mapWithKeys(fn($item) => [$item->id => "{$item->en_title}"])
+                    ->sortBy('title')
+                    ->mapWithKeys(fn($item) => [$item->id => $item->title ?? '-'])
                     ->toArray();
             }
 
@@ -93,8 +98,10 @@ class PlaylistItemsRow extends Component
                 return AthkarSubcategory::query()
                     ->whereType('audio')
                     ->whereNotNull('audio')
-                    ->orderBy('en_title')
-                    ->pluck('en_title', 'id')
+                    ->with('translations')
+                    ->get()
+                    ->sortBy('title')
+                    ->pluck('title', 'id')
                     ->toArray();
             }
 
@@ -102,8 +109,10 @@ class PlaylistItemsRow extends Component
                 return Song::query()
                     ->whereType('audio')
                     ->where('reciter_id', $this->reciter_id)
-                    ->orderBy('en_title')
-                    ->pluck('en_title', 'id')
+                    ->with('translations')
+                    ->get()
+                    ->sortBy('title')
+                    ->pluck('title', 'id')
                     ->toArray();
             }
         }

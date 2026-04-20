@@ -115,8 +115,7 @@ class StationController extends Controller
             //'title.required' => trans('validate.title_required'),
         ];
         $validator = Validator::make($input, [
-            "en_title" => "required|max:255",
-            "ar_title" => "required|max:255",
+            "title" => "required|max:255",
             'profile_picture' => 'nullable|mimes:jpeg,png,jpg',
         ], $message);
         if (!$this->validate_admin($validator)) {
@@ -128,8 +127,8 @@ class StationController extends Controller
                 if (!isset($data)) {
                     $data = new $this->Models;
                 }
-                $data->en_title = $input['en_title'];
-                $data->ar_title = $input['ar_title'];
+                $data->translateOrNew('en')->title = $input['title'];
+                $data->translateOrNew('ar')->title = $input['title'];
                 $data->for_kids = isset($input['for_kids']) ? 1 : 0;
                 if (!empty($request->file('image'))) {
                     $extension = $request->file('image')->getClientOriginalExtension();
