@@ -35,11 +35,12 @@ class Video extends Model implements TranslatableContract
         $orderby = $orderby ? $orderby : 'videos.created_at';
         $order = $order ? $order : 'desc';
 
+        if (in_array($orderby, ['title', 'en_title', 'ar_title'])) {
+            $orderby = 'videos.created_at';
+        }
+
         if ($search && !empty($search)) {
-            $q->where(function ($query) use ($search) {
-                $query->where('videos.en_title', 'LIKE', '%' . $search . '%')
-                    ->orWhere('videos.ar_title', 'LIKE', '%' . $search . '%');
-            });
+            $q->whereTranslationLike('title', '%' . $search . '%');
         }
 
         $response = $q->orderBy($orderby, $order);
@@ -66,4 +67,3 @@ class Video extends Model implements TranslatableContract
         return $this->belongsTo(Reciter::class, 'reciter_id');
     }
 }
-

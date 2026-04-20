@@ -32,6 +32,10 @@ class MusicAlbum extends Model implements TranslatableContract
         $orderby = $orderby ? $orderby : 'music_album.created_at';
         $order = $order ? $order : 'desc';
 
+        if (in_array($orderby, ['title', 'en_title', 'ar_title'])) {
+            $orderby = 'music_album.created_at';
+        }
+
         if ($search && !empty($search)) {
             $q->whereTranslationLike('title', '%' . $search . '%');
         }

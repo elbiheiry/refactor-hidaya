@@ -37,6 +37,10 @@ class AthkarSubcategory extends Model implements HasAudio, TranslatableContract
         $orderby = $orderby ? $orderby : 'athkar_subcategories.created_at';
         $order = $order ? $order : 'desc';
 
+        if (in_array($orderby, ['title', 'en_title', 'ar_title'])) {
+            $orderby = 'athkar_subcategories.created_at';
+        }
+
         if ($search && !empty($search)) {
             $q->whereTranslationLike('title', '%' . $search . '%');
         }
@@ -70,4 +74,3 @@ class AthkarSubcategory extends Model implements HasAudio, TranslatableContract
         return $this->audio;
     }
 }
-

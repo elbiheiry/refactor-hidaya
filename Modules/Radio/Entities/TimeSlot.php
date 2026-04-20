@@ -31,11 +31,12 @@ class TimeSlot extends Model implements TranslatableContract
         $orderby = $orderby ? $orderby : 'time_slots.created_at';
         $order = $order ? $order : 'desc';
 
+        if (in_array($orderby, ['title', 'en_title', 'ar_title'])) {
+            $orderby = 'time_slots.created_at';
+        }
+
         if ($search && !empty($search)) {
-            $q->where(function ($query) use ($search) {
-                $query->where('time_slots.en_title', 'LIKE', '%' . $search . '%')
-                    ->orWhere('time_slots.ar_title', 'LIKE', '%' . $search . '%');
-            });
+            $q->whereTranslationLike('title', '%' . $search . '%');
         }
 
         $response = $q->orderBy($orderby, $order);

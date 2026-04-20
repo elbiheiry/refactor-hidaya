@@ -37,11 +37,12 @@ class Song extends Model implements HasAudio, TranslatableContract
         $orderby ??= 'songs.created_at';
         $order ??= 'desc';
 
+        if (in_array($orderby, ['title', 'en_title', 'ar_title'])) {
+            $orderby = 'songs.created_at';
+        }
+
         if ($search && !empty($search)) {
-            $q->where(function ($query) use ($search) {
-                $query->where('songs.en_title', 'LIKE', "%{$search}%")
-                    ->orWhere('songs.ar_title', 'LIKE', "%{$search}%");
-            });
+            $q->whereTranslationLike('title', '%' . $search . '%');
         }
 
         return $q->orderBy($orderby, $order);

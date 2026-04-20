@@ -52,11 +52,12 @@ class Playlist extends Model implements TranslatableContract
         $orderby = $orderby ? $orderby : 'playlists.created_at';
         $order = $order ? $order : 'desc';
 
+        if (in_array($orderby, ['title', 'en_title', 'ar_title'])) {
+            $orderby = 'playlists.created_at';
+        }
+
         if ($search && !empty($search)) {
-            $q->where(function ($query) use ($search) {
-                $query->where('playlists.en_title', 'LIKE', '%' . $search . '%')
-                    ->orWhere('playlists.ar_title', 'LIKE', '%' . $search . '%');
-            });
+            $q->whereTranslationLike('title', '%' . $search . '%');
         }
 
         $response = $q->orderBy($orderby, $order);
