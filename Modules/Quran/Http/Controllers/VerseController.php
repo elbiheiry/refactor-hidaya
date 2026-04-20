@@ -41,12 +41,14 @@ class VerseController extends Controller
             $limit = $request->input('length');
             $start = $request->input('start');
             $search = $request['search']['value'];
-            $orderby = $request['order']['0']['column'];
-            $order = $orderby != "" ? $request['order']['0']['dir'] : "";
+            $orderby = (int)($request->input('order.0.column', 0));
+            $order = strtolower((string)$request->input('order.0.dir', 'desc'));
+            $order = in_array($order, ['asc', 'desc'], true) ? $order : 'desc';
             $draw = $request['draw'];
             $sortable_columns = $this->sortable_columns;
-            $totaldata = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order, $input)->count();
-            $response = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order, $input)
+            $sortColumn = $sortable_columns[$orderby] ?? 'created_at';
+            $totaldata = $this->Models->getModel($limit, $start, $search, $sortColumn, $order, $input)->count();
+            $response = $this->Models->getModel($limit, $start, $search, $sortColumn, $order, $input)
                 ->offset($start)
                 ->limit($limit)
                 ->get();

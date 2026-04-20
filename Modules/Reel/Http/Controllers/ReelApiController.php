@@ -5,7 +5,8 @@ namespace Modules\Reel\Http\Controllers;
 use App\Http\Controllers\ApiController;
 use Modules\Reel\Entities\{Reel, ReelComment, ReelCommentReport, ReelLike, ReelReport, ReelView};
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\{App, Auth, DB, Log, Storage, Validator};
+use Illuminate\Support\Facades\{App, Auth, DB, Log, Storage};
+use Modules\Reel\Http\Requests\{DeleteReelRequest, ReelLikeDislikeRequest, AddCommentRequest, DeleteCommentRequest, AddViewRequest, ReportReelRequest, ReportCommentRequest};
 use Modules\Reel\Services\ReelService;
 
 class ReelApiController extends ApiController
@@ -386,25 +387,20 @@ class ReelApiController extends ApiController
      * @param Request $request
      * @return void
      */
-    public function deleteReel(Request $request)
+    public function deleteReel(DeleteReelRequest $request)
     {
-        $validator = Validator::make($request->all(), [
-            'reel_id' => 'required',
-        ]);
-        if ($this->validate($validator)) {
-            try {
-                ReelComment::where('reel_id', $request->reel_id)->delete();
-                ReelLike::where('reel_id', $request->reel_id)->delete();
-                ReelView::where('reel_id', $request->reel_id)->delete();
-                Reel::where('id', $request->reel_id)->delete();
-                $this->status = 'true';
-                $this->message = trans('api_common.reels.delete_reel');
-                $this->data = [];
-            } catch (\Exception $ex) {
-                $this->status = 'false';
-                $this->message = trans('api_common.somewrong');
-                $this->data = [];
-            }
+        try {
+            ReelComment::where('reel_id', $request->reel_id)->delete();
+            ReelLike::where('reel_id', $request->reel_id)->delete();
+            ReelView::where('reel_id', $request->reel_id)->delete();
+            Reel::where('id', $request->reel_id)->delete();
+            $this->status = 'true';
+            $this->message = trans('api_common.reels.delete_reel');
+            $this->data = [];
+        } catch (\Exception $ex) {
+            $this->status = 'false';
+            $this->message = trans('api_common.somewrong');
+            $this->data = [];
         }
         $this->response();
     }
@@ -441,82 +437,75 @@ class ReelApiController extends ApiController
      * @param Request $request
      * @return void
      */
-    public function reelLikeDislike(Request $request)
+    public function reelLikeDislike(ReelLikeDislikeRequest $request)
     {
-        $validator = Validator::make($request->all(), [
-            'reel_id' => 'required',
-            'type' => 'required|in:LIKE,DISLIKE',
-            'status' => 'required|in:0,1',
-        ]);
-        if ($this->validate($validator)) {
-            try {
-                $user_id = Auth::user()->id;
-                if ($request->status == 0) {
-                    ReelLike::where(['reel_id' => $request->reel_id])->where('user_id', $user_id)->where('type', $request->type)->delete();
-                } else {
-                    $reels = ReelLike::where(['reel_id' => $request->reel_id])->where('user_id', $user_id)->where('type', $request->type);
-                    if ($reels->count() == 0) {
-                        ReelLike::where(['reel_id' => $request->reel_id, 'user_id' => $user_id])->delete();
-                        $reels = new ReelLike;
-                        $reels->reel_id = $request->reel_id;
-                        $reels->user_id = $user_id;
-                        $reels->type = $request->type;
-                        $reels->save();
-                    }
+        try {
+            $user_id = Auth::user()->id;
+            if ($request->status == 0) {
+                ReelLike::where(['reel_id' => $request->reel_id])->where('user_id', $user_id)->where('type', $request->type)->delete();
+            } else {
+                $reels = ReelLike::where(['reel_id' => $request->reel_id])->where('user_id', $user_id)->where('type', $request->type);
+                if ($reels->count() == 0) {
+                    ReelLike::where(['reel_id' => $request->reel_id, 'user_id' => $user_id])->delete();
+                    $reels = new ReelLike;
+                    $reels->reel_id = $request->reel_id;
+                    $reels->user_id = $user_id;
+                    $reels->type = $request->type;
+                    $reels->save();
                 }
-                $userReportQ  = DB::table('reel_reports')->selectRaw('reel_id, COUNT(*) as cnt')->where('user_id', $user_id)->groupBy('reel_id');
-                $totalReportQ = DB::table('reel_reports')->selectRaw('reel_id, COUNT(*) as cnt')->groupBy('reel_id');
-                $likesQ       = DB::table('reel_likes')->selectRaw('reel_id, COUNT(*) as cnt')->where('type', 'LIKE')->groupBy('reel_id');
-                $dislikesQ    = DB::table('reel_likes')->selectRaw('reel_id, COUNT(*) as cnt')->where('type', 'DISLIKE')->groupBy('reel_id');
-                $myLikeQ      = DB::table('reel_likes')->selectRaw('reel_id, COUNT(*) as cnt')->where('user_id', $user_id)->where('type', 'LIKE')->groupBy('reel_id');
-                $myDisQ       = DB::table('reel_likes')->selectRaw('reel_id, COUNT(*) as cnt')->where('user_id', $user_id)->where('type', 'DISLIKE')->groupBy('reel_id');
-                $viewsQ       = DB::table('reel_views')->selectRaw('reel_id, COUNT(*) as cnt')->groupBy('reel_id');
-                $commentsQ    = DB::table('reel_comments')->selectRaw('reel_id, COUNT(*) as cnt')->groupBy('reel_id');
-
-                $reel = DB::table('reels')
-                    ->leftJoin('users', 'users.id', '=', 'reels.user_id')
-                    ->leftJoinSub($userReportQ,  'ur',  fn($j) => $j->on('ur.reel_id',  '=', 'reels.id'))
-                    ->leftJoinSub($totalReportQ, 'tr',  fn($j) => $j->on('tr.reel_id',  '=', 'reels.id'))
-                    ->leftJoinSub($likesQ,       'lk',  fn($j) => $j->on('lk.reel_id',  '=', 'reels.id'))
-                    ->leftJoinSub($dislikesQ,    'dlk', fn($j) => $j->on('dlk.reel_id', '=', 'reels.id'))
-                    ->leftJoinSub($myLikeQ,      'ml',  fn($j) => $j->on('ml.reel_id',  '=', 'reels.id'))
-                    ->leftJoinSub($myDisQ,       'mdl', fn($j) => $j->on('mdl.reel_id', '=', 'reels.id'))
-                    ->leftJoinSub($viewsQ,       'vw',  fn($j) => $j->on('vw.reel_id',  '=', 'reels.id'))
-                    ->leftJoinSub($commentsQ,    'cm',  fn($j) => $j->on('cm.reel_id',  '=', 'reels.id'))
-                    ->select([
-                        'reels.id',
-                        'reels.video',
-                        'reels.image',
-                        'reels.description',
-                        'reels.user_id',
-                        'reels.created_at',
-                        'reels.updated_at',
-                        'users.name as _user_name',
-                        'users.profile_picture as _user_pic',
-                        DB::raw('COALESCE(lk.cnt,  0) as likes_count'),
-                        DB::raw('COALESCE(dlk.cnt, 0) as dislikes_count'),
-                        DB::raw('COALESCE(ml.cnt,  0) as is_like_count'),
-                        DB::raw('COALESCE(mdl.cnt, 0) as is_dislike_count'),
-                        DB::raw('COALESCE(vw.cnt,  0) as views_count'),
-                        DB::raw('COALESCE(cm.cnt,  0) as comments_count'),
-                    ])
-                    ->where('reels.id', $request->reel_id)
-                    ->first();
-
-                if ($reel) {
-                    $reel->video = file_checker($reel->video, 'avatar');
-                    $reel->image = file_checker($reel->image, 'avatar');
-                    $reel->user  = (object) ['id' => $reel->user_id, 'name' => $reel->_user_name, 'profile_picture' => file_checker($reel->_user_pic, 'avatar')];
-                    unset($reel->_user_name, $reel->_user_pic);
-                }
-                $this->status = 'true';
-                $this->message = trans('api_common.reels.like_dislike');
-                $this->data = $reel;
-            } catch (\Exception $ex) {
-                $this->status = 'false';
-                $this->message = trans('api_common.somewrong');
-                $this->data = [];
             }
+            $userReportQ  = DB::table('reel_reports')->selectRaw('reel_id, COUNT(*) as cnt')->where('user_id', $user_id)->groupBy('reel_id');
+            $totalReportQ = DB::table('reel_reports')->selectRaw('reel_id, COUNT(*) as cnt')->groupBy('reel_id');
+            $likesQ       = DB::table('reel_likes')->selectRaw('reel_id, COUNT(*) as cnt')->where('type', 'LIKE')->groupBy('reel_id');
+            $dislikesQ    = DB::table('reel_likes')->selectRaw('reel_id, COUNT(*) as cnt')->where('type', 'DISLIKE')->groupBy('reel_id');
+            $myLikeQ      = DB::table('reel_likes')->selectRaw('reel_id, COUNT(*) as cnt')->where('user_id', $user_id)->where('type', 'LIKE')->groupBy('reel_id');
+            $myDisQ       = DB::table('reel_likes')->selectRaw('reel_id, COUNT(*) as cnt')->where('user_id', $user_id)->where('type', 'DISLIKE')->groupBy('reel_id');
+            $viewsQ       = DB::table('reel_views')->selectRaw('reel_id, COUNT(*) as cnt')->groupBy('reel_id');
+            $commentsQ    = DB::table('reel_comments')->selectRaw('reel_id, COUNT(*) as cnt')->groupBy('reel_id');
+
+            $reel = DB::table('reels')
+                ->leftJoin('users', 'users.id', '=', 'reels.user_id')
+                ->leftJoinSub($userReportQ,  'ur',  fn($j) => $j->on('ur.reel_id',  '=', 'reels.id'))
+                ->leftJoinSub($totalReportQ, 'tr',  fn($j) => $j->on('tr.reel_id',  '=', 'reels.id'))
+                ->leftJoinSub($likesQ,       'lk',  fn($j) => $j->on('lk.reel_id',  '=', 'reels.id'))
+                ->leftJoinSub($dislikesQ,    'dlk', fn($j) => $j->on('dlk.reel_id', '=', 'reels.id'))
+                ->leftJoinSub($myLikeQ,      'ml',  fn($j) => $j->on('ml.reel_id',  '=', 'reels.id'))
+                ->leftJoinSub($myDisQ,       'mdl', fn($j) => $j->on('mdl.reel_id', '=', 'reels.id'))
+                ->leftJoinSub($viewsQ,       'vw',  fn($j) => $j->on('vw.reel_id',  '=', 'reels.id'))
+                ->leftJoinSub($commentsQ,    'cm',  fn($j) => $j->on('cm.reel_id',  '=', 'reels.id'))
+                ->select([
+                    'reels.id',
+                    'reels.video',
+                    'reels.image',
+                    'reels.description',
+                    'reels.user_id',
+                    'reels.created_at',
+                    'reels.updated_at',
+                    'users.name as _user_name',
+                    'users.profile_picture as _user_pic',
+                    DB::raw('COALESCE(lk.cnt,  0) as likes_count'),
+                    DB::raw('COALESCE(dlk.cnt, 0) as dislikes_count'),
+                    DB::raw('COALESCE(ml.cnt,  0) as is_like_count'),
+                    DB::raw('COALESCE(mdl.cnt, 0) as is_dislike_count'),
+                    DB::raw('COALESCE(vw.cnt,  0) as views_count'),
+                    DB::raw('COALESCE(cm.cnt,  0) as comments_count'),
+                ])
+                ->where('reels.id', $request->reel_id)
+                ->first();
+
+            if ($reel) {
+                $reel->video = file_checker($reel->video, 'avatar');
+                $reel->image = file_checker($reel->image, 'avatar');
+                $reel->user  = (object) ['id' => $reel->user_id, 'name' => $reel->_user_name, 'profile_picture' => file_checker($reel->_user_pic, 'avatar')];
+                unset($reel->_user_name, $reel->_user_pic);
+            }
+            $this->status = 'true';
+            $this->message = trans('api_common.reels.like_dislike');
+            $this->data = $reel;
+        } catch (\Exception $ex) {
+            $this->status = 'false';
+            $this->message = trans('api_common.somewrong');
+            $this->data = [];
         }
         $this->response();
     }
@@ -552,29 +541,23 @@ class ReelApiController extends ApiController
      * @param Request $request
      * @return void
      */
-    public function addComment(Request $request)
+    public function addComment(AddCommentRequest $request)
     {
-        $validator = Validator::make($request->all(), [
-            'reel_id' => 'required',
-            'comment' => 'required',
-        ]);
-        if ($this->validate($validator)) {
-            try {
-                $user_id = Auth::user()->id;
-                $reels = new ReelComment;
-                $reels->reel_id = $request->reel_id;
-                $reels->user_id = $user_id;
-                $reels->comment = $request->comment;
-                $reels->save();
-                $reel = ReelComment::with('user')->find($reels->id);
-                $this->status = 'true';
-                $this->message = trans('api_common.reels.add_comment');
-                $this->data = $reel;
-            } catch (\Exception $ex) {
-                $this->status = 'false';
-                $this->message = trans('api_common.somewrong');
-                $this->data = [];
-            }
+        try {
+            $user_id = Auth::user()->id;
+            $reels = new ReelComment;
+            $reels->reel_id = $request->reel_id;
+            $reels->user_id = $user_id;
+            $reels->comment = $request->comment;
+            $reels->save();
+            $reel = ReelComment::with('user')->find($reels->id);
+            $this->status = 'true';
+            $this->message = trans('api_common.reels.add_comment');
+            $this->data = $reel;
+        } catch (\Exception $ex) {
+            $this->status = 'false';
+            $this->message = trans('api_common.somewrong');
+            $this->data = [];
         }
         $this->response();
     }
@@ -696,22 +679,17 @@ class ReelApiController extends ApiController
      * @param Request $request
      * @return void
      */
-    public function deleteComment(Request $request)
+    public function deleteComment(DeleteCommentRequest $request)
     {
-        $validator = Validator::make($request->all(), [
-            'comment_id' => 'required',
-        ]);
-        if ($this->validate($validator)) {
-            try {
-                ReelComment::where('id', $request->comment_id)->delete();
-                $this->status = 'true';
-                $this->message = trans('api_common.reels.delete_comment');
-                $this->data = [];
-            } catch (\Exception $ex) {
-                $this->status = 'false';
-                $this->message = trans('api_common.somewrong');
-                $this->data = [];
-            }
+        try {
+            ReelComment::where('id', $request->comment_id)->delete();
+            $this->status = 'true';
+            $this->message = trans('api_common.reels.delete_comment');
+            $this->data = [];
+        } catch (\Exception $ex) {
+            $this->status = 'false';
+            $this->message = trans('api_common.somewrong');
+            $this->data = [];
         }
         $this->response();
     }
@@ -745,30 +723,25 @@ class ReelApiController extends ApiController
      * @param Request $request
      * @return void
      */
-    public function addView(Request $request)
+    public function addView(AddViewRequest $request)
     {
-        $validator = Validator::make($request->all(), [
-            'reel_id' => 'required',
-        ]);
-        if ($this->validate($validator)) {
-            try {
-                $user_id = Auth::user()->id;
-                $reels = ReelView::where(['reel_id' => $request->reel_id])->where('user_id', $user_id);
-                if ($reels->count() == 0) {
-                    $reels = new ReelView;
-                    $reels->reel_id = $request->reel_id;
-                    $reels->user_id = $user_id;
-                    $reels->save();
-                }
-
-                $this->status = 'true';
-                $this->message = trans('api_common.reels.add_view');
-                $this->data = [];
-            } catch (\Exception $ex) {
-                $this->status = 'false';
-                $this->message = trans('api_common.somewrong');
-                $this->data = [];
+        try {
+            $user_id = Auth::user()->id;
+            $reels = ReelView::where(['reel_id' => $request->reel_id])->where('user_id', $user_id);
+            if ($reels->count() == 0) {
+                $reels = new ReelView;
+                $reels->reel_id = $request->reel_id;
+                $reels->user_id = $user_id;
+                $reels->save();
             }
+
+            $this->status = 'true';
+            $this->message = trans('api_common.reels.add_view');
+            $this->data = [];
+        } catch (\Exception $ex) {
+            $this->status = 'false';
+            $this->message = trans('api_common.somewrong');
+            $this->data = [];
         }
         $this->response();
     }
@@ -803,32 +776,26 @@ class ReelApiController extends ApiController
      * @param Request $request
      * @return void
      */
-    public function reportReel(Request $request)
+    public function reportReel(ReportReelRequest $request)
     {
-        $validator = Validator::make($request->all(), [
-            'reel_id' => 'required',
-            // 'message' => 'required',
-        ]);
-        if ($this->validate($validator)) {
-            try {
-                $user_id = Auth::user()->id;
-                $reels = ReelReport::where(['reel_id' => $request->reel_id])->where('user_id', $user_id);
-                if ($reels->count() == 0) {
-                    $reels = new ReelReport;
-                    $reels->reel_id = $request->reel_id;
-                    $reels->user_id = $user_id;
-                    $reels->message = $request->message ?? '';
-                    $reels->save();
-                }
-
-                $this->status = 'true';
-                $this->message = trans('api_common.reels.add_report');
-                $this->data = [];
-            } catch (\Exception $ex) {
-                $this->status = 'false';
-                $this->message = trans('api_common.somewrong');
-                $this->data = [];
+        try {
+            $user_id = Auth::user()->id;
+            $reels = ReelReport::where(['reel_id' => $request->reel_id])->where('user_id', $user_id);
+            if ($reels->count() == 0) {
+                $reels = new ReelReport;
+                $reels->reel_id = $request->reel_id;
+                $reels->user_id = $user_id;
+                $reels->message = $request->message ?? '';
+                $reels->save();
             }
+
+            $this->status = 'true';
+            $this->message = trans('api_common.reels.add_report');
+            $this->data = [];
+        } catch (\Exception $ex) {
+            $this->status = 'false';
+            $this->message = trans('api_common.somewrong');
+            $this->data = [];
         }
         $this->response();
     }
@@ -864,33 +831,27 @@ class ReelApiController extends ApiController
      * @param Request $request
      * @return void
      */
-    public function reportReelComment(Request $request)
+    public function reportReelComment(ReportCommentRequest $request)
     {
-        $validator = Validator::make($request->all(), [
-            'reel_id' => 'required',
-            'reel_comment_id' => 'required',
-        ]);
-        if ($this->validate($validator)) {
-            try {
-                $user_id = Auth::user()->id;
-                $reels = ReelCommentReport::where(['reel_id' => $request->reel_id])->where('reel_comment_id', $request->reel_comment_id)->where('user_id', $user_id);
-                if ($reels->count() == 0) {
-                    $reels = new ReelCommentReport;
-                    $reels->reel_id = $request->reel_id;
-                    $reels->user_id = $user_id;
-                    $reels->reel_comment_id = $request->reel_comment_id;
-                    $reels->message = $request->message ?? '';
-                    $reels->save();
-                }
-
-                $this->status = 'true';
-                $this->message = trans('api_common.reels.add_comment_report');
-                $this->data = [];
-            } catch (\Exception $ex) {
-                $this->status = 'false';
-                $this->message = trans('api_common.somewrong');
-                $this->data = [];
+        try {
+            $user_id = Auth::user()->id;
+            $reels = ReelCommentReport::where(['reel_id' => $request->reel_id])->where('reel_comment_id', $request->reel_comment_id)->where('user_id', $user_id);
+            if ($reels->count() == 0) {
+                $reels = new ReelCommentReport;
+                $reels->reel_id = $request->reel_id;
+                $reels->user_id = $user_id;
+                $reels->reel_comment_id = $request->reel_comment_id;
+                $reels->message = $request->message ?? '';
+                $reels->save();
             }
+
+            $this->status = 'true';
+            $this->message = trans('api_common.reels.add_comment_report');
+            $this->data = [];
+        } catch (\Exception $ex) {
+            $this->status = 'false';
+            $this->message = trans('api_common.somewrong');
+            $this->data = [];
         }
         $this->response();
     }

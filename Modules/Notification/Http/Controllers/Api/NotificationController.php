@@ -5,11 +5,11 @@ namespace Modules\Notification\Http\Controllers\Api;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\DB;
 use Modules\User\Entities\User;
 use Modules\Notification\Entities\Notification;
 use Modules\Notification\Lib\PushNotification;
+use Modules\Notification\Http\Requests\NotificationPermissionsRequest;
 
 class NotificationController extends Controller
 {
@@ -23,18 +23,8 @@ class NotificationController extends Controller
      * @param Request $request
      * @return void
      */
-    public function notificationPermissions(Request $request)
+    public function notificationPermissions(NotificationPermissionsRequest $request)
     {
-        $validator = Validator::make($request->all(), [
-            'status' => 'required',
-        ]);
-
-        if ($validator->fails()) {
-            $this->status = "false";
-            $this->message = $validator->errors()->first();
-            return $this->response();
-        }
-
         $user_data = User::where('id', Auth::user()->id)->first();
         if (!empty($user_data)) {
             $user_data->notification_permissions = $request['status'];

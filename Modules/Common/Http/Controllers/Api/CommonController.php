@@ -6,12 +6,16 @@ use App\Http\Controllers\ApiController;
 use App\Http\Resources\VerseResource;
 use App\Transformers\{FaqTransformer, ReciterTransformer, VideoTransformer, AthkarTransformer, DuaTransformer, MusicTransformer};
 use Illuminate\Http\Request;
+use Modules\Common\Http\Requests\ContactUsRequest;
+use Modules\Common\Http\Requests\ReciterFollowerRequest;
+use Modules\Common\Http\Requests\BookmarkRequest;
+use Modules\Common\Http\Requests\SearchRequest;
 use Modules\Reciter\Entities\{Reciter, ReciterChapter, ReciterFollower as EntitiesReciterFollower, ReciterVerse, ReciterVerseFavourite as EntitiesReciterVerseFavourite};
 use Modules\Common\Entities\{Bookmark, Contact};
 use Modules\Quran\Entities\Chapter;
 use Modules\Video\Entities\Video;
 use Modules\Faq\Entities\Faq;
-use Illuminate\Support\Facades\{App, Validator, Auth, Cache, DB, Mail, Config};
+use Illuminate\Support\Facades\{App, Auth, Cache, DB, Mail, Config};
 use Modules\Athkar\Entities\AthkarCategory as EntitiesAthkarCategory;
 use Modules\Cms\Entities\Cms;
 use Modules\Dua\Entities\DuaCategory as EntitiesDuaCategory;
@@ -259,39 +263,30 @@ class CommonController extends ApiController
      * @param Request $request
      * @return void
      */
-    public function contactUs(Request $request)
+    public function contactUs(ContactUsRequest $request)
     {
-        $input = $request->all();
-        $validator = Validator::make($request->all(), [
-            'name' => 'required',
-            'email' => 'required|email',
-            'subject' => 'required',
-            'message' => 'required',
-        ]);
-        if ($this->validate($validator)) {
-            try {
-                $data = new Contact;
-                $data->name = $request->name ? $request->name : '';
-                $data->email = $request->email ? $request->email : '';
-                $data->subject = $request->subject ? $request->subject : '';
-                $data->message = $request->message ? $request->message : '';
-                $data->save();
-                $data = ['name' => $data->name, 'email' => $data->email, 'subject' => $data->subject, 'description' => $data->message];
-                $email_subject = 'Contact Us query';
-                $admin_email = config('app.admin_email');
-                if ($admin_email != "") {
-                    Mail::send('emails.contact', $data, function ($message) use ($email_subject, $admin_email) {
-                        $message->to($admin_email, env('APP_NAME', ''))->subject($email_subject);
-                    });
-                }
-                $this->status = "true";
-                $this->message = trans('api_common.contact.add');
-                $this->data = [];
-            } catch (\Exception $ex) {
-                $this->status = "false";
-                $this->message = trans('api_common.somewrong');
-                $this->data = [];
+        try {
+            $data = new Contact;
+            $data->name = $request->name ? $request->name : '';
+            $data->email = $request->email ? $request->email : '';
+            $data->subject = $request->subject ? $request->subject : '';
+            $data->message = $request->message ? $request->message : '';
+            $data->save();
+            $data = ['name' => $data->name, 'email' => $data->email, 'subject' => $data->subject, 'description' => $data->message];
+            $email_subject = 'Contact Us query';
+            $admin_email = config('app.admin_email');
+            if ($admin_email != "") {
+                Mail::send('emails.contact', $data, function ($message) use ($email_subject, $admin_email) {
+                    $message->to($admin_email, env('APP_NAME', ''))->subject($email_subject);
+                });
             }
+            $this->status = "true";
+            $this->message = trans('api_common.contact.add');
+            $this->data = [];
+        } catch (\Exception $ex) {
+            $this->status = "false";
+            $this->message = trans('api_common.somewrong');
+            $this->data = [];
         }
         $this->response();
     }
@@ -439,77 +434,71 @@ class CommonController extends ApiController
      */
     public function videos(Request $request)
     {
-
         $input = $request->all();
         $userId = Auth::id();
 
-        $validator = Validator::make($request->all(), [
-            // 'music_album_id' => 'required',
-        ]);
-        if ($this->validate($validator)) {
-            try {
-                if ($request->music_album_id) {
-                    $music_album_id = $request->music_album_id;
-                } else {
-                    $music_album_id = 0;
-                }
-                if ($request->reciter_id) {
-                    $reciter_id = $request->reciter_id;
-                } else {
-                    $reciter_id = 0;
-                }
-                $data = Video::select('videos.id', 'image', 'file', 'type', 'music_album_id', 'reciter_id', DB::raw('IFNULL(video_durations.duration,0) as duration'));
-
-                if ($userId) {
-                    $data->leftJoin('video_durations', function ($join) use ($userId) {
-                        $join->on('videos.id', '=', 'video_durations.video_id')
-                            ->where('video_durations.user_id', '=', $userId);
-                    });
-                } else {
-                    $data->leftJoin('video_durations', function ($join) {
-                        $join->on('videos.id', '=', 'video_durations.video_id')
-                            ->whereRaw('1 = 0');
-                    });
-                }
-
-                $data = $data
-                    ->where(['videos.status' => 1])
-                    ->when($music_album_id, function ($q) use ($music_album_id) {
-                        return $q->where('music_album_id', $music_album_id);
-                    })
-                    ->when($reciter_id, function ($q) use ($reciter_id) {
-                        return $q->where('reciter_id', $reciter_id);
-                    })
-                    ->with(['translations', 'music_album' => function ($query) {
-                        $query->select('id')->with('translations');
-                    }, 'reciter' => function ($query) {
-                        $query->select('id', 'image', 'is_favourite')->with('translations');
-                    }])
-                    ->orderBy('videos.id', 'desc')->paginate(10);
-
-                $transformer = new VideoTransformer();
-
-                if (isset($data[0])) {
-                    // Transform the collection
-                    $data->getCollection()->transform(function ($video) use ($transformer) {
-                        return $transformer->transformVideo($video);
-                    });
-
-                    $this->status = "true";
-                    $this->message = trans('api_common.videos.success');
-                    $this->data['data'] = $data;
-                    // $this->data['similar_music_albums'] = $similar_music_albums ?? [];
-                } else {
-                    $this->status = "false";
-                    $this->message = trans('api_common.videos.not_found');
-                    $this->data = [];
-                    // $this->similar_music_albums = [];
-                }
-            } catch (\Exception $ex) {
-                $this->status = "false";
-                $this->message = trans('api_common.somewrong');
-                $this->data = $ex->getMessage() . $ex->getLine();
+        try {
+            if ($request->music_album_id) {
+                $music_album_id = $request->music_album_id;
+            } else {
+                $music_album_id = 0;
             }
+            if ($request->reciter_id) {
+                $reciter_id = $request->reciter_id;
+            } else {
+                $reciter_id = 0;
+            }
+            $data = Video::select('videos.id', 'image', 'file', 'type', 'music_album_id', 'reciter_id', DB::raw('IFNULL(video_durations.duration,0) as duration'));
+
+            if ($userId) {
+                $data->leftJoin('video_durations', function ($join) use ($userId) {
+                    $join->on('videos.id', '=', 'video_durations.video_id')
+                        ->where('video_durations.user_id', '=', $userId);
+                });
+            } else {
+                $data->leftJoin('video_durations', function ($join) {
+                    $join->on('videos.id', '=', 'video_durations.video_id')
+                        ->whereRaw('1 = 0');
+                });
+            }
+
+            $data = $data
+                ->where(['videos.status' => 1])
+                ->when($music_album_id, function ($q) use ($music_album_id) {
+                    return $q->where('music_album_id', $music_album_id);
+                })
+                ->when($reciter_id, function ($q) use ($reciter_id) {
+                    return $q->where('reciter_id', $reciter_id);
+                })
+                ->with(['translations', 'music_album' => function ($query) {
+                    $query->select('id')->with('translations');
+                }, 'reciter' => function ($query) {
+                    $query->select('id', 'image', 'is_favourite')->with('translations');
+                }])
+                ->orderBy('videos.id', 'desc')->paginate(10);
+
+            $transformer = new VideoTransformer();
+
+            if (isset($data[0])) {
+                // Transform the collection
+                $data->getCollection()->transform(function ($video) use ($transformer) {
+                    return $transformer->transformVideo($video);
+                });
+
+                $this->status = "true";
+                $this->message = trans('api_common.videos.success');
+                $this->data['data'] = $data;
+                // $this->data['similar_music_albums'] = $similar_music_albums ?? [];
+            } else {
+                $this->status = "false";
+                $this->message = trans('api_common.videos.not_found');
+                $this->data = [];
+                // $this->similar_music_albums = [];
+            }
+        } catch (\Exception $ex) {
+            $this->status = "false";
+            $this->message = trans('api_common.somewrong');
+            $this->data = $ex->getMessage() . $ex->getLine();
         }
         $this->response();
     }
@@ -616,76 +605,70 @@ class CommonController extends ApiController
      */
     public function reciters(Request $request)
     {
-
         $input = $request->all();
         $user = Auth::user();
 
-        $validator = Validator::make($request->all(), [
-            // 'music_album_id' => 'required',
-        ]);
-        if ($this->validate($validator)) {
-            try {
-                if ($request->chapter_id) {
-                    $chapter_id = $request->chapter_id;
-                    $reciterIds = $this->reciterIds($chapter_id);
-                    // echo "<pre>";
-                    // print_r($reciterIds);exit;
-                } else {
-                    $chapter_id = 0;
-                    $reciterIds = 0;
-                }
-                $data = Reciter::select(['id', 'image', 'is_favourite'])->with('translations')
-                    ->where(['status' => 1]);
-                if ($request->chapter_id) {
-                    $data->whereIn('id', $reciterIds);
-                }
-                $data = $data->orderBy('id', 'desc')
-                    ->paginate(10);
-
-                $transformer = new ReciterTransformer();
-
-                if (isset($data[0])) {
-                    // Batch-load verse and favourite verse counts — replaces 2 COUNT queries per reciter (N+1)
-                    $verseCountMap    = [];
-                    $favVerseCountMap = [];
-                    if ($request->chapter_id) {
-                        $pageIds = $data->pluck('id');
-                        $verseCountMap = ReciterVerse::where('chapter_id', $request->chapter_id)
-                            ->whereIn('reciter_id', $pageIds)
-                            ->selectRaw('reciter_id, COUNT(*) as cnt')
-                            ->groupBy('reciter_id')
-                            ->pluck('cnt', 'reciter_id');
-                        $favVerseCountMap = EntitiesReciterVerseFavourite::where('user_id', $user->id)
-                            ->where('chapter_id', $request->chapter_id)
-                            ->whereIn('reciter_id', $pageIds)
-                            ->selectRaw('reciter_id, COUNT(*) as cnt')
-                            ->groupBy('reciter_id')
-                            ->pluck('cnt', 'reciter_id');
-                    }
-
-                    // Transform the collection
-                    $data->getCollection()->transform(function ($reciter) use ($transformer, $request, $verseCountMap, $favVerseCountMap) {
-                        $result = $transformer->transformReciter($reciter);
-                        if ($request->chapter_id) {
-                            $result['verse_count']          = (int) ($verseCountMap[$reciter->id] ?? 0);
-                            $result['favourite_verse_count'] = (int) ($favVerseCountMap[$reciter->id] ?? 0);
-                        }
-                        return $result;
-                    });
-
-                    $this->status = "true";
-                    $this->message = trans('api_common.reciters.success');
-                    $this->data['data'] = $data;
-                } else {
-                    $this->status = "false";
-                    $this->message = trans('api_common.reciters.not_found');
-                    $this->data = [];
-                }
-            } catch (\Exception $ex) {
-                $this->status = "false";
-                $this->message = trans('api_common.somewrong');
-                $this->data = $ex->getMessage() . $ex->getLine();
+        try {
+            if ($request->chapter_id) {
+                $chapter_id = $request->chapter_id;
+                $reciterIds = $this->reciterIds($chapter_id);
+                // echo "<pre>";
+                // print_r($reciterIds);exit;
+            } else {
+                $chapter_id = 0;
+                $reciterIds = 0;
             }
+            $data = Reciter::select(['id', 'image', 'is_favourite'])->with('translations')
+                ->where(['status' => 1]);
+            if ($request->chapter_id) {
+                $data->whereIn('id', $reciterIds);
+            }
+            $data = $data->orderBy('id', 'desc')
+                ->paginate(10);
+
+            $transformer = new ReciterTransformer();
+
+            if (isset($data[0])) {
+                // Batch-load verse and favourite verse counts — replaces 2 COUNT queries per reciter (N+1)
+                $verseCountMap    = [];
+                $favVerseCountMap = [];
+                if ($request->chapter_id) {
+                    $pageIds = $data->pluck('id');
+                    $verseCountMap = ReciterVerse::where('chapter_id', $request->chapter_id)
+                        ->whereIn('reciter_id', $pageIds)
+                        ->selectRaw('reciter_id, COUNT(*) as cnt')
+                        ->groupBy('reciter_id')
+                        ->pluck('cnt', 'reciter_id');
+                    $favVerseCountMap = EntitiesReciterVerseFavourite::where('user_id', $user->id)
+                        ->where('chapter_id', $request->chapter_id)
+                        ->whereIn('reciter_id', $pageIds)
+                        ->selectRaw('reciter_id, COUNT(*) as cnt')
+                        ->groupBy('reciter_id')
+                        ->pluck('cnt', 'reciter_id');
+                }
+
+                // Transform the collection
+                $data->getCollection()->transform(function ($reciter) use ($transformer, $request, $verseCountMap, $favVerseCountMap) {
+                    $result = $transformer->transformReciter($reciter);
+                    if ($request->chapter_id) {
+                        $result['verse_count']          = (int) ($verseCountMap[$reciter->id] ?? 0);
+                        $result['favourite_verse_count'] = (int) ($favVerseCountMap[$reciter->id] ?? 0);
+                    }
+                    return $result;
+                });
+
+                $this->status = "true";
+                $this->message = trans('api_common.reciters.success');
+                $this->data['data'] = $data;
+            } else {
+                $this->status = "false";
+                $this->message = trans('api_common.reciters.not_found');
+                $this->data = [];
+            }
+        } catch (\Exception $ex) {
+            $this->status = "false";
+            $this->message = trans('api_common.somewrong');
+            $this->data = $ex->getMessage() . $ex->getLine();
         }
         $this->response();
     }
@@ -775,48 +758,43 @@ class CommonController extends ApiController
         $input = $request->all();
         $user = Auth::user();
 
-        $validator = Validator::make($request->all(), [
-            // 'music_album_id' => 'required',
-        ]);
-        if ($this->validate($validator)) {
-            try {
-                if ($request->chapter_id) {
-                    $chapter_id = $request->chapter_id;
-                    $reciterIds = $this->chapterReciterIds($chapter_id);
-                } else {
-                    $chapter_id = 0;
-                    $reciterIds = 0;
-                }
-                $data = Reciter::select(['id', 'image', 'is_favourite', 'status'])->with('translations')
-                    ->whereStatus(1)
-                    ->whereIsFavourite(true);
-                if ($request->chapter_id) {
-                    $data->whereIn('id', $reciterIds);
-                }
-                $data = $data->orderBy('id', 'desc')
-                    ->paginate(10);
-
-                $transformer = new ReciterTransformer();
-
-                if (isset($data[0])) {
-                    // Transform the collection
-                    $data->getCollection()->transform(function ($reciter) use ($transformer) {
-                        return $transformer->transformReciter($reciter);
-                    });
-
-                    $this->status = "true";
-                    $this->message = trans('api_common.reciters.success');
-                    $this->data['data'] = $data;
-                } else {
-                    $this->status = "false";
-                    $this->message = trans('api_common.reciters.not_found');
-                    $this->data = [];
-                }
-            } catch (\Exception $ex) {
-                $this->status = "false";
-                $this->message = trans('api_common.somewrong');
-                $this->data = $ex->getMessage() . $ex->getLine();
+        try {
+            if ($request->chapter_id) {
+                $chapter_id = $request->chapter_id;
+                $reciterIds = $this->chapterReciterIds($chapter_id);
+            } else {
+                $chapter_id = 0;
+                $reciterIds = 0;
             }
+            $data = Reciter::select(['id', 'image', 'is_favourite', 'status'])->with('translations')
+                ->whereStatus(1)
+                ->whereIsFavourite(true);
+            if ($request->chapter_id) {
+                $data->whereIn('id', $reciterIds);
+            }
+            $data = $data->orderBy('id', 'desc')
+                ->paginate(10);
+
+            $transformer = new ReciterTransformer();
+
+            if (isset($data[0])) {
+                // Transform the collection
+                $data->getCollection()->transform(function ($reciter) use ($transformer) {
+                    return $transformer->transformReciter($reciter);
+                });
+
+                $this->status = "true";
+                $this->message = trans('api_common.reciters.success');
+                $this->data['data'] = $data;
+            } else {
+                $this->status = "false";
+                $this->message = trans('api_common.reciters.not_found');
+                $this->data = [];
+            }
+        } catch (\Exception $ex) {
+            $this->status = "false";
+            $this->message = trans('api_common.somewrong');
+            $this->data = $ex->getMessage() . $ex->getLine();
         }
         $this->response();
     }
@@ -889,37 +867,32 @@ class CommonController extends ApiController
      * @param Request $request
      * @return void
      */
-    public function reciter_follower(Request $request)
+    public function reciter_follower(ReciterFollowerRequest $request)
     {
         $input = $request->all();
         $user = Auth::user();
 
-        $validator = Validator::make($request->all(), [
-            'reciter_id' => 'required',
-        ]);
-        if ($this->validate($validator)) {
-            try {
+        try {
 
-                $songs = EntitiesReciterFollower::where('user_id', $user->id)->where('reciter_id', $request->reciter_id)->first();
-                if ($songs) {
-                    $songs->delete();
-                    $this->status = "true";
-                    $this->message = trans('api_common.reciters.unfollower');
-                    $this->data = $songs;
-                } else {
-                    $songs = new EntitiesReciterFollower;
-                    $songs->user_id = $user->id;
-                    $songs->reciter_id = $request->reciter_id;
-                    $songs->save();
-                    $this->status = "true";
-                    $this->message = trans('api_common.reciters.follower');
-                    $this->data = $songs;
-                }
-            } catch (\Exception $ex) {
-                $this->status = "false";
-                $this->message = trans('api_common.somewrong');
-                $this->data = [];
+            $songs = EntitiesReciterFollower::where('user_id', $user->id)->where('reciter_id', $request->reciter_id)->first();
+            if ($songs) {
+                $songs->delete();
+                $this->status = "true";
+                $this->message = trans('api_common.reciters.unfollower');
+                $this->data = $songs;
+            } else {
+                $songs = new EntitiesReciterFollower;
+                $songs->user_id = $user->id;
+                $songs->reciter_id = $request->reciter_id;
+                $songs->save();
+                $this->status = "true";
+                $this->message = trans('api_common.reciters.follower');
+                $this->data = $songs;
             }
+        } catch (\Exception $ex) {
+            $this->status = "false";
+            $this->message = trans('api_common.somewrong');
+            $this->data = [];
         }
         $this->response();
     }
@@ -1093,51 +1066,43 @@ class CommonController extends ApiController
      * @param Request $request
      * @return void
      */
-    public function bookmark(Request $request)
+    public function bookmark(BookmarkRequest $request)
     {
         $user = Auth::user();
 
-        $validator = Validator::make($request->all(), [
-            'reciter_id' => 'required',
-            'chapter_id' => 'required',
-            'verse_number' => 'required',
-        ]);
+        try {
+            if ($request->status == 1) {
+                $bookmark = Bookmark::where('user_id', $user->id)->where('reciter_id', $request->reciter_id)->where('chapter_id', $request->chapter_id)->where('verse_number', $request->verse_number)->first();
 
-        if ($this->validate($validator)) {
-            try {
-                if ($request->status == 1) {
-                    $bookmark = Bookmark::where('user_id', $user->id)->where('reciter_id', $request->reciter_id)->where('chapter_id', $request->chapter_id)->where('verse_number', $request->verse_number)->first();
+                if (empty($bookmark)) {
+                    Bookmark::where('user_id', $user->id)->where('reciter_id', $request->reciter_id)->where('chapter_id', $request->chapter_id)->delete();
 
-                    if (empty($bookmark)) {
-                        Bookmark::where('user_id', $user->id)->where('reciter_id', $request->reciter_id)->where('chapter_id', $request->chapter_id)->delete();
-
-                        $rchapter = ReciterChapter::where(['chapter_id' => $request->chapter_id])->where('reciter_id', $request->reciter_id)->first();
-                        $bookmark = new Bookmark;
-                        $bookmark->user_id = $user->id;
-                        $bookmark->chapter_id = $rchapter->chapter_id;
-                        $bookmark->reciter_id = $request->reciter_id;
-                        $bookmark->verse_number = $request->verse_number;
-                        $bookmark->reciter_chapter_id = $rchapter->id;
-                        $bookmark->save();
-                    }
-                    $this->status = "true";
-                    $this->message = trans('api_common.bookmark.success');
-                    $this->data = [];
-                } else {
-                    $r_delete = Bookmark::where(['user_id' => $user->id])->where('chapter_id', $request->chapter_id)->where('reciter_id', $request->reciter_id);
-                    if ($request->verse_number != -1) {
-                        $r_delete = $r_delete->where('verse_number', $request->verse_number);
-                    }
-                    $r_delete = $r_delete->delete();
-                    $this->status = "true";
-                    $this->message = trans('api_common.bookmark.delete');
-                    $this->data = [];
+                    $rchapter = ReciterChapter::where(['chapter_id' => $request->chapter_id])->where('reciter_id', $request->reciter_id)->first();
+                    $bookmark = new Bookmark;
+                    $bookmark->user_id = $user->id;
+                    $bookmark->chapter_id = $rchapter->chapter_id;
+                    $bookmark->reciter_id = $request->reciter_id;
+                    $bookmark->verse_number = $request->verse_number;
+                    $bookmark->reciter_chapter_id = $rchapter->id;
+                    $bookmark->save();
                 }
-            } catch (\Exception $ex) {
-                $this->status = "false";
-                $this->message = trans('api_common.somewrong');
+                $this->status = "true";
+                $this->message = trans('api_common.bookmark.success');
+                $this->data = [];
+            } else {
+                $r_delete = Bookmark::where(['user_id' => $user->id])->where('chapter_id', $request->chapter_id)->where('reciter_id', $request->reciter_id);
+                if ($request->verse_number != -1) {
+                    $r_delete = $r_delete->where('verse_number', $request->verse_number);
+                }
+                $r_delete = $r_delete->delete();
+                $this->status = "true";
+                $this->message = trans('api_common.bookmark.delete');
                 $this->data = [];
             }
+        } catch (\Exception $ex) {
+            $this->status = "false";
+            $this->message = trans('api_common.somewrong');
+            $this->data = [];
         }
         $this->response();
     }
@@ -1231,112 +1196,106 @@ class CommonController extends ApiController
      * @param Request $request
      * @return void
      */
-    public function search(Request $request)
+    public function search(SearchRequest $request)
     {
         $input = $request->all();
 
-        $validator = Validator::make($request->all(), [
-            'type' => 'required',
-            'keyword' => 'required',
-        ]);
-        if ($this->validate($validator)) {
-            try {
-                $type = $input['type'];
-                $locale = App::getLocale();
+        try {
+            $type = $input['type'];
+            $locale = App::getLocale();
 
-                $duaTransformer = new DuaTransformer();
-                $athkarTransformer = new AthkarTransformer();
-                $reciterTransformer = new ReciterTransformer();
-                $musicTransformer = new MusicTransformer();
+            $duaTransformer = new DuaTransformer();
+            $athkarTransformer = new AthkarTransformer();
+            $reciterTransformer = new ReciterTransformer();
+            $musicTransformer = new MusicTransformer();
 
-                switch ($type) {
-                    case 'QURAN':
-                        $sub_type = isset($input['sub_type']) ? $input['sub_type'] : '';
+            switch ($type) {
+                case 'QURAN':
+                    $sub_type = isset($input['sub_type']) ? $input['sub_type'] : '';
 
-                        $cacheKey = 'chapters_search_' . $locale . '_' . md5($request->keyword . $sub_type . $request->page);
+                    $cacheKey = 'chapters_search_' . $locale . '_' . md5($request->keyword . $sub_type . $request->page);
 
-                        if (Cache::has($cacheKey)) {
-                            // Retrieve from cache
-                            $data = Cache::get($cacheKey);
-                        } else {
+                    if (Cache::has($cacheKey)) {
+                        // Retrieve from cache
+                        $data = Cache::get($cacheKey);
+                    } else {
 
-                            $data = $this->searchVerses($request, $locale);
-                            Cache::forever($cacheKey, $data);
+                        $data = $this->searchVerses($request, $locale);
+                        Cache::forever($cacheKey, $data);
+                    }
+
+                    break;
+
+                case 'DUA':
+                    $duaCacheKey = 'search_dua_' . $locale . '_' . md5($request->keyword . ($request->page ?? 1));
+                    $data = Cache::remember($duaCacheKey, now()->addMinutes(10), function () use ($request, $duaTransformer) {
+                        $q = EntitiesDuaCategory::select(['id', 'image'])->with('translations')->where('status', 1);
+                        if ($request->keyword) {
+                            $q->whereTranslationLike('title', '%' . $request->keyword . '%');
                         }
+                        $result = $q->orderBy('id', 'ASC')->paginate(10);
+                        $result->getCollection()->transform(fn($category) => $duaTransformer->transformCategory($category));
+                        return $result;
+                    });
+                    break;
 
-                        break;
+                case 'ATHKAR':
+                    $athkarCacheKey = 'search_athkar_' . $locale . '_' . md5($request->keyword . ($request->page ?? 1));
+                    $data = Cache::remember($athkarCacheKey, now()->addMinutes(10), function () use ($request, $athkarTransformer) {
+                        $q = EntitiesAthkarCategory::select(['id', 'image'])->with('translations')->where('status', 1);
+                        if ($request->keyword) {
+                            $q->whereTranslationLike('title', '%' . $request->keyword . '%');
+                        }
+                        $result = $q->orderBy('id', 'ASC')->paginate(10);
+                        $result->getCollection()->transform(fn($category) => $athkarTransformer->transformCategory($category));
+                        return $result;
+                    });
+                    break;
 
-                    case 'DUA':
-                        $duaCacheKey = 'search_dua_' . $locale . '_' . md5($request->keyword . ($request->page ?? 1));
-                        $data = Cache::remember($duaCacheKey, now()->addMinutes(10), function () use ($request, $duaTransformer) {
-                            $q = EntitiesDuaCategory::select(['id', 'image'])->with('translations')->where('status', 1);
-                            if ($request->keyword) {
-                                $q->whereTranslationLike('title', '%' . $request->keyword . '%');
-                            }
-                            $result = $q->orderBy('id', 'ASC')->paginate(10);
-                            $result->getCollection()->transform(fn($category) => $duaTransformer->transformCategory($category));
-                            return $result;
-                        });
-                        break;
+                case 'RECITER':
+                    $reciterCacheKey = 'search_reciter_' . $locale . '_' . md5($request->keyword . ($request->page ?? 1));
+                    $data = Cache::remember($reciterCacheKey, now()->addMinutes(10), function () use ($request, $reciterTransformer) {
+                        $q = Reciter::select(['id', 'image'])->with('translations')->where('status', 1);
+                        if ($request->keyword) {
+                            $q->whereTranslationLike('title', '%' . $request->keyword . '%')
+                                ->orWhereTranslationLike('description', '%' . $request->keyword . '%');
+                        }
+                        $result = $q->orderBy('id', 'ASC')->paginate(10);
+                        $result->getCollection()->transform(fn($reciter) => $reciterTransformer->transformReciter($reciter));
+                        return $result;
+                    });
+                    break;
 
-                    case 'ATHKAR':
-                        $athkarCacheKey = 'search_athkar_' . $locale . '_' . md5($request->keyword . ($request->page ?? 1));
-                        $data = Cache::remember($athkarCacheKey, now()->addMinutes(10), function () use ($request, $athkarTransformer) {
-                            $q = EntitiesAthkarCategory::select(['id', 'image'])->with('translations')->where('status', 1);
-                            if ($request->keyword) {
-                                $q->whereTranslationLike('title', '%' . $request->keyword . '%');
-                            }
-                            $result = $q->orderBy('id', 'ASC')->paginate(10);
-                            $result->getCollection()->transform(fn($category) => $athkarTransformer->transformCategory($category));
-                            return $result;
-                        });
-                        break;
-
-                    case 'RECITER':
-                        $reciterCacheKey = 'search_reciter_' . $locale . '_' . md5($request->keyword . ($request->page ?? 1));
-                        $data = Cache::remember($reciterCacheKey, now()->addMinutes(10), function () use ($request, $reciterTransformer) {
-                            $q = Reciter::select(['id', 'image'])->with('translations')->where('status', 1);
-                            if ($request->keyword) {
-                                $q->whereTranslationLike('title', '%' . $request->keyword . '%')
-                                    ->orWhereTranslationLike('description', '%' . $request->keyword . '%');
-                            }
-                            $result = $q->orderBy('id', 'ASC')->paginate(10);
-                            $result->getCollection()->transform(fn($reciter) => $reciterTransformer->transformReciter($reciter));
-                            return $result;
-                        });
-                        break;
-
-                    case 'ANASHEED':
-                        $anasheedCacheKey = 'search_anasheed_' . $locale . '_' . md5($request->keyword . ($request->page ?? 1));
-                        $data = Cache::remember($anasheedCacheKey, now()->addMinutes(10), function () use ($request, $musicTransformer) {
-                            // has('songs') uses WHERE EXISTS — no leftJoin+groupBy needed
-                            $q = EntitiesMusicAlbum::select(['id', 'image'])->with('translations')
-                                ->where('status', 1)->has('songs');
-                            if ($request->keyword) {
-                                $q->whereTranslationLike('title', '%' . $request->keyword . '%');
-                            }
-                            $result = $q->orderBy('id', 'ASC')->paginate(10);
-                            $result->getCollection()->transform(fn($album) => $musicTransformer->transformAlbum($album));
-                            return $result;
-                        });
-                        break;
-                    default:
-                        break;
-                }
-                if (isset($data[0])) {
-                    $this->status = "true";
-                    $this->message = trans('api_common.search.success');
-                    $this->data = $data;
-                } else {
-                    $this->status = "true";
-                    $this->message = trans('api_common.search.not_found');
-                    $this->data = [];
-                }
-            } catch (\Exception $ex) {
-                $this->status = "false";
-                $this->message = trans('api_common.somewrong');
-                $this->data = $ex->getMessage() . $ex->getLine();
+                case 'ANASHEED':
+                    $anasheedCacheKey = 'search_anasheed_' . $locale . '_' . md5($request->keyword . ($request->page ?? 1));
+                    $data = Cache::remember($anasheedCacheKey, now()->addMinutes(10), function () use ($request, $musicTransformer) {
+                        // has('songs') uses WHERE EXISTS — no leftJoin+groupBy needed
+                        $q = EntitiesMusicAlbum::select(['id', 'image'])->with('translations')
+                            ->where('status', 1)->has('songs');
+                        if ($request->keyword) {
+                            $q->whereTranslationLike('title', '%' . $request->keyword . '%');
+                        }
+                        $result = $q->orderBy('id', 'ASC')->paginate(10);
+                        $result->getCollection()->transform(fn($album) => $musicTransformer->transformAlbum($album));
+                        return $result;
+                    });
+                    break;
+                default:
+                    break;
             }
+            if (isset($data[0])) {
+                $this->status = "true";
+                $this->message = trans('api_common.search.success');
+                $this->data = $data;
+            } else {
+                $this->status = "true";
+                $this->message = trans('api_common.search.not_found');
+                $this->data = [];
+            }
+        } catch (\Exception $ex) {
+            $this->status = "false";
+            $this->message = trans('api_common.somewrong');
+            $this->data = $ex->getMessage() . $ex->getLine();
         }
         $this->response();
     }

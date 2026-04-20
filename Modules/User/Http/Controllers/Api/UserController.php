@@ -5,7 +5,6 @@ namespace Modules\User\Http\Controllers\Api;
 use Intervention\Image\Facades\Image;
 use App\Lib\Infobip;
 use App\Transformers\{DuaTransformer, MusicTransformer, QuranTransformer, AthkarTransformer, ReciterTransformer};
-use Modules\Location\Entities\{City, Country, Region};
 use Modules\User\Entities\{
     User,
     UserOtp,
@@ -16,7 +15,6 @@ use Modules\Common\Entities\{
     ConversationMedia,
     Favorite,
     Friend,
-    Stream,
     GuestLogin,
     Message,
 };
@@ -24,17 +22,14 @@ use Modules\Subscription\Entities\PlanPurchase;
 use Modules\Music\Entities\MusicAlbum;
 use Modules\Notification\Entities\Notification;
 use Modules\Notification\Lib\PushNotification;
-use Illuminate\Support\Facades\{DB, App, Auth, Hash, Mail, Config, Storage, Password, Validator, Cache};
+use Illuminate\Support\Facades\{DB, App, Auth, Hash, Mail, Config, Storage, Password, Cache};
 use App\Http\Controllers\ApiController;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Arr;
+use Modules\User\Http\Requests\{BlockUserRequest, ChangePasswordRequest, GuestLoginRequest, LoginRequest, LogoutRequest, MarkFavoriteRequest, RegisterRequest, RemoveProfilePictureRequest, ResendOtpRequest, RespondFriendRequestRequest, ResetPasswordRequest, SendFriendRequestRequest, SendOtpForPhoneChangeRequest, SendOtpRequest, SetDefaultLanguageRequest, SkipGuestLoginRequest, SyncContactsRequest, UpdateNotificationPermissionsRequest, UpdatePhoneNumberRequest, UpdateProfileRequest, UpdateProfileVisibilityRequest, UploadChatMediaRequest, UserCheckRequest, UserSocialRequest, VerifyOtpRequest};
 use Modules\Athkar\Entities\AthkarCategory;
 use Modules\Banner\Entities\Banner as EntitiesBanner;
 use Modules\Dua\Entities\DuaCategory as EntitiesDuaCategory;
 use Modules\Quran\Entities\Chapter;
-use Modules\Radio\Entities\Playlist;
-use Modules\Radio\Entities\TimeSlot;
 use Modules\Reciter\Entities\Reciter;
 use Modules\Reel\Entities\Reel;
 use Modules\Radio\Entities\Channel;
@@ -96,43 +91,32 @@ class UserController extends ApiController
      * @param Request $request
      * @return void
      */
-    public function userCheck(Request $request)
+    public function userCheck(UserCheckRequest $request)
     {
-        $validator = Validator::make($request->all(), [
-            'phone_code' => 'required',
-            'phone_number' => 'required|unique:users,phone_number,NULL,id,is_deleted,0',
-            'email' => 'required|email|unique:users,email,NULL,id,is_deleted,0',
-        ], [
-            'phone_number.unique' => 'The Phone Number entered is already registered.',
-            'email.unique' => 'The email entered is already registered.',
-        ]);
-        if ($this->validate($validator)) {
-
-            $otp_code = generateOtp();
-            $otp = UserOtp::where(['phone_code' => $request->phone_code, 'phone_number' => $request->phone_number])->first();
-            if (!isset($otp)) {
-                $otp = new UserOtp;
-                $otp->phone_code = $request->phone_code;
-                $otp->phone_number = $request->phone_number;
-                $otp->email = !empty($request['email']) ? $request['email'] : '';
-                $otp->username = !empty($request['username']) ? $request['username'] : '';
-            }
-            $otp->otp_code = $otp_code;
-            $otp->save();
-            // sendInfobipMessage('Hidaya: Your OTP for verification is ' . $otp_code, $request->phone_code, $request->phone_number);
-            // app(Infobip::class)->whatsappOtp($otp_code, $request->phone_code . $request->phone_number);
-            // if (isset($input['email']) && $input['email'] != '') {
-            //     $data = ['email' => $input['email'], 'otp_code' => $otp_code, 'user_name' => @$input['name']];
-            //     $email_subject = 'Account verification code';
-            //     Mail::send('emails.registration_otp', $data, function ($message) use ($email_subject, $data) {
-            //         $message->to($data['email'], config('app.name'))->subject($email_subject);
-            //     });
-            // }
-            // sendOtp($user->phone_number, $user->phone_code, 'signup', $temp_passord);
-            $this->status = "true";
-            $this->message = trans('api_common.new_otp');
-            $this->data = $otp;
+        $otp_code = generateOtp();
+        $otp = UserOtp::where(['phone_code' => $request->phone_code, 'phone_number' => $request->phone_number])->first();
+        if (!isset($otp)) {
+            $otp = new UserOtp;
+            $otp->phone_code = $request->phone_code;
+            $otp->phone_number = $request->phone_number;
+            $otp->email = !empty($request['email']) ? $request['email'] : '';
+            $otp->username = !empty($request['username']) ? $request['username'] : '';
         }
+        $otp->otp_code = $otp_code;
+        $otp->save();
+        // sendInfobipMessage('Hidaya: Your OTP for verification is ' . $otp_code, $request->phone_code, $request->phone_number);
+        // app(Infobip::class)->whatsappOtp($otp_code, $request->phone_code . $request->phone_number);
+        // if (isset($input['email']) && $input['email'] != '') {
+        //     $data = ['email' => $input['email'], 'otp_code' => $otp_code, 'user_name' => @$input['name']];
+        //     $email_subject = 'Account verification code';
+        //     Mail::send('emails.registration_otp', $data, function ($message) use ($email_subject, $data) {
+        //         $message->to($data['email'], config('app.name'))->subject($email_subject);
+        //     });
+        // }
+        // sendOtp($user->phone_number, $user->phone_code, 'signup', $temp_passord);
+        $this->status = "true";
+        $this->message = trans('api_common.new_otp');
+        $this->data = $otp;
         $this->response();
     }
 
@@ -179,88 +163,75 @@ class UserController extends ApiController
      * @param Request $request
      * @return void
      */
-    public function userSocial(Request $request)
+    public function userSocial(UserSocialRequest $request)
     {
-        $message = [
-            'social_id.unique' => 'The you are already registered.',
-        ];
         $input = $request->all();
-        $rules = [
-            'social_type' => 'required',
-            'social_id' => 'required',
-            'device_id' => 'required',
-            'device_type' => 'required',
-            //'email' => 'required',
-        ];
-        $validator = Validator::make($request->all(), $rules, $message);
-        if ($this->validate($validator)) {
-            $user = User::where(['social_type' => $request->social_type, 'social_id' => $request->social_id])->where('role_id', 2)->first();
-            $useremail = User::where(['email' => $request->email])->where('role_id', 2)->first();
-            if (!isset($user) && isset($useremail)) {
-                $user = $useremail;
-            }
-            if (isset($user)) {
-                /* UserDevices */
-                $userDevice = UserDevices::where('device_type', $input['device_type'])->where('user_id', $user->id)->first();
-                if (!isset($userDevice)) {
-                    $userDevice = new UserDevices;
-                    $userDevice->user_id = $user->id;
-                    $userDevice->device_type = $input['device_type'];
-                } else {
-                    $userDevice->device_id = $input['device_id'];
-                }
-                $userDevice->save();
+        $user = User::where(['social_type' => $request->social_type, 'social_id' => $request->social_id])->where('role_id', 2)->first();
+        $useremail = User::where(['email' => $request->email])->where('role_id', 2)->first();
+        if (!isset($user) && isset($useremail)) {
+            $user = $useremail;
+        }
+        if (isset($user)) {
+            /* UserDevices */
+            $userDevice = UserDevices::where('device_type', $input['device_type'])->where('user_id', $user->id)->first();
+            if (!isset($userDevice)) {
+                $userDevice = new UserDevices;
+                $userDevice->user_id = $user->id;
+                $userDevice->device_type = $input['device_type'];
             } else {
-                $user = new User;
-                $user->name = !empty($input['name']) ? $input['name'] : '';
-                $user->email = !empty($input['email']) ? $input['email'] : '';
-                $user->phone_code = !empty($input['phone_code']) ? $input['phone_code'] : '';
-                $user->phone_number = !empty($input['phone_number']) ? $input['phone_number'] : '';
-                //$user->country_code = !empty($input['country_code']) ? $input['country_code'] : '';
-                $user->password = '';
-                $user->gender = !empty($input['gender']) ? $input['gender'] : '';
-                //$user->address = !empty($input['address']) ? $input['address'] : '';
-                //$user->dob = !empty($input['dob']) ? $input['dob'] : '';
-                $user->role_id = 2;
-                $user->status = '1';
-                $user->is_default_password = 0;
-                $user->is_password = 1;
-                $user->social_type = $input['social_type'];
-                $user->social_id = $input['social_id'];
-                if (!empty($request->file('profile_picture'))) {
-                    $extension = $request->file('profile_picture')->getClientOriginalExtension();
-                    if (in_array($extension, ['jpeg', 'jpg', 'JPG', 'JPEG', 'png', 'PNG', 'gif', 'GIF'])) {
-                        $fileNameExt = time();
-                        $fileName = $fileNameExt . '.' . $extension;
-                        $imagePath = 'users';
-                        $s = Storage::put($imagePath, $request->file('profile_picture'));
-                        $user->profile_picture = $s;
-                    } else {
-                        $user->profile_picture = '';
-                    }
+                $userDevice->device_id = $input['device_id'];
+            }
+            $userDevice->save();
+        } else {
+            $user = new User;
+            $user->name = !empty($input['name']) ? $input['name'] : '';
+            $user->email = !empty($input['email']) ? $input['email'] : '';
+            $user->phone_code = !empty($input['phone_code']) ? $input['phone_code'] : '';
+            $user->phone_number = !empty($input['phone_number']) ? $input['phone_number'] : '';
+            //$user->country_code = !empty($input['country_code']) ? $input['country_code'] : '';
+            $user->password = '';
+            $user->gender = !empty($input['gender']) ? $input['gender'] : '';
+            //$user->address = !empty($input['address']) ? $input['address'] : '';
+            //$user->dob = !empty($input['dob']) ? $input['dob'] : '';
+            $user->role_id = 2;
+            $user->status = '1';
+            $user->is_default_password = 0;
+            $user->is_password = 1;
+            $user->social_type = $input['social_type'];
+            $user->social_id = $input['social_id'];
+            if (!empty($request->file('profile_picture'))) {
+                $extension = $request->file('profile_picture')->getClientOriginalExtension();
+                if (in_array($extension, ['jpeg', 'jpg', 'JPG', 'JPEG', 'png', 'PNG', 'gif', 'GIF'])) {
+                    $fileNameExt = time();
+                    $fileName = $fileNameExt . '.' . $extension;
+                    $imagePath = 'users';
+                    $s = Storage::put($imagePath, $request->file('profile_picture'));
+                    $user->profile_picture = $s;
                 } else {
                     $user->profile_picture = '';
                 }
-                $user->save();
-                /* UserDevices */
-                $userDevice = UserDevices::where('device_type', $input['device_type'])->where('user_id', $user->id)->first();
-                if (!isset($userDevice)) {
-                    $userDevice = new UserDevices;
-                    $userDevice->user_id = $user->id;
-                    $userDevice->device_type = $input['device_type'];
-                } else {
-                    $userDevice->device_id = $input['device_id'];
-                }
-                $userDevice->save();
+            } else {
+                $user->profile_picture = '';
             }
-            $token = $user->createToken(config('app.name'))->accessToken;
-            $user_profile = User::getProfile($user->id);
-            $user_profile->is_plan_purchase = PlanPurchase::isPlanPurchase($user->id);
-            $this->status = "true";
-            $this->message = trans('api_user.login.success');
-            $this->data = $user_profile;
-            $this->token = $token;
+            $user->save();
+            /* UserDevices */
+            $userDevice = UserDevices::where('device_type', $input['device_type'])->where('user_id', $user->id)->first();
+            if (!isset($userDevice)) {
+                $userDevice = new UserDevices;
+                $userDevice->user_id = $user->id;
+                $userDevice->device_type = $input['device_type'];
+            } else {
+                $userDevice->device_id = $input['device_id'];
+            }
+            $userDevice->save();
         }
+        $token = $user->createToken(config('app.name'))->accessToken;
+        $user_profile = User::getProfile($user->id);
+        $user_profile->is_plan_purchase = PlanPurchase::isPlanPurchase($user->id);
+        $this->status = "true";
+        $this->message = trans('api_user.login.success');
+        $this->data = $user_profile;
+        $this->token = $token;
         $this->response();
     }
 
@@ -318,81 +289,61 @@ class UserController extends ApiController
      * @param Request $request
      * @return void
      */
-    public function register(Request $request)
+    public function register(RegisterRequest $request)
     {
 
         $input = $request->all();
-        $message = [
-            'email.unique' => 'The email address is already registered. Kindly try with another Email.',
-            'phone_number.unique' => 'Your phone number entered is already registered.',
-            //'password.regex' => 'Password Complexity not met. It should have: Atleast One number.One Special Character. Both upper case and lower-case letters.'
-        ];
-        $rules = [
-            //'name' => 'required',
-            'email' => 'required|email|unique:users,email,NULL,id,is_deleted,0',
-            'phone_code' => 'required',
-            'phone_number' => 'required|unique:users,phone_number,NULL,id,is_deleted,0',
-            'otp_code' => 'required',
-            'device_type' => 'required',
-            'device_id' => 'required',
-            'password' => 'required|min:8',
-            //'password' => 'required|string|min:6|regex:/^(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])(?=.*?[#?!@$%^&*-]).{6,}$/',
-        ];
+        $otp = UserOtp::where(['phone_code' => $request->phone_code, 'phone_number' => $request->phone_number, 'otp_code' => $input['otp_code']])->first();
+        if (isset($otp)) {
+            $input['status'] = 1;
+            $input['is_default_password'] = 0;
+            $input['password'] = Hash::make($input['password']);
 
-        $validator = Validator::make($request->all(), $rules, $message);
-        if ($this->validate($validator)) {
-            $otp = UserOtp::where(['phone_code' => $request->phone_code, 'phone_number' => $request->phone_number, 'otp_code' => $input['otp_code']])->first();
-            if (isset($otp)) {
-                $input['status'] = 1;
-                $input['is_default_password'] = 0;
-                $input['password'] = Hash::make($input['password']);
-
-                if (!empty($request->file('profile_picture'))) {
-                    $extension = $request->file('profile_picture')->getClientOriginalExtension();
-                    if (in_array($extension, ['jpeg', 'jpg', 'JPG', 'JPEG', 'png', 'PNG', 'gif', 'GIF'])) {
-                        $fileNameExt = time() . rand();
-                        $fileName = $fileNameExt . '.' . $extension;
-                        $imagePath = 'users';
-                        $s = Storage::put($imagePath, $request->file('profile_picture'));
-                        $input['profile_picture'] = $s;
-                        //make thumb
-                        $thumb_path = 'users/thumb/' . $fileName;
-                        $image = Image::make($request->file('profile_picture')->getRealPath())->resize(100, 100);
-                        Storage::put($thumb_path, $image->stream());
-                        $input['thumb_image'] = $thumb_path;
-                    } else {
-                        $input['profile_picture'] = '';
-                        $input['thumb_image'] = '';
-                    }
+            if (!empty($request->file('profile_picture'))) {
+                $extension = $request->file('profile_picture')->getClientOriginalExtension();
+                if (in_array($extension, ['jpeg', 'jpg', 'JPG', 'JPEG', 'png', 'PNG', 'gif', 'GIF'])) {
+                    $fileNameExt = time() . rand();
+                    $fileName = $fileNameExt . '.' . $extension;
+                    $imagePath = 'users';
+                    $s = Storage::put($imagePath, $request->file('profile_picture'));
+                    $input['profile_picture'] = $s;
+                    //make thumb
+                    $thumb_path = 'users/thumb/' . $fileName;
+                    $image = Image::make($request->file('profile_picture')->getRealPath())->resize(100, 100);
+                    Storage::put($thumb_path, $image->stream());
+                    $input['thumb_image'] = $thumb_path;
                 } else {
                     $input['profile_picture'] = '';
                     $input['thumb_image'] = '';
                 }
-
-                $user = User::create($input);
-                $msg = trans('api_common.singup.user_add_success');
-                $otp->delete();
-
-                /* UserDevices */
-                if (!UserDevices::where('device_type', $input['device_type'])->where('user_id', $user->id)->exists()) {
-                    UserDevices::create([
-                        'user_id' => $user->id,
-                        'device_type' => $input['device_type'],
-                        'device_id' => $input['device_id']
-                    ]);
-                }
-                // $user->sendEmailVerificationNotification();
-                $token = $user->createToken(config('app.name'))->accessToken;
-                $user->is_plan_purchase = PlanPurchase::isPlanPurchase($user->id);
-                $this->status = "true";
-                $this->message = $msg;
-                $this->data = $user;
-                $this->token = $token;
             } else {
-                $this->status = "false";
-                $this->message = trans('api_user.forgot.invalid_otp');
-                $this->data = new \stdClass();
+                $input['profile_picture'] = '';
+                $input['thumb_image'] = '';
             }
+
+            $user = User::create($input);
+            $msg = trans('api_common.singup.user_add_success');
+            $otp->delete();
+
+            /* UserDevices */
+            if (!UserDevices::where('device_type', $input['device_type'])->where('user_id', $user->id)->exists()) {
+                UserDevices::create([
+                    'user_id' => $user->id,
+                    'device_type' => $input['device_type'],
+                    'device_id' => $input['device_id']
+                ]);
+            }
+            // $user->sendEmailVerificationNotification();
+            $token = $user->createToken(config('app.name'))->accessToken;
+            $user->is_plan_purchase = PlanPurchase::isPlanPurchase($user->id);
+            $this->status = "true";
+            $this->message = $msg;
+            $this->data = $user;
+            $this->token = $token;
+        } else {
+            $this->status = "false";
+            $this->message = trans('api_user.forgot.invalid_otp');
+            $this->data = new \stdClass();
         }
         $this->response();
     }
@@ -443,51 +394,42 @@ class UserController extends ApiController
      * @param Request $request
      * @return void
      */
-    public function login(Request $request)
+    public function login(LoginRequest $request)
     {
-        $rules = [
-            'email' => 'required',
-            'password' => 'required|min:8',
-            'device_type' => 'required',
-            'device_id' => 'required',
-        ];
-        $validator = Validator::make($request->all(), $rules);
-        if ($this->validate($validator)) {
-            $user = User::where('email', $request->email)
-                ->where('is_deleted', 0)
-                ->first();
-            if (!$user) {
+        $user = User::where('email', $request->email)
+            ->where('is_deleted', 0)
+            ->first();
+        if (!$user) {
 
-                $this->message = trans('api_user.login.error');
+            $this->message = trans('api_user.login.error');
+        } else {
+
+            if ($user != '' && $user->status == '0') {
+                $this->message = trans('api_user.user_status_pending');
+            } elseif ($user != '' && $user->status == '2') {
+                $this->message = trans('api_user.user_status_inactive');
+            } elseif ($user != '' && $user->status == '3') {
+                $this->message = trans('api_user.user_status_block');
             } else {
-
-                if ($user != '' && $user->status == '0') {
-                    $this->message = trans('api_user.user_status_pending');
-                } elseif ($user != '' && $user->status == '2') {
-                    $this->message = trans('api_user.user_status_inactive');
-                } elseif ($user != '' && $user->status == '3') {
-                    $this->message = trans('api_user.user_status_block');
-                } else {
-                    if (Hash::check($request->password, $user->password)) {
-                        $userDevice = UserDevices::where('device_type', $request->device_type)->where('user_id', $user->id)->first();
-                        if (!isset($userDevice)) {
-                            $userDevice = new UserDevices;
-                            $userDevice->user_id = $user->id;
-                            $userDevice->device_type = $request->device_type;
-                            $userDevice->device_id = $request->device_id;
-                        } else {
-                            $userDevice->device_id = $request->device_id;
-                        }
-                        $userDevice->save();
-                        $user->is_plan_purchase = PlanPurchase::isPlanPurchase($user->id);
-                        $token = $user->createToken(config('app.name'))->accessToken;
-                        $this->status = "true";
-                        $this->message = trans('api_user.login.success');
-                        $this->data = $user;
-                        $this->token = $token;
+                if (Hash::check($request->password, $user->password)) {
+                    $userDevice = UserDevices::where('device_type', $request->device_type)->where('user_id', $user->id)->first();
+                    if (!isset($userDevice)) {
+                        $userDevice = new UserDevices;
+                        $userDevice->user_id = $user->id;
+                        $userDevice->device_type = $request->device_type;
+                        $userDevice->device_id = $request->device_id;
                     } else {
-                        $this->message = trans('api_user.login.error');
+                        $userDevice->device_id = $request->device_id;
                     }
+                    $userDevice->save();
+                    $user->is_plan_purchase = PlanPurchase::isPlanPurchase($user->id);
+                    $token = $user->createToken(config('app.name'))->accessToken;
+                    $this->status = "true";
+                    $this->message = trans('api_user.login.success');
+                    $this->data = $user;
+                    $this->token = $token;
+                } else {
+                    $this->message = trans('api_user.login.error');
                 }
             }
         }
@@ -536,39 +478,32 @@ class UserController extends ApiController
      * @param Request $request
      * @return void
      */
-    public function guestLogin(Request $request)
+    public function guestLogin(GuestLoginRequest $request)
     {
-        $rules = [
-            // 'device_type' => 'required',
-            'device_unique_id' => 'required',
-        ];
-        $validator = Validator::make($request->all(), $rules);
-        if ($this->validate($validator)) {
-            $user = User::withoutGlobalScope('tenant')->find(2);
-            if (!$user) {
-                $this->status = "false";
-                $this->message = trans('api_user.guest_login.no_user');
-                $this->response();
-            }
-            $guestLogin = GuestLogin::where('device_unique_id', $request->device_unique_id)->first();
-
-            if (!isset($guestLogin)) {
-                $guestLogin = new GuestLogin;
-                $guestLogin->device_unique_id = $request->device_unique_id;
-                $guestLogin->save();
-            } elseif (strtotime($guestLogin->created_at) < strtotime('-30 days') && !$guestLogin->is_skipped) {
-                $this->status = "false";
-                $this->message = trans('api_user.guest_login.error');
-                $this->response();
-            }
-            $user->is_plan_purchase = $guestLogin->is_skipped ? 0 : 1;
-            $user->is_guest = 1;
-            $token = $user->createToken(config('app.name'))->accessToken;
-            $this->status = "true";
-            $this->message = trans('api_user.guest_login.success');
-            $this->data = $user;
-            $this->token = $token;
+        $user = User::withoutGlobalScope('tenant')->find(2);
+        if (!$user) {
+            $this->status = "false";
+            $this->message = trans('api_user.guest_login.no_user');
+            $this->response();
         }
+        $guestLogin = GuestLogin::where('device_unique_id', $request->device_unique_id)->first();
+
+        if (!isset($guestLogin)) {
+            $guestLogin = new GuestLogin;
+            $guestLogin->device_unique_id = $request->device_unique_id;
+            $guestLogin->save();
+        } elseif (strtotime($guestLogin->created_at) < strtotime('-30 days') && !$guestLogin->is_skipped) {
+            $this->status = "false";
+            $this->message = trans('api_user.guest_login.error');
+            $this->response();
+        }
+        $user->is_plan_purchase = $guestLogin->is_skipped ? 0 : 1;
+        $user->is_guest = 1;
+        $token = $user->createToken(config('app.name'))->accessToken;
+        $this->status = "true";
+        $this->message = trans('api_user.guest_login.success');
+        $this->data = $user;
+        $this->token = $token;
         $this->response();
     }
 
@@ -614,35 +549,28 @@ class UserController extends ApiController
      * @param Request $request
      * @return void
      */
-    public function skipGuestLogin(Request $request)
+    public function skipGuestLogin(SkipGuestLoginRequest $request)
     {
-        $rules = [
-            'device_unique_id' => 'required',
-        ];
-        $validator = Validator::make($request->all(), $rules);
+        $user = User::withoutGlobalScope('tenant')->find(2);
+        $guestLogin = GuestLogin::where('device_unique_id', $request->device_unique_id)->first();
 
-        if ($this->validate($validator)) {
-            $user = User::withoutGlobalScope('tenant')->find(2);
-            $guestLogin = GuestLogin::where('device_unique_id', $request->device_unique_id)->first();
+        if (!$user) {
+            $this->status = "false";
+            $this->message = trans('api_user.guest_login.no_user');
+        } elseif (!isset($guestLogin)) {
+            $this->status = "false";
+            $this->message = trans('api_user.guest_login.no_user');
+        } else {
+            $guestLogin->is_skipped = 1;
+            $guestLogin->save();
 
-            if (!$user) {
-                $this->status = "false";
-                $this->message = trans('api_user.guest_login.no_user');
-            } elseif (!isset($guestLogin)) {
-                $this->status = "false";
-                $this->message = trans('api_user.guest_login.no_user');
-            } else {
-                $guestLogin->is_skipped = 1;
-                $guestLogin->save();
-
-                $user->is_plan_purchase = 0;
-                $user->is_guest = 1;
-                $token = $user->createToken(config('app.name'))->accessToken;
-                $this->status = "true";
-                $this->message = trans('api_user.guest_login.success');
-                $this->data = $user;
-                $this->token = $token;
-            }
+            $user->is_plan_purchase = 0;
+            $user->is_guest = 1;
+            $token = $user->createToken(config('app.name'))->accessToken;
+            $this->status = "true";
+            $this->message = trans('api_user.guest_login.success');
+            $this->data = $user;
+            $this->token = $token;
         }
 
         $this->response();
@@ -686,26 +614,20 @@ class UserController extends ApiController
      * @param Request $request
      * @return void
      */
-    public function logout(Request $request)
+    public function logout(LogoutRequest $request)
     {
         $data = $request->all();
-        $validator = Validator::make($request->all(), [
-            'device_type' => 'required',
-            'device_id' => 'required',
-        ]);
-        if ($this->validate($validator)) {
-            $userDevice = UserDevices::where(['user_id' => Auth::user()->id, 'device_type' => $request['device_type'], 'device_id' => $request['device_id']])->delete();
-            // if ($userDevice) {
-            //     UserDevices::where(['user_id' => $request['user_id'], 'device_type' => $request['device_type'], 'device_id' => $request['device_id']])->delete();
-            // }
-            $fromAllDevice = !isset($request['from_all_device']) ? 0 : $request['from_all_device'];
-            $deleteAllToken = $fromAllDevice == 0 ? Auth::user()->token()->id : '';
-            if (Auth::check()) {
-                Auth::user()->AauthAcessToken1($deleteAllToken)->delete();
-            }
-            $this->status = "true";
-            $this->message = trans('api_user.logout.success');
+        $userDevice = UserDevices::where(['user_id' => Auth::user()->id, 'device_type' => $request['device_type'], 'device_id' => $request['device_id']])->delete();
+        // if ($userDevice) {
+        //     UserDevices::where(['user_id' => $request['user_id'], 'device_type' => $request['device_type'], 'device_id' => $request['device_id']])->delete();
+        // }
+        $fromAllDevice = !isset($request['from_all_device']) ? 0 : $request['from_all_device'];
+        $deleteAllToken = $fromAllDevice == 0 ? Auth::user()->token()->id : '';
+        if (Auth::check()) {
+            Auth::user()->AauthAcessToken1($deleteAllToken)->delete();
         }
+        $this->status = "true";
+        $this->message = trans('api_user.logout.success');
         $this->response();
     }
 
@@ -752,54 +674,45 @@ class UserController extends ApiController
      * @param Request $request
      * @return void
      */
-    public function sendOtp(Request $request)
+    public function sendOtp(SendOtpRequest $request)
     {
-        $messsages = array(
-            'email.required' => 'The email field is required.',
-        );
-        $validator = Validator::make($request->all(), [
-            'email' => 'required',
-        ], $messsages);
-        if ($this->validate($validator)) {
-
-            $credentials = ['email' => $request->email, 'is_deleted' => 0, 'social_type' => 'NONE'];
-            $user = User::where($credentials)->first();
-            if ($user) {
-                // $this->broker()->sendResetLink(
-                //     $request->only('email')
-                // );
-                /* $temp_passord = generateRandomString(8);
-                  EmailProvider::sendMail('user-resetpassword-mail', [
-                  'name' => $user->name,
-                  'email' => $user->email,
-                  'password' => $temp_passord,
-                  ]
-                  ); */
-                //$otp_code = rand(1111,9999);
-                $otp_code = generateOtp();
-                $user->is_default_password = 1;
-                $user->save();
-                $otp = UserOtp::where('user_id', $user->id)->first();
-                if (isset($otp)) {
-                    $otp->otp_code = $otp_code;
-                } else {
-                    $otp = new UserOtp;
-                    $otp->user_id = $user->id;
-                    $otp->otp_code = $otp_code;
-                    $otp->phone_code = $user->phone_code;
-                    $otp->phone_number = $user->phone_number;
-                    $otp->email = !empty($user['email']) ? $user['email'] : '';
-                }
-                $otp->save();
-                // sendInfobipMessage('Hidaya: Your OTP for verification is ' . $otp_code, $user->phone_code, $user->phone_number);
-                // app(Infobip::class)->whatsappOtp($otp_code, $user->phone_code . $user->phone_number);
-                //sendOtp($user->phone_number, $user->phone_code, 'signup', $temp_passord);
-                $this->status = "true";
-                $this->message = trans('api_user.forgot.success');
-                $this->data = $otp;
+        $credentials = ['email' => $request->email, 'is_deleted' => 0, 'social_type' => 'NONE'];
+        $user = User::where($credentials)->first();
+        if ($user) {
+            // $this->broker()->sendResetLink(
+            //     $request->only('email')
+            // );
+            /* $temp_passord = generateRandomString(8);
+              EmailProvider::sendMail('user-resetpassword-mail', [
+              'name' => $user->name,
+              'email' => $user->email,
+              'password' => $temp_passord,
+              ]
+              ); */
+            //$otp_code = rand(1111,9999);
+            $otp_code = generateOtp();
+            $user->is_default_password = 1;
+            $user->save();
+            $otp = UserOtp::where('user_id', $user->id)->first();
+            if (isset($otp)) {
+                $otp->otp_code = $otp_code;
             } else {
-                $this->message = trans('api_user.forgot.error');
+                $otp = new UserOtp;
+                $otp->user_id = $user->id;
+                $otp->otp_code = $otp_code;
+                $otp->phone_code = $user->phone_code;
+                $otp->phone_number = $user->phone_number;
+                $otp->email = !empty($user['email']) ? $user['email'] : '';
             }
+            $otp->save();
+            // sendInfobipMessage('Hidaya: Your OTP for verification is ' . $otp_code, $user->phone_code, $user->phone_number);
+            // app(Infobip::class)->whatsappOtp($otp_code, $user->phone_code . $user->phone_number);
+            //sendOtp($user->phone_number, $user->phone_code, 'signup', $temp_passord);
+            $this->status = "true";
+            $this->message = trans('api_user.forgot.success');
+            $this->data = $otp;
+        } else {
+            $this->message = trans('api_user.forgot.error');
         }
         $this->response();
     }
@@ -842,27 +755,17 @@ class UserController extends ApiController
      * @param Request $request
      * @return void
      */
-    public function verifyOtp(Request $request)
+    public function verifyOtp(VerifyOtpRequest $request)
     {
-        $messsages = array(
-            'email.required' => 'The email field is required.',
-        );
-        $validator = Validator::make($request->all(), [
-            'phone_code' => 'required',
-            'phone_number' => 'required',
-            'otp_code' => 'required',
-        ], $messsages);
-        if ($this->validate($validator)) {
-            $this->status = "false";
-            $this->message = trans('api_user.forgot.error');
-            $otp = UserOtp::where(['phone_code' => $request->phone_code, 'phone_number' => $request->phone_number])->where('otp_code', $request->otp_code)->first();
-            if (isset($otp)) {
-                $this->status = "true";
-                $this->message = trans('api_user.forgot.otp_success');
-                //$otp->delete();
-            } else {
-                $this->message = trans('api_user.forgot.invalid_otp');
-            }
+        $this->status = "false";
+        $this->message = trans('api_user.forgot.error');
+        $otp = UserOtp::where(['phone_code' => $request->phone_code, 'phone_number' => $request->phone_number])->where('otp_code', $request->otp_code)->first();
+        if (isset($otp)) {
+            $this->status = "true";
+            $this->message = trans('api_user.forgot.otp_success');
+            //$otp->delete();
+        } else {
+            $this->message = trans('api_user.forgot.invalid_otp');
         }
         $this->response();
     }
@@ -906,46 +809,31 @@ class UserController extends ApiController
      * @param Request $request
      * @return void
      */
-    public function resetPassword(Request $request)
+    public function resetPassword(ResetPasswordRequest $request)
     {
-        $messsages = array(
-            'phone_number.required' => 'The phone number field is required.',
-            'phone_code.required' => 'The phone code field is required.',
-            //'password.regex' => 'Password Complexity not met. It should have: Atleast One number.One Special Character. Both upper case and lower-case letters.'
-        );
-
-        $validator = Validator::make($request->all(), [
-            'phone_number' => 'required',
-            'phone_code' => 'required',
-            'otp_code' => 'required',
-            'password' => 'required|min:8',
-            //'password' => 'required|string|min:6|regex:/^(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])(?=.*?[#?!@$%^&*-]).{6,}$/',
-        ], $messsages);
-        if ($this->validate($validator)) {
-            $this->status = "false";
-            $this->message = trans('api_user.forgot.error');
-            $credentials = ['phone_number' => $request->phone_number];
-            $user = User::where($credentials)->where('phone_code', $request->phone_code)->first();
-            if (isset($user)) {
-                if (Hash::check($request->password, $user->password)) {
-                    $this->status = "false";
-                    $this->message = trans('api_user.change_password.previus_password');
-                } else {
-                    //$otp = UserOtp::where('user_id', $user->id)->first();
-                    $otp = UserOtp::where('user_id', $user->id)->where('otp_code', $request->otp_code)->first();
-                    if (isset($otp)) {
-                        $user->password = $password = bcrypt($request->password);
-                        $user->is_default_password = 0;
-                        $user->save();
-                        $this->status = "true";
-                        $this->message = trans('api_user.change_password.success');
-                    } else {
-                        $this->message = trans('api_user.forgot.invalid_otp');
-                    }
-                }
+        $this->status = "false";
+        $this->message = trans('api_user.forgot.error');
+        $credentials = ['phone_number' => $request->phone_number];
+        $user = User::where($credentials)->where('phone_code', $request->phone_code)->first();
+        if (isset($user)) {
+            if (Hash::check($request->password, $user->password)) {
+                $this->status = "false";
+                $this->message = trans('api_user.change_password.previus_password');
             } else {
-                $this->message = trans('api_user.forgot.error');
+                //$otp = UserOtp::where('user_id', $user->id)->first();
+                $otp = UserOtp::where('user_id', $user->id)->where('otp_code', $request->otp_code)->first();
+                if (isset($otp)) {
+                    $user->password = $password = bcrypt($request->password);
+                    $user->is_default_password = 0;
+                    $user->save();
+                    $this->status = "true";
+                    $this->message = trans('api_user.change_password.success');
+                } else {
+                    $this->message = trans('api_user.forgot.invalid_otp');
+                }
             }
+        } else {
+            $this->message = trans('api_user.forgot.error');
         }
         $this->response();
     }
@@ -999,22 +887,17 @@ class UserController extends ApiController
      */
     public function getProfile(Request $request)
     {
-        $validator = Validator::make($request->all(), [
-            //'user_id' => 'required',
-        ]);
-        if ($this->validate($validator)) {
-            $profile = User::find(Auth::user()->id);
-            $guestLogin = GuestLogin::where('device_unique_id', $request->device_unique_id)->first();
-            if (!empty($profile)) {
-                $is_plan_purchase = PlanPurchase::isPlanPurchase(Auth::user()->id);
-                $profile->is_plan_purchase = $is_plan_purchase;
-                $profile->is_guest = isset($guestLogin) ? 1 : 0;
-                $this->status = "true";
-                $this->message = trans('api_user.get_profile.success');
-                $this->data = $profile;
-            } else {
-                $this->message = trans('api_user.get_profile.error');
-            }
+        $profile = User::find(Auth::user()->id);
+        $guestLogin = GuestLogin::where('device_unique_id', $request->device_unique_id)->first();
+        if (!empty($profile)) {
+            $is_plan_purchase = PlanPurchase::isPlanPurchase(Auth::user()->id);
+            $profile->is_plan_purchase = $is_plan_purchase;
+            $profile->is_guest = isset($guestLogin) ? 1 : 0;
+            $this->status = "true";
+            $this->message = trans('api_user.get_profile.success');
+            $this->data = $profile;
+        } else {
+            $this->message = trans('api_user.get_profile.error');
         }
         $this->response();
     }
@@ -1051,19 +934,14 @@ class UserController extends ApiController
      */
     public function sendVerificationLink(Request $request)
     {
-        $validator = Validator::make($request->all(), [
-            //'user_id' => 'required',
-        ]);
-        if ($this->validate($validator)) {
-            $profile = User::find(Auth::user()->id);
-            if (!empty($profile)) {
-                $profile->sendEmailVerificationNotification();
-                $this->status = "true";
-                $this->message = trans('api_user.verify_link_send');
-                $this->data = $profile;
-            } else {
-                $this->message = trans('api_user.get_profile.error');
-            }
+        $profile = User::find(Auth::user()->id);
+        if (!empty($profile)) {
+            $profile->sendEmailVerificationNotification();
+            $this->status = "true";
+            $this->message = trans('api_user.verify_link_send');
+            $this->data = $profile;
+        } else {
+            $this->message = trans('api_user.get_profile.error');
         }
         $this->response();
     }
@@ -1129,49 +1007,38 @@ class UserController extends ApiController
      * @param Request $request
      * @return void
      */
-    public function updateProfile(Request $request)
+    public function updateProfile(UpdateProfileRequest $request)
     {
-        $validator = Validator::make($request->all(), [
-            'name' => 'required',
-            'phone_code' => 'required',
-            'phone_number' => 'required|unique:users,phone_number,' . Auth::user()->id . ',id,is_deleted,0',
-            'profile_picture' => 'nullable|mimes:jpeg,png,jpg,gif,svg',
-            //'email' => 'required|email|unique:users,email,' . Auth::user()->id,
-            'gender' => 'required',
-
-        ]);
-        if ($this->validate($validator)) {
-            $user_data = User::where('id', Auth::user()->id)->first();
-            if (!empty($user_data)) {
-                if (!empty($request->file('profile_picture'))) {
-                    $extension = $request->file('profile_picture')->getClientOriginalExtension();
-                    //$imgmime = $request->file('profile_picture')->getMimeType();
-                    //$extension = explode("/",$imgmime)[1];
-                    $fileNameExt = time() . rand();
-                    $fileName = $fileNameExt . '.' . $extension;
-                    $imagePath = 'users';
-                    $s = Storage::put($imagePath, $request->file('profile_picture'));
-                    $user_data->profile_picture = $s;
-                    //make thumb
-                    $thumb_path = 'users/thumb/' . $fileName;
-                    $image = Image::make($request->file('profile_picture')->getRealPath())->resize(100, 100);
-                    Storage::put($thumb_path, $image->stream());
-                    $user_data->thumb_image = $thumb_path;
-                }
-
-                $user_data->name = $request->name;
-                $user_data->email = isset($request->email) ? $request->email : '';
-                $user_data->phone_code = isset($request->phone_code) ? $request->phone_code : '';
-                $user_data->phone_number = isset($request->phone_number) ? $request->phone_number : $user_data->phone_number;
-                $user_data->gender = isset($request->gender) ? $request->gender : '';
-                $user_data->save();
-                $user_data->is_plan_purchase = PlanPurchase::isPlanPurchase($user_data->id);
-                $this->status = "true";
-                $this->message = trans('api_user.get_profile.update_success');
-                $this->data = $user_data;
-            } else {
-                $this->message = trans('api_user.get_profile.error');
+        $user_data = User::where('id', Auth::user()->id)->first();
+        if (!empty($user_data)) {
+            if (!empty($request->file('profile_picture'))) {
+                $extension = $request->file('profile_picture')->getClientOriginalExtension();
+                //$imgmime = $request->file('profile_picture')->getMimeType();
+                //$extension = explode("/",$imgmime)[1];
+                $fileNameExt = time() . rand();
+                $fileName = $fileNameExt . '.' . $extension;
+                $imagePath = 'users';
+                $s = Storage::put($imagePath, $request->file('profile_picture'));
+                $user_data->profile_picture = $s;
+                //make thumb
+                $thumb_path = 'users/thumb/' . $fileName;
+                $image = Image::make($request->file('profile_picture')->getRealPath())->resize(100, 100);
+                Storage::put($thumb_path, $image->stream());
+                $user_data->thumb_image = $thumb_path;
             }
+
+            $user_data->name = $request->name;
+            $user_data->email = isset($request->email) ? $request->email : '';
+            $user_data->phone_code = isset($request->phone_code) ? $request->phone_code : '';
+            $user_data->phone_number = isset($request->phone_number) ? $request->phone_number : $user_data->phone_number;
+            $user_data->gender = isset($request->gender) ? $request->gender : '';
+            $user_data->save();
+            $user_data->is_plan_purchase = PlanPurchase::isPlanPurchase($user_data->id);
+            $this->status = "true";
+            $this->message = trans('api_user.get_profile.update_success');
+            $this->data = $user_data;
+        } else {
+            $this->message = trans('api_user.get_profile.error');
         }
         $this->response();
     }
@@ -1206,26 +1073,21 @@ class UserController extends ApiController
      * @param Request $request
      * @return void
      */
-    public function removeProfilePicture(Request $request)
+    public function removeProfilePicture(RemoveProfilePictureRequest $request)
     {
-        $validator = Validator::make($request->all(), [
-            'status' => 'required',
-        ]);
-        if ($this->validate($validator)) {
-            $user_data = User::where('id', Auth::user()->id)->first();
-            if (!empty($user_data)) {
-                if ($request['status'] == 1) {
-                    file_checker_and_delete($user_data->getOriginal()['profile_picture']);
-                    $user_data->profile_picture = '';
-                    $user_data->profile_pic_deleted = 0;
-                    $user_data->save();
-                    $this->status = "true";
-                    $this->message = trans('api_user.get_profile.remove_success');
-                    $this->data = $user_data;
-                }
-            } else {
-                $this->message = trans('api_user.get_profile.error');
+        $user_data = User::where('id', Auth::user()->id)->first();
+        if (!empty($user_data)) {
+            if ($request['status'] == 1) {
+                file_checker_and_delete($user_data->getOriginal()['profile_picture']);
+                $user_data->profile_picture = '';
+                $user_data->profile_pic_deleted = 0;
+                $user_data->save();
+                $this->status = "true";
+                $this->message = trans('api_user.get_profile.remove_success');
+                $this->data = $user_data;
             }
+        } else {
+            $this->message = trans('api_user.get_profile.error');
         }
         $this->response();
     }
@@ -1237,27 +1099,22 @@ class UserController extends ApiController
      * @param Request $request
      * @return void
      */
-    public function updateNotificationPermissions(Request $request)
+    public function updateNotificationPermissions(UpdateNotificationPermissionsRequest $request)
     {
-        $validator = Validator::make($request->all(), [
-            'status' => 'required',
-        ]);
-        if ($this->validate($validator)) {
-            $user_data = User::where('id', Auth::user()->id)->first();
-            if (!empty($user_data)) {
-                $user_data->notification_permissions = $request['status'];
-                $user_data->save();
-                $user_data->is_plan_purchase = PlanPurchase::isPlanPurchase($user_data->id);
-                $this->status = "true";
-                $this->data = $user_data;
-                if ($request['status'] == 1) {
-                    $this->message = trans('api_user.get_profile.notification_on');
-                } else {
-                    $this->message = trans('api_user.get_profile.notification_off');
-                }
+        $user_data = User::where('id', Auth::user()->id)->first();
+        if (!empty($user_data)) {
+            $user_data->notification_permissions = $request['status'];
+            $user_data->save();
+            $user_data->is_plan_purchase = PlanPurchase::isPlanPurchase($user_data->id);
+            $this->status = "true";
+            $this->data = $user_data;
+            if ($request['status'] == 1) {
+                $this->message = trans('api_user.get_profile.notification_on');
             } else {
-                $this->message = trans('api_user.get_profile.error');
+                $this->message = trans('api_user.get_profile.notification_off');
             }
+        } else {
+            $this->message = trans('api_user.get_profile.error');
         }
         $this->response();
     }
@@ -1511,26 +1368,21 @@ class UserController extends ApiController
      * @return void
      */
 
-    public function updateProfileVisibility(Request $request)
+    public function updateProfileVisibility(UpdateProfileVisibilityRequest $request)
     {
-        $validator = Validator::make($request->all(), [
-            'status' => 'required',
-        ]);
-        if ($this->validate($validator)) {
-            $user_data = User::where('id', Auth::user()->id)->first();
-            if (!empty($user_data)) {
-                $user_data->profile_seen = $request['status'];
-                $user_data->save();
-                $this->status = "true";
-                $this->data = $user_data;
-                if ($request['status'] == 1) {
-                    $this->message = trans('api_user.get_profile.profile_seen_on');
-                } else {
-                    $this->message = trans('api_user.get_profile.profile_seen_off');
-                }
+        $user_data = User::where('id', Auth::user()->id)->first();
+        if (!empty($user_data)) {
+            $user_data->profile_seen = $request['status'];
+            $user_data->save();
+            $this->status = "true";
+            $this->data = $user_data;
+            if ($request['status'] == 1) {
+                $this->message = trans('api_user.get_profile.profile_seen_on');
             } else {
-                $this->message = trans('api_user.get_profile.error');
+                $this->message = trans('api_user.get_profile.profile_seen_off');
             }
+        } else {
+            $this->message = trans('api_user.get_profile.error');
         }
         $this->response();
     }
@@ -1571,21 +1423,16 @@ class UserController extends ApiController
      * @param Request $request
      * @return void
      */
-    public function setDefaultLanguage(Request $request)
+    public function setDefaultLanguage(SetDefaultLanguageRequest $request)
     {
-        $validator = Validator::make($request->all(), [
-            'lang' => 'required'
-        ]);
-        if ($this->validate($validator)) {
-            $user_data = User::where('id', Auth::user()->id)->first();
-            if (!empty($user_data)) {
-                $user_data->default_lang = $request['lang'];
-                $user_data->save();
-                $this->status = "true";
-                $this->message = trans('api_user.get_lang_update.success');
-            } else {
-                $this->message = trans('api_user.get_lang_update.error');
-            }
+        $user_data = User::where('id', Auth::user()->id)->first();
+        if (!empty($user_data)) {
+            $user_data->default_lang = $request['lang'];
+            $user_data->save();
+            $this->status = "true";
+            $this->message = trans('api_user.get_lang_update.success');
+        } else {
+            $this->message = trans('api_user.get_lang_update.error');
         }
         $this->response();
     }
@@ -1640,31 +1487,21 @@ class UserController extends ApiController
      * @param Request $request
      * @return void
      */
-    public function changePassword(Request $request)
+    public function changePassword(ChangePasswordRequest $request)
     {
-        $messsages = array(
-            //'new_password.regex' => 'Password Complexity not met. It should have: <br><ul><li> &nbsp;Atleast One number</li><li> &nbsp;One Special Character</li><li> &nbsp; Both upper case and lower-case letters.</li></ul>'
-        );
-        $validator = Validator::make($request->all(), [
-            'old_password' => 'required',
-            'new_password' => 'required|min:8',
-            //'new_password' => 'required|min:8|regex:/^(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])(?=.*?[#?!@$%^&*-]).{6,}$/',
-        ], $messsages);
-        if ($this->validate($validator)) {
-            $user = User::where('id', Auth::user()->id)->first();
-            if (!$user) {
-                $this->message = trans('api_user.change_password.user_id_not_match');
+        $user = User::where('id', Auth::user()->id)->first();
+        if (!$user) {
+            $this->message = trans('api_user.change_password.user_id_not_match');
+        } else {
+            if (Hash::check($request->old_password, $user->password)) {
+                $user->password = bcrypt($request->new_password);
+                $user->save();
+                $profile = User::getProfile($user->id);
+                $this->status = "true";
+                $this->message = trans('api_user.change_password.success');
+                $this->data = $profile;
             } else {
-                if (Hash::check($request->old_password, $user->password)) {
-                    $user->password = bcrypt($request->new_password);
-                    $user->save();
-                    $profile = User::getProfile($user->id);
-                    $this->status = "true";
-                    $this->message = trans('api_user.change_password.success');
-                    $this->data = $profile;
-                } else {
-                    $this->message = trans('api_user.change_password.error');
-                }
+                $this->message = trans('api_user.change_password.error');
             }
         }
 
@@ -1737,44 +1574,37 @@ class UserController extends ApiController
      * @param Request $request
      * @return void
      */
-    public function resendOtp(Request $request)
+    public function resendOtp(ResendOtpRequest $request)
     {
         // $message = [
         //     'phone_number.required' => 'The Phone Number field is required.',
         //     'phone_code.required' => 'The Phone Code field is required.',
         // ];
         $input = $request->all();
-        $rules = [
-            'phone_code' => 'required',
-            'phone_number' => 'required',
-        ];
-        $validator = Validator::make($request->all(), $rules);
-        if ($this->validate($validator)) {
-            $input = $request->all();
-            $otp_code = generateOtp();
-            $otp = UserOtp::where(['phone_code' => $request->phone_code, 'phone_number' => $request->phone_number])->first();
-            if (!isset($otp)) {
-                $otp = new UserOtp;
-            }
-            $otp->phone_code = $request->phone_code;
-            $otp->phone_number = $request->phone_number;
-            $otp->email = !empty($request['email']) ? $request['email'] : '';
-            $otp->username = !empty($request['username']) ? $request['username'] : '';
-            $otp->otp_code = $otp_code;
-            $otp->save();
-            sendInfobipMessage('Hidaya: Your OTP for verification is ' . $otp_code, $request->phone_code, $request->phone_number);
-            app(Infobip::class)->whatsappOtp($otp_code, $request->phone_code . $request->phone_number);
-            if (isset($input['email']) && $input['email'] != '') {
-                $data = ['email' => $input['email'], 'otp_code' => $otp_code, 'user_name' => @$input['name']];
-                $email_subject = 'Account verification code';
-                Mail::send('emails.registration_otp', $data, function ($message) use ($email_subject, $data) {
-                    $message->to($data['email'], config('app.name'))->subject($email_subject);
-                });
-            }
-            $this->status = "true";
-            $this->message = trans('api_common.otp_resend');
-            $this->data = $otp;
+        $input = $request->all();
+        $otp_code = generateOtp();
+        $otp = UserOtp::where(['phone_code' => $request->phone_code, 'phone_number' => $request->phone_number])->first();
+        if (!isset($otp)) {
+            $otp = new UserOtp;
         }
+        $otp->phone_code = $request->phone_code;
+        $otp->phone_number = $request->phone_number;
+        $otp->email = !empty($request['email']) ? $request['email'] : '';
+        $otp->username = !empty($request['username']) ? $request['username'] : '';
+        $otp->otp_code = $otp_code;
+        $otp->save();
+        sendInfobipMessage('Hidaya: Your OTP for verification is ' . $otp_code, $request->phone_code, $request->phone_number);
+        app(Infobip::class)->whatsappOtp($otp_code, $request->phone_code . $request->phone_number);
+        if (isset($input['email']) && $input['email'] != '') {
+            $data = ['email' => $input['email'], 'otp_code' => $otp_code, 'user_name' => @$input['name']];
+            $email_subject = 'Account verification code';
+            Mail::send('emails.registration_otp', $data, function ($message) use ($email_subject, $data) {
+                $message->to($data['email'], config('app.name'))->subject($email_subject);
+            });
+        }
+        $this->status = "true";
+        $this->message = trans('api_common.otp_resend');
+        $this->data = $otp;
         $this->response();
     }
 
@@ -1819,7 +1649,7 @@ class UserController extends ApiController
      * @param Request $request
      * @return void
      */
-    public function uploadChatMedia(Request $request)
+    public function uploadChatMedia(UploadChatMediaRequest $request)
     {
         $input = $request->all();
         $thumbfilePath = '';
@@ -1828,53 +1658,46 @@ class UserController extends ApiController
         $userid = Auth::user()->id;
         $contentType = $request->content_type;
 
-        $validator = Validator::make($input, [
-            'content_type' => 'required',
-            'file' => 'required',
-        ]);
-
-        if ($this->validate($validator)) {
-            try {
-                if (!empty($request->file('file'))) {
-                    //$extension = $request->file('file')->getClientOriginalExtension();
-                    $imgmime = $request->file('file')->getMimeType();
-                    $extension = explode("/", $imgmime)[1];
-                    if ($contentType == "IMAGE") {
-                        if (in_array($extension, ['jpeg', 'jpg', 'JPG', 'JPEG', 'png', 'PNG', 'gif', 'GIF'])) {
-                            $fileNameExt = time() . rand();
-                            $fileName = $fileNameExt . '.' . $extension;
-                            $imagePath = "chat/$userid";
-                            $imagePath = Storage::put($imagePath, $request->file('file'));
-                            $thumb_path = "chat/$userid/thumb/" . $fileName;
-                            $image = Image::make($request->file('file'))->resize(100, 100);
-                            Storage::put($thumb_path, $image->stream());
-                            $thumbfilePath = $thumb_path;
-                        }
-                    } elseif ($contentType == "AUDIO") {
-                        $fileNameExt = time();
+        try {
+            if (!empty($request->file('file'))) {
+                //$extension = $request->file('file')->getClientOriginalExtension();
+                $imgmime = $request->file('file')->getMimeType();
+                $extension = explode("/", $imgmime)[1];
+                if ($contentType == "IMAGE") {
+                    if (in_array($extension, ['jpeg', 'jpg', 'JPG', 'JPEG', 'png', 'PNG', 'gif', 'GIF'])) {
+                        $fileNameExt = time() . rand();
                         $fileName = $fileNameExt . '.' . $extension;
                         $imagePath = "chat/$userid";
-                        $s = Storage::put($imagePath, ($request->file('file')));
-                        $imagePath = $s;
-                    } elseif ($contentType == "VIDEO") {
-                        $image_path = "chat/$userid";
-                        $imagePath = Storage::put($image_path, $request->file('file'));
-                        $source_path = config('app.cdn_url') . $imagePath;
-                        $destination_path = "chat/$userid/";
-                        $image = makeThumbnailFromVideo($source_path, $destination_path);
-                        $thumbfilePath = $image['thumb'];
+                        $imagePath = Storage::put($imagePath, $request->file('file'));
+                        $thumb_path = "chat/$userid/thumb/" . $fileName;
+                        $image = Image::make($request->file('file'))->resize(100, 100);
+                        Storage::put($thumb_path, $image->stream());
+                        $thumbfilePath = $thumb_path;
                     }
-                    $chat->content_type = $contentType;
-                    $chat->user_id = $userid;
-                    $chat->file = $imagePath;
-                    $chat->thumb = $thumbfilePath;
-                    $chat->save();
+                } elseif ($contentType == "AUDIO") {
+                    $fileNameExt = time();
+                    $fileName = $fileNameExt . '.' . $extension;
+                    $imagePath = "chat/$userid";
+                    $s = Storage::put($imagePath, ($request->file('file')));
+                    $imagePath = $s;
+                } elseif ($contentType == "VIDEO") {
+                    $image_path = "chat/$userid";
+                    $imagePath = Storage::put($image_path, $request->file('file'));
+                    $source_path = config('app.cdn_url') . $imagePath;
+                    $destination_path = "chat/$userid/";
+                    $image = makeThumbnailFromVideo($source_path, $destination_path);
+                    $thumbfilePath = $image['thumb'];
                 }
-            } catch (\Exception $ex) {
-                $this->status = "false";
-                $this->message = trans('api_common.somewrong');
-                $this->data = [];
+                $chat->content_type = $contentType;
+                $chat->user_id = $userid;
+                $chat->file = $imagePath;
+                $chat->thumb = $thumbfilePath;
+                $chat->save();
             }
+        } catch (\Exception $ex) {
+            $this->status = "false";
+            $this->message = trans('api_common.somewrong');
+            $this->data = [];
         }
         $this->response();
     }
@@ -2159,47 +1982,42 @@ class UserController extends ApiController
      * @param Request $request
      * @return void
      */
-    public function syncContacts(Request $request)
+    public function syncContacts(SyncContactsRequest $request)
     {
         $input = $request->all();
         $user_id = Auth::user()->id;
         $user_no = Auth::user()->phone_code . Auth::user()->phone_number;
-        $validator = Validator::make($input, [
-            'contacts' => 'required'
-        ]);
-        if ($this->validate($validator)) {
-            try {
-                $contacts = explode(",", $input['contacts']);
-                $contacts = array_diff($contacts, [$user_no]);
-                //get blocked users
-                $users = UserBlock::blockedFriends($user_id);
-                $members = User::selectRaw('users.*');
-                if (isset($input['group_id']) && $input['group_id'] > 0) {
-                    $members = $members->selectRaw('(select COUNT(gm.id) from group_members gm where gm.user_id = users.id and group_id =' . $input['group_id'] . ') as is_member');
-                    //->leftJoin('group_members','users.id',\DB::raw('group_members.user_id AND group_id='.$input['group_id']));
-                }
-                $members = $members->where(function ($query) use ($contacts) {
-                    $query->whereIn(DB::raw('concat(phone_code,"",phone_number)'), $contacts)
-                        ->orWhereIn('phone_number', $contacts);
-                })->whereRoleId(2)
-                    ->whereNotIn('users.id', $users)->get();
-                $data['members'] = $members;
-                if (!empty($members)) {
-                    foreach ($members as $k => $member) {
-                        $friend_id = $member->id;
-                        $members[$k]->is_friend = Friend::getFriendStatus($user_id, $friend_id);
-                        $contacts = array_diff($contacts, [$member->phone_code . $member->phone_number]);
-                    }
-                }
-                $data['non_members'] = explode(',', implode(',', $contacts));
-                $this->status = "true";
-                $this->message = trans('api_common.contacts.success');
-                $this->data = collect($data);
-            } catch (\Exception $e) {
-                $this->status = "false";
-                $this->message = trans('api_common.somewrong');
-                $this->data = [];
+        try {
+            $contacts = explode(",", $input['contacts']);
+            $contacts = array_diff($contacts, [$user_no]);
+            //get blocked users
+            $users = UserBlock::blockedFriends($user_id);
+            $members = User::selectRaw('users.*');
+            if (isset($input['group_id']) && $input['group_id'] > 0) {
+                $members = $members->selectRaw('(select COUNT(gm.id) from group_members gm where gm.user_id = users.id and group_id =' . $input['group_id'] . ') as is_member');
+                //->leftJoin('group_members','users.id',\DB::raw('group_members.user_id AND group_id='.$input['group_id']));
             }
+            $members = $members->where(function ($query) use ($contacts) {
+                $query->whereIn(DB::raw('concat(phone_code,"",phone_number)'), $contacts)
+                    ->orWhereIn('phone_number', $contacts);
+            })->whereRoleId(2)
+                ->whereNotIn('users.id', $users)->get();
+            $data['members'] = $members;
+            if (!empty($members)) {
+                foreach ($members as $k => $member) {
+                    $friend_id = $member->id;
+                    $members[$k]->is_friend = Friend::getFriendStatus($user_id, $friend_id);
+                    $contacts = array_diff($contacts, [$member->phone_code . $member->phone_number]);
+                }
+            }
+            $data['non_members'] = explode(',', implode(',', $contacts));
+            $this->status = "true";
+            $this->message = trans('api_common.contacts.success');
+            $this->data = collect($data);
+        } catch (\Exception $e) {
+            $this->status = "false";
+            $this->message = trans('api_common.somewrong');
+            $this->data = [];
         }
         $this->response();
     }
@@ -2251,62 +2069,57 @@ class UserController extends ApiController
      *     )
      * )
      *
-     * @param Request $request
+     * @param SendFriendRequestRequest $request
      * @return void
      */
-    public function sendFriendRequest(Request $request)
+    public function sendFriendRequest(SendFriendRequestRequest $request)
     {
         $input = $request->all();
-        $validator = Validator::make($input, [
-            'user_id' => 'required'
-        ]);
-        if ($this->validate($validator)) {
-            $user_id  = Auth::user()->id;
-            $user_name  = Auth::user()->name;
-            $friend_id = $input['user_id'];
-            try {
-                $is_blocked = UserBlock::getIsBlocked($user_id, $friend_id);
-                if (empty($is_blocked)) {
-                    $is_requested = Friend::where(function ($result) use ($user_id, $friend_id) {
-                        $result->where('user_id', $user_id)
-                            ->where('friend_id', $friend_id);
+        $user_id  = Auth::user()->id;
+        $user_name  = Auth::user()->name;
+        $friend_id = $input['user_id'];
+        try {
+            $is_blocked = UserBlock::getIsBlocked($user_id, $friend_id);
+            if (empty($is_blocked)) {
+                $is_requested = Friend::where(function ($result) use ($user_id, $friend_id) {
+                    $result->where('user_id', $user_id)
+                        ->where('friend_id', $friend_id);
+                })
+                    ->orWhere(function ($result) use ($user_id, $friend_id) {
+                        $result->where('friend_id', $user_id)
+                            ->where('user_id', $friend_id);
                     })
-                        ->orWhere(function ($result) use ($user_id, $friend_id) {
-                            $result->where('friend_id', $user_id)
-                                ->where('user_id', $friend_id);
-                        })
-                        ->count();
-                    if ($is_requested > 0) {
-                        $this->status = "false";
-                        $this->message = trans('api_common.user.request_already_sent');
-                        $this->data = new \stdClass();
-                    } else {
-                        $friend = new Friend();
-                        $friend->user_id = $user_id;
-                        $friend->friend_id = $friend_id;
-                        $friend->save();
-                        Notification::sendNotification($friend_id, $user_id, 'FRIEND_REQUEST', 'New Friend Request', $user_name . ' sent you friend request');
+                    ->count();
+                if ($is_requested > 0) {
+                    $this->status = "false";
+                    $this->message = trans('api_common.user.request_already_sent');
+                    $this->data = new \stdClass();
+                } else {
+                    $friend = new Friend();
+                    $friend->user_id = $user_id;
+                    $friend->friend_id = $friend_id;
+                    $friend->save();
+                    Notification::sendNotification($friend_id, $user_id, 'FRIEND_REQUEST', 'New Friend Request', $user_name . ' sent you friend request');
 
-                        $this->status = "true";
-                        $this->message = trans('api_common.user.request_sent');
-                        $profile = User::getBasicInfo($friend_id);
-                        $profile->is_friend = Friend::getFriendStatus($user_id, $friend_id);
-                        $this->data = $profile;
-                    }
-                } elseif ($is_blocked->user_id == $user_id) {
-                    $this->status = "false";
-                    $this->message = trans('api_common.user.you_blocked_user');
-                    $this->data = new \stdClass();
-                } elseif ($is_blocked->user_id == $friend_id) {
-                    $this->status = "false";
-                    $this->message = trans('api_common.user.user_blocked_you');
-                    $this->data = new \stdClass();
+                    $this->status = "true";
+                    $this->message = trans('api_common.user.request_sent');
+                    $profile = User::getBasicInfo($friend_id);
+                    $profile->is_friend = Friend::getFriendStatus($user_id, $friend_id);
+                    $this->data = $profile;
                 }
-            } catch (\Exception $ex) {
+            } elseif ($is_blocked->user_id == $user_id) {
                 $this->status = "false";
-                $this->message = trans('api_common.somewrong');
+                $this->message = trans('api_common.user.you_blocked_user');
+                $this->data = new \stdClass();
+            } elseif ($is_blocked->user_id == $friend_id) {
+                $this->status = "false";
+                $this->message = trans('api_common.user.user_blocked_you');
                 $this->data = new \stdClass();
             }
+        } catch (\Exception $ex) {
+            $this->status = "false";
+            $this->message = trans('api_common.somewrong');
+            $this->data = new \stdClass();
         }
         $this->response();
     }
@@ -2344,41 +2157,35 @@ class UserController extends ApiController
      *     )
      * )
      *
-     * @param Request $request
+     * @param MarkFavoriteRequest $request
      * @return void
      */
-    public function markFavorite(Request $request)
+    public function markFavorite(MarkFavoriteRequest $request)
     {
         $input = $request->all();
-        $validator = Validator::make($input, [
-            'user_id' => 'required',
-            'status' => 'required'
-        ]);
-        if ($this->validate($validator)) {
-            $user_id  = Auth::user()->id;
-            $user_name  = Auth::user()->name;
-            $friend_id = $input['user_id'];
-            try {
-                if ($input['status'] == 1) {
-                    $favorite = Favorite::where('user_id', $user_id)->first();
-                    if (empty($favorite)) {
-                        $favorite = new Favorite();
-                    }
-                    $favorite->user_id = $user_id;
-                    $favorite->friend_id = $friend_id;
-                    $favorite->save();
-                    $this->status = "true";
-                    $this->message = trans('api_common.user.favorite');
-                } else {
-                    Favorite::where('user_id', $user_id)->delete();
-                    $this->status = "true";
-                    $this->message = trans('api_common.user.unfavorite');
+        $user_id  = Auth::user()->id;
+        $user_name  = Auth::user()->name;
+        $friend_id = $input['user_id'];
+        try {
+            if ($input['status'] == 1) {
+                $favorite = Favorite::where('user_id', $user_id)->first();
+                if (empty($favorite)) {
+                    $favorite = new Favorite();
                 }
-            } catch (\Exception $ex) {
-                $this->status = "false";
-                $this->message = trans('api_common.somewrong');
-                $this->data = [];
+                $favorite->user_id = $user_id;
+                $favorite->friend_id = $friend_id;
+                $favorite->save();
+                $this->status = "true";
+                $this->message = trans('api_common.user.favorite');
+            } else {
+                Favorite::where('user_id', $user_id)->delete();
+                $this->status = "true";
+                $this->message = trans('api_common.user.unfavorite');
             }
+        } catch (\Exception $ex) {
+            $this->status = "false";
+            $this->message = trans('api_common.somewrong');
+            $this->data = [];
         }
         $this->response();
     }
@@ -2431,73 +2238,67 @@ class UserController extends ApiController
      *     )
      * )
      *
-     * @param Request $request
+     * @param RespondFriendRequestRequest $request
      * @return void
      */
-    public function respondFriendRequest(Request $request)
+    public function respondFriendRequest(RespondFriendRequestRequest $request)
     {
         $input = $request->all();
-        $validator = Validator::make($input, [
-            'user_id' => 'required',
-            'status' => 'required'
-        ]);
-        if ($this->validate($validator)) {
-            $user_id  = Auth::user()->id;
-            $friend_id = $input['user_id'];
-            try {
-                $is_requested = Friend::where(function ($result) use ($user_id, $friend_id) {
-                    $result->where('user_id', $user_id)
-                        ->where('friend_id', $friend_id);
+        $user_id  = Auth::user()->id;
+        $friend_id = $input['user_id'];
+        try {
+            $is_requested = Friend::where(function ($result) use ($user_id, $friend_id) {
+                $result->where('user_id', $user_id)
+                    ->where('friend_id', $friend_id);
+            })
+                ->orWhere(function ($result) use ($user_id, $friend_id) {
+                    $result->where('friend_id', $user_id)
+                        ->where('user_id', $friend_id);
                 })
-                    ->orWhere(function ($result) use ($user_id, $friend_id) {
-                        $result->where('friend_id', $user_id)
-                            ->where('user_id', $friend_id);
-                    })
-                    ->first();
-                if (!empty($is_requested)) {
-                    $is_blocked = UserBlock::getIsBlocked($user_id, $friend_id);
-                    if (empty($is_blocked)) {
-                        if ($input['status'] == 1) {
-                            $is_requested->status = 1;
-                            $is_requested->save();
-                            $this->status = "true";
-                            $this->message = trans('api_common.user.request_accepted');
-                        } elseif ($input['status'] == 2) {
-                            $is_requested->delete();
-                            $this->status = "true";
-                            $this->message = trans('api_common.user.request_declined');
-                        } elseif ($input['status'] == 3) {
-                            $is_requested->delete();
-                            $this->status = "true";
-                            $this->message = trans('api_common.user.request_unfriend');
-                        } elseif ($input['status'] == 4) {
-                            $is_requested->delete();
-                            $this->status = "true";
-                            $this->message = trans('api_common.user.request_cancelled');
-                        }
-                        $profile = User::getBasicInfo($friend_id);
-                        $profile->makeHidden(['allergies', 'total_order', 'total_booking', 'total_calories', 'today_calories', 'weeks', 'weeks_array', 'restaurant', 'restaurant_array', 'cuisine', 'cuisine_array', 'food_types', 'food_types_array', 'service', 'service_array', 'park', 'park_array', 'payment', 'payment_array', 'rating']);
-                        $profile->is_friend = Friend::getFriendStatus($user_id, $friend_id);
-                        $this->data = $profile;
-                    } elseif ($is_blocked->user_id == $user_id) {
-                        $this->status = "false";
-                        $this->message = trans('api_common.user.you_blocked_user_respond');
-                        $this->data = [];
-                    } elseif ($is_blocked->user_id == $friend_id) {
-                        $this->status = "false";
-                        $this->message = trans('api_common.user.user_blocked_you_respond');
-                        $this->data = [];
+                ->first();
+            if (!empty($is_requested)) {
+                $is_blocked = UserBlock::getIsBlocked($user_id, $friend_id);
+                if (empty($is_blocked)) {
+                    if ($input['status'] == 1) {
+                        $is_requested->status = 1;
+                        $is_requested->save();
+                        $this->status = "true";
+                        $this->message = trans('api_common.user.request_accepted');
+                    } elseif ($input['status'] == 2) {
+                        $is_requested->delete();
+                        $this->status = "true";
+                        $this->message = trans('api_common.user.request_declined');
+                    } elseif ($input['status'] == 3) {
+                        $is_requested->delete();
+                        $this->status = "true";
+                        $this->message = trans('api_common.user.request_unfriend');
+                    } elseif ($input['status'] == 4) {
+                        $is_requested->delete();
+                        $this->status = "true";
+                        $this->message = trans('api_common.user.request_cancelled');
                     }
-                } else {
+                    $profile = User::getBasicInfo($friend_id);
+                    $profile->makeHidden(['allergies', 'total_order', 'total_booking', 'total_calories', 'today_calories', 'weeks', 'weeks_array', 'restaurant', 'restaurant_array', 'cuisine', 'cuisine_array', 'food_types', 'food_types_array', 'service', 'service_array', 'park', 'park_array', 'payment', 'payment_array', 'rating']);
+                    $profile->is_friend = Friend::getFriendStatus($user_id, $friend_id);
+                    $this->data = $profile;
+                } elseif ($is_blocked->user_id == $user_id) {
                     $this->status = "false";
-                    $this->message = trans('api_common.user.request_not_found');
+                    $this->message = trans('api_common.user.you_blocked_user_respond');
+                    $this->data = [];
+                } elseif ($is_blocked->user_id == $friend_id) {
+                    $this->status = "false";
+                    $this->message = trans('api_common.user.user_blocked_you_respond');
                     $this->data = [];
                 }
-            } catch (\Exception $ex) {
+            } else {
                 $this->status = "false";
-                $this->message = trans('api_common.somewrong');
+                $this->message = trans('api_common.user.request_not_found');
                 $this->data = [];
             }
+        } catch (\Exception $ex) {
+            $this->status = "false";
+            $this->message = trans('api_common.somewrong');
+            $this->data = [];
         }
         $this->response();
     }
@@ -2539,39 +2340,30 @@ class UserController extends ApiController
      * @param Request $request
      * @return void
      */
-    public function blockUser(Request $request)
+    public function blockUser(BlockUserRequest $request)
     {
-        $input = $request->all();
         $user_id = Auth::user()->id;
-        $validator = Validator::make($input, [
-            'user_id' => 'required',
-            'status' => 'required',
-        ]);
-        if ($this->validate($validator)) {
-            try {
-                if ($this->validate($validator)) {
-                    $other_id = $request->user_id;
-                    $status = $request->status;
-                    if ($status == 1) {
-                        $block = UserBlock::firstOrNew(['user_id' => $user_id, 'other_id' => $other_id]);
-                        $block->user_id = $user_id;
-                        $block->other_id = $other_id;
-                        $block->save();
-                        $this->status = "true";
-                        $this->message = trans('api_common.user.user_block_success');
-                        $this->data = [];
-                    } else {
-                        $check = UserBlock::where(['user_id' => $user_id, 'other_id' => $other_id])->delete();
-                        $this->status = "true";
-                        $this->message = trans('api_common.user.user_unblock_success');
-                        $this->data = [];
-                    }
-                }
-            } catch (\Exception $ex) {
-                $this->status = "false";
-                $this->message = trans('api_common.somewrong');
+        try {
+            $other_id = $request->user_id;
+            $status = $request->status;
+            if ($status == 1) {
+                $block = UserBlock::firstOrNew(['user_id' => $user_id, 'other_id' => $other_id]);
+                $block->user_id = $user_id;
+                $block->other_id = $other_id;
+                $block->save();
+                $this->status = "true";
+                $this->message = trans('api_common.user.user_block_success');
+                $this->data = [];
+            } else {
+                $check = UserBlock::where(['user_id' => $user_id, 'other_id' => $other_id])->delete();
+                $this->status = "true";
+                $this->message = trans('api_common.user.user_unblock_success');
                 $this->data = [];
             }
+        } catch (\Exception $ex) {
+            $this->status = "false";
+            $this->message = trans('api_common.somewrong');
+            $this->data = [];
         }
         $this->response();
     }
@@ -2764,35 +2556,28 @@ class UserController extends ApiController
      *     )
      * )
      *
-     * @param Request $request
+     * @param UpdatePhoneNumberRequest $request
      * @return void
      */
-    public function updatePhoneNumber(Request $request)
+    public function updatePhoneNumber(UpdatePhoneNumberRequest $request)
     {
-        $validator = Validator::make($request->all(), [
-            'phone_code' => 'required',
-            'otp_code' => 'required',
-            'phone_number' => 'required|unique:users,phone_number,' . Auth::user()->id,
-        ]);
-        if ($this->validate($validator)) {
-            $user_data = User::where('id', Auth::user()->id)->first();
-            if (!empty($user_data)) {
-                $otp = UserOtp::where(['phone_code' => $request->phone_code, 'phone_number' => $request->phone_number, 'otp_code' => $request->otp_code])->first();
-                if ($otp) {
-                    $user_data->phone_code = isset($request->phone_code) ? $request->phone_code : '';
-                    $user_data->phone_number = isset($request->phone_number) ? $request->phone_number : $user_data->phone_number;
-                    $user_data->save();
-                    $this->status = "true";
-                    $this->message = trans('api_user.get_profile.update_success');
-                    $this->data = $user_data;
-                } else {
-                    $this->status = "false";
-                    $this->message = trans('api_user.forgot.invalid_otp');
-                    $this->data = [];
-                }
+        $user_data = User::where('id', Auth::user()->id)->first();
+        if (!empty($user_data)) {
+            $otp = UserOtp::where(['phone_code' => $request->phone_code, 'phone_number' => $request->phone_number, 'otp_code' => $request->otp_code])->first();
+            if ($otp) {
+                $user_data->phone_code = isset($request->phone_code) ? $request->phone_code : '';
+                $user_data->phone_number = isset($request->phone_number) ? $request->phone_number : $user_data->phone_number;
+                $user_data->save();
+                $this->status = "true";
+                $this->message = trans('api_user.get_profile.update_success');
+                $this->data = $user_data;
             } else {
-                $this->message = trans('api_user.get_profile.error');
+                $this->status = "false";
+                $this->message = trans('api_user.forgot.invalid_otp');
+                $this->data = [];
             }
+        } else {
+            $this->message = trans('api_user.get_profile.error');
         }
         $this->response();
     }
@@ -2824,38 +2609,32 @@ class UserController extends ApiController
      *     )
      * )
      *
-     * @param Request $request
+     * @param SendOtpForPhoneChangeRequest $request
      * @return void
      */
-    public function sendOtpForPhoneChange(Request $request)
+    public function sendOtpForPhoneChange(SendOtpForPhoneChangeRequest $request)
     {
-        $validator = Validator::make($request->all(), [
-            'phone_code' => 'required',
-            'phone_number' => 'required|unique:users,phone_number,' . Auth::user()->id,
-        ]);
-        if ($this->validate($validator)) {
-            $user_data = User::where('id', Auth::user()->id)->first();
-            if (!empty($user_data)) {
-                $otp_code = generateOtp();
-                $otp = UserOtp::where(['phone_code' => $request->phone_code, 'phone_number' => $request->phone_number])->first();
-                if (!$otp) {
-                    $otp = new UserOtp;
-                    $otp->phone_code = $request->phone_code;
-                    $otp->phone_number = $request->phone_number;
-                    $otp->email = !empty($request['email']) ? $request['email'] : '';
-                    $otp->username = !empty($request['username']) ? $request['username'] : '';
-                }
-                $otp->otp_code = $otp_code;
-                $otp->save();
-                sendInfobipMessage('Hidaya: Your OTP for verification is ' . $otp_code, $request->phone_code, $request->phone_number);
-                app(Infobip::class)->whatsappOtp($otp_code, $request->phone_code . $request->phone_number);
-                //sendOtp($user->phone_number, $user->phone_code, 'signup', $temp_passord);
-                $this->status = "true";
-                $this->message = trans('api_common.new_otp');
-                $this->data = $otp;
-            } else {
-                $this->message = trans('api_user.get_profile.error');
+        $user_data = User::where('id', Auth::user()->id)->first();
+        if (!empty($user_data)) {
+            $otp_code = generateOtp();
+            $otp = UserOtp::where(['phone_code' => $request->phone_code, 'phone_number' => $request->phone_number])->first();
+            if (!$otp) {
+                $otp = new UserOtp;
+                $otp->phone_code = $request->phone_code;
+                $otp->phone_number = $request->phone_number;
+                $otp->email = !empty($request['email']) ? $request['email'] : '';
+                $otp->username = !empty($request['username']) ? $request['username'] : '';
             }
+            $otp->otp_code = $otp_code;
+            $otp->save();
+            sendInfobipMessage('Hidaya: Your OTP for verification is ' . $otp_code, $request->phone_code, $request->phone_number);
+            app(Infobip::class)->whatsappOtp($otp_code, $request->phone_code . $request->phone_number);
+            //sendOtp($user->phone_number, $user->phone_code, 'signup', $temp_passord);
+            $this->status = "true";
+            $this->message = trans('api_common.new_otp');
+            $this->data = $otp;
+        } else {
+            $this->message = trans('api_user.get_profile.error');
         }
         $this->response();
     }
