@@ -65,23 +65,23 @@
                         </div>
                     </div>
                 </div>
-                <label for="image" class="control-label label-custom required">{{ trans('admin_lang.image') }}*
-                    <small> ({!! trans('admin_lang.dua_image_note') !!})</small></label>
-                <div class="col-md-12">
-                    <div id="releaseCover" class="">
-                        <div class="file-loading">
-                            <input id="file-1" type="file" name="image" class="file"
-                                data-overwrite-initial="true">
-                        </div>
-                        @if ($errors->has('image'))
-                            <span class="error">{{ $errors->first('image') }}</span>
-                        @endif
-                    </div>
-                </div>
-                <label for="file" class="control-label label-custom required">{{ trans('admin_lang.file') }}*
-                    <small> ({!! trans('admin_lang.video_note') !!})</small></label>
                 <div class="row">
                     <div class="col-md-6">
+                        <label for="image" class="control-label label-custom required">{{ trans('admin_lang.image') }}*
+                            <small> ({!! trans('admin_lang.dua_image_note') !!})</small></label>
+                        <div id="releaseCover" class="">
+                            <div class="file-loading">
+                                <input id="file-1" type="file" name="image" class="file"
+                                    data-overwrite-initial="true">
+                            </div>
+                            @if ($errors->has('image'))
+                                <span class="error">{{ $errors->first('image') }}</span>
+                            @endif
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="file" class="control-label label-custom required">{{ trans('admin_lang.file') }}*
+                            <small> ({!! trans('admin_lang.video_note') !!})</small></label>
                         <div id="releaseCover1" class="">
                             <div class="file-loading">
                                 <input id="file-2" type="file" name="file" class="file"
@@ -91,23 +91,6 @@
                                 <span class="error">{{ $errors->first('file') }}</span>
                             @endif
                         </div>
-                    </div>
-                    <div class="col-md-6">
-                        @if (isset($sdata))
-                            @php $fileExt = \File::extension($sdata->file); @endphp
-                            @if ($sdata->type == 'audio')
-                                <audio style="margin-top: 19%;" controls>
-                                    <source src="{!! $sdata->file !!}" type="audio/{{ $fileExt }}">
-                                    Your browser does not support the audio element.
-                                </audio>
-                            @elseif($sdata->type == 'video')
-                                <video width="320" height="240" controls>
-                                    <source src="{!! $sdata->file !!}" type="video/{{ $fileExt }}">
-                                    <source src="{!! $sdata->file !!}" type="video/{{ $fileExt }}">
-                                    Your browser does not support the video tag.
-                                </video>
-                            @endif
-                        @endif
                     </div>
                 </div>
             </div>
@@ -186,7 +169,7 @@
                 caption: "<?php echo $title; ?>",
                 downloadUrl: initialPreviewDownloadUrl,
                 size: 930321,
-                width: "120px",
+                width: "100%",
                 key: 1
             }] : [],
             previewSettings: {
