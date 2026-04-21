@@ -107,10 +107,21 @@
 
 @section('script')
     <script>
-        file_url = [];
+        initialFilePreview = [];
+        initialFilePreviewAsData = true;
+        initialPreviewMediaType = 'video';
+        initialPreviewDownloadUrl = '';
         @if (isset($sdata))
             if ("<?php echo basename($sdata->file) != 'avatar.jpg'; ?>") {
-                file_url.push('<?php echo $sdata->file ?? ''; ?>');
+                initialPreviewDownloadUrl = '<?php echo $sdata->file ?? ''; ?>';
+                initialPreviewMediaType = '{{ $sdata->type == 'audio' ? 'audio' : 'video' }}';
+                @if ($sdata->type == 'audio')
+                    initialFilePreview.push('<audio controls style="width:100%;height:60px;"><source src="{!! $sdata->file !!}" type="audio/{{ \File::extension($sdata->file) }}">Your browser does not support the audio element.</audio>');
+                    initialFilePreviewAsData = false;
+                @elseif($sdata->type == 'video')
+                    initialFilePreview.push('<video controls style="width:100%;height:240px;"><source src="{!! $sdata->file !!}" type="video/{{ \File::extension($sdata->file) }}">Your browser does not support the video tag.</video>');
+                    initialFilePreviewAsData = false;
+                @endif
             }
         @endif
     </script>
@@ -149,23 +160,18 @@
                 return filename.replace('(', '_').replace(']', '_');
             }
         });
-        @if(isset($sdata))
-        var fileMediaType = '{{ $sdata->type == "audio" ? "audio" : "video" }}';
-        @else
-        var fileMediaType = 'video';
-        @endif
         $("#file-2").fileinput({
-            initialPreview: file_url,
-            initialPreviewAsData: true,
-            previewFileType: fileMediaType,
-            initialPreviewConfig: [{
-                type: fileMediaType,
+            initialPreview: initialFilePreview,
+            initialPreviewAsData: initialFilePreviewAsData,
+            previewFileType: initialPreviewMediaType,
+            initialPreviewConfig: initialFilePreview.length ? [{
+                type: initialPreviewMediaType,
                 caption: "<?php echo $title; ?>",
-                downloadUrl: file_url,
+                downloadUrl: initialPreviewDownloadUrl,
                 size: 930321,
                 width: "100%",
                 key: 1
-            }, ],
+            }] : [],
             previewSettings: {
                 video: {width: '100%', height: '240px'},
                 audio: {width: '100%', height: '60px'}
