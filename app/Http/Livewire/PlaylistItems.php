@@ -60,7 +60,7 @@ class PlaylistItems extends Component
         foreach ($playlist->audio as $audio) {
             if ($audio->audio) {
                 $this->data[] = [
-                    'module' => PlaylistModule::fromClass($audio->audio_type),
+                    'module' => PlaylistModule::fromClass(get_class($audio->audio)),
                     'reciter_id' => $audio->audio->reciter_id,
                     'item_id' => $audio->audio_id,
                 ];
