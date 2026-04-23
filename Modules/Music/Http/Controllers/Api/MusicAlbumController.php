@@ -147,6 +147,7 @@ class MusicAlbumController extends ApiController
     public function songs(Request $request)
     {
         $input = $request->all();
+        $this->forceEmptyDataAsObject();
         $user = Auth::user();
         $userId = $user->id ?? 0;
 
@@ -199,7 +200,7 @@ class MusicAlbumController extends ApiController
                     $this->data['data'] = $data;
                     $this->data['similar_music_albums'] = $similar_music_albums ?? [];
                 } else {
-                    $this->status = "false";
+                    $this->status = "true";
                     $this->message = trans('api_common.songs.not_found');
                     $this->data = [];
                 }
