@@ -73,7 +73,7 @@ class VideoApiController extends ControllersApiController
                     $this->message = trans('api_common.videos.success');
                     $this->data['data'] = $data;
                 } else {
-                    $this->status = "false";
+                    $this->status = "true";
                     $this->message = trans('api_common.videos.not_found');
                     $this->data = [];
                 }
