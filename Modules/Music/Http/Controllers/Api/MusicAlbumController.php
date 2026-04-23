@@ -59,7 +59,7 @@ class MusicAlbumController extends ApiController
                 $cacheKey = "music_albums:{$locale}:{$for_kids}:{$page}:{$userId}";
 
                 $anasheeds = Cache::remember($cacheKey, now()->addMinutes(5), function () use ($locale, $for_kids, $page, $userId) {
-                    // Pre-aggregated songs count (INNER JOIN to filter albums with >0 songs, replaces ->has('songs'))
+                    $this->forceEmptyDataAsObject();
                     $songsQ = DB::table('songs')
                         ->selectRaw('music_album_id, COUNT(*) as songs_count')
                         ->where('status', 1)
@@ -352,6 +352,7 @@ class MusicAlbumController extends ApiController
     public function song_favourite_list(Request $request)
     {
         $user_id = Auth::user()->id;
+        $this->forceEmptyDataAsObject();
         try {
             $transformer = new MusicTransformer();
             $locale      = App::getLocale();

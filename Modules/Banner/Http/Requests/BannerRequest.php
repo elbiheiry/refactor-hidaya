@@ -20,7 +20,7 @@ class BannerRequest extends FormRequest
     protected function OnCreate()
     {
         return [
-            'image' => ['required', 'mimes:jpeg,png,jpg'],
+            'image' => ['required', 'file', 'mimes:jpeg,png,jpg,gif'],
             'mobile_screen_id' => ['sometimes', 'nullable', Rule::exists(MobileScreen::class, 'id')]
         ];
     }
@@ -28,7 +28,7 @@ class BannerRequest extends FormRequest
     protected function OnUpdate()
     {
         return [
-            'image' => ['nullable', 'mimes:jpeg,png,jpg'],
+            'image' => ['nullable', 'file', 'mimes:jpeg,png,jpg,gif'],
             'mobile_screen_id' => ['sometimes', 'nullable', Rule::exists(MobileScreen::class, 'id')]
         ];
     }

@@ -32,7 +32,7 @@ class VideoRequest extends FormRequest
         $data = [
             "music_album_id" => "required|numeric",
             "reciter_id" => "required|numeric",
-            'image' => 'required|mimes:jpeg,png,jpg',
+            'image' => $this->method() == 'POST' ? 'required|mimes:jpeg,png,jpg' : 'nullable|mimes:jpeg,png,jpg',
             'file' => $this->method() == 'POST' ? 'required|mimes:mp4,MP4,mov,MOV' : 'nullable|mimes:mp4,MP4,mov,MOV',
         ];
 

@@ -128,7 +128,7 @@ class FaqController extends Controller
             $data->create($input);
 
             session()->flash('alert-success', trans("admin_lang.record_add_success"));
-            return redirect()->route(routeUser($this->pageUrl . '.index'));
+            return redirect()->to(routeUser($this->pageUrl . '.index'));
         } catch (ModelNotFoundException $e) {
             session()->flash('alert-danger', $message);
             return redirect()->back();
@@ -165,7 +165,7 @@ class FaqController extends Controller
             $data->update($input);
 
             session()->flash('alert-success', trans("admin_lang.record_update_success"));
-            return redirect()->route(routeUser($this->pageUrl . '.index'));
+            return redirect()->to(routeUser($this->pageUrl . '.index'));
         } catch (ModelNotFoundException $e) {
             session()->flash('alert-danger', $message);
             return redirect()->back();

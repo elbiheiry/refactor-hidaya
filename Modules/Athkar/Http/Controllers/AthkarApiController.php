@@ -49,6 +49,7 @@ class AthkarApiController extends ApiController
     public function getAthkarCategory(Request $request)
     {
         $input = $request->all();
+        $this->forceEmptyDataAsObject();
         if ($this->validate(Validator::make($input, []))) {
             try {
                 $for_kids = $input['for_kids'] ?? 0;
@@ -60,7 +61,6 @@ class AthkarApiController extends ApiController
                 $cacheKey = "athkar_categories:{$locale}:{$for_kids}:{$page}:{$userId}";
 
                 $athkars = Cache::remember($cacheKey, now()->addMinutes(5), function () use ($for_kids, $locale, $fallback, $page, $userId) {
-                    // Pre-aggregated subcategory count (replaces correlated withCount subquery)
                     $subQ = DB::table('athkar_subcategories')
                         ->selectRaw('athkar_category_id, COUNT(*) as subcategory_count')
                         ->where('status', 1)
@@ -161,6 +161,7 @@ class AthkarApiController extends ApiController
     public function getAthkarSubCategory(Request $request)
     {
         $input = $request->all();
+        $this->forceEmptyDataAsObject();
         if ($this->validate(Validator::make($input, []))) {
             try {
                 $locale      = App::getLocale();
@@ -374,6 +375,7 @@ class AthkarApiController extends ApiController
     public function athkar_subcategory_favourite_list(Request $request)
     {
         $user_id  = Auth::user()->id;
+        $this->forceEmptyDataAsObject();
         $locale   = App::getLocale();
         $fallback = config('app.fallback_locale', 'en');
         try {
@@ -384,7 +386,7 @@ class AthkarApiController extends ApiController
                 ->pluck('athkar_category_id');
 
             if ($allCatIds->isEmpty()) {
-                $this->status  = "true";
+                $this->forceEmptyDataAsObject();
                 $this->message = trans('api_common.subathkar.favourite_list_fail');
                 $this->data    = [];
                 $this->response();

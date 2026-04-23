@@ -76,7 +76,7 @@ class NotificationController extends Controller
                         $noti->save();
                     }
                     $sender_info = User::getBasicInfo($noti->sender_id);
-                    $data = [];
+                    $this->forceEmptyDataAsObject();
                     $notifications[$k]['sent_at'] = $noti->created_at->diffForHumans();
                     if ($noti->type == 'POSTADD') {
                         $data['sender_into'] = $sender_info;

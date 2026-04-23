@@ -50,6 +50,7 @@ class DuaApiController extends ApiController
     public function getDuaCategory(Request $request)
     {
         $input = $request->all();
+        $this->forceEmptyDataAsObject();
         $validator = Validator::make($request->all(), []);
         if ($this->validate($validator)) {
             try {
@@ -171,6 +172,7 @@ class DuaApiController extends ApiController
     public function getDuaSubCategory(Request $request)
     {
         $input = $request->all();
+        $this->forceEmptyDataAsObject();
         $validator = Validator::make($request->all(), []);
         if ($this->validate($validator)) {
             try {
@@ -378,6 +380,7 @@ class DuaApiController extends ApiController
     public function dua_subcategory_favourite_list(Request $request)
     {
         $user_id  = Auth::user()->id;
+        $this->forceEmptyDataAsObject();
         $locale   = App::getLocale();
         $fallback = config('app.fallback_locale', 'en');
         try {
@@ -388,7 +391,7 @@ class DuaApiController extends ApiController
                 ->pluck('dua_category_id');
 
             if ($allCatIds->isEmpty()) {
-                $this->status  = "true";
+                $this->forceEmptyDataAsObject();
                 $this->message = trans('api_common.subdua.favourite_list_fail');
                 $this->data    = [];
                 $this->response();

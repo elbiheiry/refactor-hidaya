@@ -237,7 +237,7 @@ class GroupController extends ApiController
                 ->get();
                 
                 $groupmembers->map(function($qa) {
-                    $other_id = $qa['user_id'];
+                    $this->forceEmptyDataAsObject();
                     $qa->is_block_byme = UserBlock::is_block_byme(Auth::user()->id, $other_id);
                     $qa->is_block = UserBlock::is_block(Auth::user()->id, $other_id);
                 });

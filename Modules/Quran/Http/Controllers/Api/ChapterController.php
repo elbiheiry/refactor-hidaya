@@ -84,6 +84,7 @@ class ChapterController extends ApiController
     public function chapters(Request $request)
     {
         $input = $request->all();
+        $this->forceEmptyDataAsObject();
         $validator = Validator::make($request->all(), []);
         if ($this->validate($validator)) {
             try {
@@ -748,6 +749,7 @@ class ChapterController extends ApiController
     public function reciterVerseFavouriteList(Request $request)
     {
         $input = $request->all();
+        $this->forceEmptyDataAsObject();
         $user_id = Auth::user()->id;
         try {
             $locale = App::getLocale();
@@ -758,7 +760,6 @@ class ChapterController extends ApiController
                 DB::raw('rt.title as reciter_title')
             )
                 ->leftJoin('chapters', 'reciter_verse_favourites.chapter_id', '=', 'chapters.id')
-                ->leftJoin('reciters', 'reciter_verse_favourites.reciter_id', '=', 'reciters.id')
                 ->leftJoin('chapter_translations as ct', function ($j) use ($locale) {
                     $j->on('ct.chapter_id', '=', 'chapters.id')->where('ct.locale', '=', $locale);
                 })
@@ -844,6 +845,7 @@ class ChapterController extends ApiController
     public function interactiveVerses(Request $request)
     {
         $input = $request->all();
+        $this->forceEmptyDataAsObject();
         $user = Auth::user();
 
         $validator = Validator::make($request->all(), [
@@ -1029,7 +1031,7 @@ class ChapterController extends ApiController
 
                 $data = Verse::select('verses.id', DB::raw('vt.title as title'), 'verses.description', 'verses.chapter_id')
                     ->join('verse_translations as vt', function ($j) use ($locale) {
-                        $j->on('vt.verse_id', '=', 'verses.id')->where('vt.locale', '=', $locale);
+                        $this->forceEmptyDataAsObject();
                     })
                     ->where('verses.status', 1)
                     ->where(function ($query) use ($search) {
@@ -1221,7 +1223,7 @@ class ChapterController extends ApiController
                 ->paginate(10);
 
             if (isset($chapters[0])) {
-                $filteredChapters = collect();
+                $this->forceEmptyDataAsObject();
                 foreach ($chapters as $chapter) {
                     $verses = [];
                     $ar_verses = [];

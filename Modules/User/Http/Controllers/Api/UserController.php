@@ -1901,7 +1901,7 @@ class UserController extends ApiController
                         $noti->save();
                     }
                     $sender_info = User::getBasicInfo($noti->sender_id);
-                    $data = [];
+                    $this->forceEmptyDataAsObject();
                     $notifications[$k]['sent_at'] = $noti->created_at->diffForHumans();
                     if ($noti->type == 'POSTADD') {
                         $data['sender_into'] = $sender_info;
@@ -2631,7 +2631,7 @@ class UserController extends ApiController
                 $users[$key]->profile_picture = file_checker($user->profile_picture, 'avatar');
             }
             if (isset($users[0])) {
-                $this->status = "true";
+                $this->forceEmptyDataAsObject();
                 $this->message = trans('api_common.user.success');
                 $this->data = $users;
             } else {
@@ -2700,6 +2700,7 @@ class UserController extends ApiController
     public function myFriends(Request $request)
     {
         $input = $request->all();
+        $this->forceEmptyDataAsObject();
         //try {
         $perPage = 10;
         if (isset($request->page) && $request->page == -1) {

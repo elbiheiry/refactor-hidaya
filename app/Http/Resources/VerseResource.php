@@ -15,10 +15,9 @@ class VerseResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        // Use the locale already resolved by the controller constructor
-        // (safe against missing/differently-cased lang header)
-        // $locale      = App::getLocale();
-        $verseTitle  = $this->translations->firstWhere('locale', request('lang'))?->title
+        $locale = App::getLocale();
+
+        $verseTitle  = $this->translations->firstWhere('locale', $locale)?->title
             ?? $this->translations->firstWhere('locale', 'ar')?->title
             ?? '';
 
