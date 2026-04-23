@@ -58,14 +58,10 @@
     <script src="{{ asset('assets/js/fileinput.js') }}" type="text/javascript"></script>
     <script type="text/javascript">
         $(document).ready(function() {
-            $('.form_submit').click(function() {
-                validateion({
-                    tile: 'required',
-                });
-                if ($('.upload_submit').valid()) {
-                    $(".loding_img").show();
-                    $('.upload_submit').submit();
-                }
+            $('.form_submit').click(function(e) {
+                e.preventDefault();
+                $(".loding_img").show();
+                $('.upload_submit').trigger('submit');
             });
         });
         $("#file-1").fileinput({

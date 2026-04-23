@@ -50,11 +50,12 @@ class ReelApiController extends ApiController
      */
     public function listReel(Request $request)
     {
+        $this->forceEmptyDataAsObject();
         try {
             $user_id = Auth::user()->id;
 
             // Pre-aggregated subqueries replace 8 correlated subqueries per row
-            $userReportQ  = DB::table('reel_reports')
+            $userReportQ = DB::table('reel_reports')
                 ->selectRaw('reel_id, COUNT(*) as cnt')
                 ->where('user_id', $user_id)
                 ->groupBy('reel_id');
@@ -215,7 +216,7 @@ class ReelApiController extends ApiController
             if ($reel) {
                 $reel->video = file_checker($reel->video, 'avatar');
                 $reel->image = file_checker($reel->image, 'avatar');
-                    $reel->user  = (object) ['id' => $reel->user_id, 'name' => $reel->_user_name, 'profile_picture' => file_checker($reel->_user_pic, 'avatar')];
+                $reel->user  = (object) ['id' => $reel->user_id, 'name' => $reel->_user_name, 'profile_picture' => file_checker($reel->_user_pic, 'avatar')];
                 unset($reel->_user_name, $reel->_user_pic);
 
                 $this->status  = 'true';
@@ -505,7 +506,7 @@ class ReelApiController extends ApiController
                 if ($reel) {
                     $reel->video = file_checker($reel->video, 'avatar');
                     $reel->image = file_checker($reel->image, 'avatar');
-                        $reel->user  = (object) ['id' => $reel->user_id, 'name' => $reel->_user_name, 'profile_picture' => file_checker($reel->_user_pic, 'avatar')];
+                    $reel->user  = (object) ['id' => $reel->user_id, 'name' => $reel->_user_name, 'profile_picture' => file_checker($reel->_user_pic, 'avatar')];
                     unset($reel->_user_name, $reel->_user_pic);
                 }
                 $this->status = 'true';
@@ -613,7 +614,7 @@ class ReelApiController extends ApiController
         try {
             $user_id = Auth::user()->id;
 
-            // Replace correlated subqueries with pre-aggregated LEFT JOINs
+            $this->forceEmptyDataAsObject();
             $userRptQ  = DB::table('reel_comment_reports')
                 ->selectRaw('reel_comment_id, COUNT(*) as cnt')
                 ->where('user_id', $user_id)
@@ -644,7 +645,7 @@ class ReelApiController extends ApiController
                 ->paginate(20);
 
             $reels->getCollection()->transform(function ($row) {
-                 $row->user = (object) ['id' => $row->user_id, 'name' => $row->_user_name, 'profile_picture' => file_checker($row->_user_pic, 'avatar')];
+                $row->user = (object) ['id' => $row->user_id, 'name' => $row->_user_name, 'profile_picture' => file_checker($row->_user_pic, 'avatar')];
                 unset($row->_user_name, $row->_user_pic);
                 return $row;
             });

@@ -7,6 +7,7 @@ use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Foundation\Bus\DispatchesJobs;
 use Illuminate\Foundation\Validation\ValidatesRequests;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Pagination\AbstractPaginator;
 use Illuminate\Routing\Controller as BaseController;
 use Illuminate\Support\Facades\Auth;
 
@@ -118,12 +119,22 @@ class ApiController extends BaseController
 
     public $user_status = 'true';
 
+    /**
+     * Controls how empty data should be serialized:
+     * - auto: keep empty arrays as []
+     * - object: force empty data to {}
+     * - array: force empty data to []
+     */
+    public $empty_data_shape = 'auto';
+
     public function successResponse($data = [], $message = null, array $additional_data = []): JsonResponse
     {
+        $shapeOverride = $this->extractEmptyDataShapeOverride($additional_data);
+
         return response()->json([
             'status' => 'true',
             'message' => $message,
-            'data' => $data,
+            'data' => $this->normalizeResponseData($data, $shapeOverride),
             'token' => '',
             'user_status' => 'true',
             'request_data' => request()->all(),
@@ -132,10 +143,12 @@ class ApiController extends BaseController
 
     public function errorResponse($data, $message = null, array $additional_data = []): JsonResponse
     {
+        $shapeOverride = $this->extractEmptyDataShapeOverride($additional_data);
+
         return response()->json([
             'status' => 'false',
             'message' => $message,
-            'data' => $data,
+            'data' => $this->normalizeResponseData($data, $shapeOverride),
             'token' => '',
             'user_status' => 'true',
             'request_data' => request()->all(),
@@ -160,7 +173,7 @@ class ApiController extends BaseController
         $resp = [
             'status' => $this->status,
             'message' => $this->message,
-            'data' => $this->data,
+            'data' => $this->normalizeResponseData($this->data),
             'token' => $this->token,
             'user_status' => $this->user_status,
             'request_data' => $_REQUEST,
@@ -188,7 +201,7 @@ class ApiController extends BaseController
         $resp = [
             'status' => $this->status,
             'message' => $this->message,
-            'data' => $this->data,
+            'data' => $this->normalizeResponseData($this->data),
             'token' => $this->token,
             'user_status' => $this->user_status,
             'request_data' => $_REQUEST,
@@ -213,5 +226,56 @@ class ApiController extends BaseController
         }
 
         return true;
+    }
+
+    protected function forceEmptyDataAsObject(): void
+    {
+        $this->empty_data_shape = 'object';
+    }
+
+    protected function forceEmptyDataAsArray(): void
+    {
+        $this->empty_data_shape = 'array';
+    }
+
+    protected function normalizeResponseData($data, ?string $shapeOverride = null)
+    {
+        if ($data instanceof AbstractPaginator) {
+            // Paginators are object-shaped payloads by contract.
+            return $data;
+        }
+
+        $shape = $shapeOverride ?? $this->empty_data_shape;
+
+        if ($shape === 'auto' && $this->isPaginatedRequest()) {
+            $shape = 'object';
+        }
+
+        if ($data === null || (is_array($data) && $data === [])) {
+            return $shape === 'object' ? new \stdClass() : [];
+        }
+
+        return $data;
+    }
+
+    protected function isPaginatedRequest(): bool
+    {
+        return request()->has('page') || request()->has('per_page');
+    }
+
+    protected function extractEmptyDataShapeOverride(array &$additional_data): ?string
+    {
+        if (! array_key_exists('empty_data_shape', $additional_data)) {
+            return null;
+        }
+
+        $shape = $additional_data['empty_data_shape'];
+        unset($additional_data['empty_data_shape']);
+
+        if (! in_array($shape, ['object', 'array'], true)) {
+            return null;
+        }
+
+        return $shape;
     }
 }

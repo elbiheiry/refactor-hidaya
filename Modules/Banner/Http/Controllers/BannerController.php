@@ -128,10 +128,38 @@ class BannerController extends Controller
             ->all();
         $imagePath = null;
 
-        if ($request->hasFile('image')) {
-            if (in_array(Str::lower($request->file('image')->getClientOriginalExtension()), ['jpeg', 'jpg', 'png', 'gif'])) {
-                $imagePath = Storage::put('banner', $request->file('image'));
+        if (!$request->hasFile('image')) {
+            return redirect()->back()
+                ->withErrors(['image' => trans('validation.required', ['attribute' => 'image'])])
+                ->withInput();
+        }
+
+        if (!in_array(Str::lower($request->file('image')->getClientOriginalExtension()), ['jpeg', 'jpg', 'png', 'gif'])) {
+            return redirect()->back()
+                ->withErrors(['image' => trans('validation.mimes', ['attribute' => 'image', 'values' => 'jpeg, jpg, png, gif'])])
+                ->withInput();
+        }
+
+        try {
+            $imagePath = Storage::put('banner', $request->file('image'));
+        } catch (\Throwable $e) {
+            $imagePath = null;
+        }
+
+        // Fallback for environments where default disk is unavailable (e.g. local dev with s3 as default).
+        if (empty($imagePath)) {
+            try {
+                $publicPath = Storage::disk('public')->put('banner', $request->file('image'));
+                $imagePath = !empty($publicPath) ? Storage::disk('public')->url($publicPath) : null;
+            } catch (\Throwable $e) {
+                $imagePath = null;
             }
+        }
+
+        if (empty($imagePath)) {
+            return redirect()->back()
+                ->withErrors(['image' => trans('admin_lang.image') . ' upload failed.'])
+                ->withInput();
         }
 
         foreach ($tenantIds as $tenantId) {
@@ -201,7 +229,26 @@ class BannerController extends Controller
 
         if ($request->hasFile('image')) {
             if (in_array(Str::lower($request->file('image')->getClientOriginalExtension()), ['jpeg', 'jpg', 'png', 'gif'])) {
-                $banner->image = Storage::put('banner', ($request->file('image')));
+                $newPath = null;
+
+                try {
+                    $newPath = Storage::put('banner', $request->file('image'));
+                } catch (\Throwable $e) {
+                    $newPath = null;
+                }
+
+                if (empty($newPath)) {
+                    try {
+                        $publicPath = Storage::disk('public')->put('banner', $request->file('image'));
+                        $newPath = !empty($publicPath) ? Storage::disk('public')->url($publicPath) : null;
+                    } catch (\Throwable $e) {
+                        $newPath = null;
+                    }
+                }
+
+                if (!empty($newPath)) {
+                    $banner->image = $newPath;
+                }
             }
         }
 

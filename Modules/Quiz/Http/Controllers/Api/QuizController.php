@@ -77,7 +77,7 @@ class QuizController extends ApiController
                     $this->data = [];
                 }
             } catch (\Exception $ex) {
-                $this->status = "false";
+                $this->forceEmptyDataAsObject();
                 $this->message = trans('api_common.somewrong');
                 $this->data = [];
             }

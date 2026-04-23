@@ -13,11 +13,10 @@ class VideoApiController extends ControllersApiController
     public function videos(Request $request)
     {
         $input = $request->all();
+        $this->forceEmptyDataAsObject();
         $userId = Auth::id();
 
-        $validator = Validator::make($request->all(), [
-            // 'music_album_id' => 'required',
-        ]);
+        $validator = Validator::make($request->all(), []);
 
         if ($this->validate($validator)) {
             try {

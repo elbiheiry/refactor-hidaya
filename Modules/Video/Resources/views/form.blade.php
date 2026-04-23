@@ -119,7 +119,7 @@
                     initialFilePreview.push('<audio controls style="width:100%;height:60px;"><source src="{!! $sdata->file !!}" type="audio/{{ \File::extension($sdata->file) }}">Your browser does not support the audio element.</audio>');
                     initialFilePreviewAsData = false;
                 @elseif($sdata->type == 'video')
-                    initialFilePreview.push('<video controls style="width:100%;height:240px;"><source src="{!! $sdata->file !!}" type="video/{{ \File::extension($sdata->file) }}">Your browser does not support the video tag.</video>');
+                    initialFilePreview.push('<video controls preload="metadata" style="width:213px;height:160px;display:block;background:#000;"><source src="{!! $sdata->file !!}" type="video/{{ \File::extension($sdata->file) }}">Your browser does not support the video tag.</video>');
                     initialFilePreviewAsData = false;
                 @endif
             }
@@ -138,6 +138,19 @@
                 }
             });
         });
+
+        var initialPreviewConfig = initialFilePreview.length ? [{
+            caption: "<?php echo $title; ?>",
+            downloadUrl: initialPreviewDownloadUrl,
+            size: 930321,
+            width: "120px",
+            key: 1
+        }] : [];
+
+        if (initialPreviewMediaType === 'video' && initialPreviewConfig.length) {
+            initialPreviewConfig[0].type = 'video';
+        }
+
         $("#file-1").fileinput({
             initialPreview: url1,
             initialPreviewAsData: true,
@@ -164,16 +177,9 @@
             initialPreview: initialFilePreview,
             initialPreviewAsData: initialFilePreviewAsData,
             previewFileType: initialPreviewMediaType,
-            initialPreviewConfig: initialFilePreview.length ? [{
-                type: initialPreviewMediaType,
-                caption: "<?php echo $title; ?>",
-                downloadUrl: initialPreviewDownloadUrl,
-                size: 930321,
-                width: "100%",
-                key: 1
-            }] : [],
+            initialPreviewConfig: initialPreviewConfig,
             previewSettings: {
-                video: {width: '100%', height: '240px'},
+                video: {width: '213px', height: '160px'},
                 audio: {width: '100%', height: '60px'}
             },
             allowedFileExtensions: ['M4A', 'm4a', 'FLAC', 'flac', 'MP3', 'mp3', 'WAV', 'wav', 'WMA', 'wma', 'AAC',
@@ -211,6 +217,14 @@
         .close.fileinput-remove,
         .file-thumbnail-footer {
             display: none
+        }
+
+        #releaseCover1 .file-preview-video {
+            display: block;
+            max-width: 213px;
+            max-height: 160px;
+            object-fit: contain;
+            background: #000;
         }
     </style>
     <link href="{{ asset('assets/css/fileinput.css') }}" media="all" rel="stylesheet" type="text/css" />

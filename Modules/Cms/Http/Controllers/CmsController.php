@@ -103,7 +103,7 @@ class CmsController extends Controller
         $data->create($input);
 
         session()->flash('alert-success', trans("admin_lang.record_add_success"));
-        return redirect()->route(routeUser($this->pageUrl . '.index'));
+        return redirect()->to(routeUser($this->pageUrl . '.index'));
     }
 
     public function edit($id)
@@ -135,7 +135,7 @@ class CmsController extends Controller
             }
             $data->update($input);
             session()->flash('alert-success', trans("admin_lang.record_update_success"));
-            return redirect()->route(routeUser($this->pageUrl . '.index'));
+            return redirect()->to(routeUser($this->pageUrl . '.index'));
         } catch (ModelNotFoundException $e) {
             $message = trans("admin_lang.record_update_failed");
             session()->flash('alert-danger', $message);

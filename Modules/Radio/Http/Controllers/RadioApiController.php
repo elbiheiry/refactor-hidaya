@@ -182,7 +182,7 @@ class RadioApiController extends ApiController
                     $this->data    = [];
                 }
             } catch (\Exception $ex) {
-                $this->status  = "false";
+                $this->forceEmptyDataAsObject();
                 $this->message = trans('api_common.somewrong');
                 $this->data    = [];
             }
@@ -306,7 +306,6 @@ class RadioApiController extends ApiController
                     ->whereIn('day', [0, date('N')])
                     ->with('audio.audio.singer')
                     ->whereHas('audio')
-                    ->where('time_slot_id', $request->timeslot == "MORNING" ? 1 : 2)
                     ->first();
 
                 $songs = $playlist?->audio()->whereHas('audio')->orderBy('id', 'asc')->get()->map(function ($audio) use ($getTranslatedTitle) {

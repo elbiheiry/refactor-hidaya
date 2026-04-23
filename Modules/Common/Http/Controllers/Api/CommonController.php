@@ -25,10 +25,20 @@ class CommonController extends ApiController
     {
         $this->locales = $locales ?? config('translatable.locales');
 
-        if (isset(getallheaders()['lang']))
-            App::setLocale(getallheaders()['lang']);
-        elseif (isset(getallheaders()['Lang']))
-            App::setLocale(getallheaders()['Lang']);
+        App::setLocale($this->resolveLocale());
+    }
+
+    protected function resolveLocale(?Request $request = null): string
+    {
+        $request = $request ?? request();
+
+        $locale = $request->header('lang')
+            ?? $request->input('lang')
+            ?? App::getLocale();
+
+        return in_array($locale, $this->locales, true)
+            ? $locale
+            : config('translatable.locale', config('app.locale', 'ar'));
     }
 
     /**
@@ -441,7 +451,9 @@ class CommonController extends ApiController
     {
 
         $input = $request->all();
-        $userId = Auth::id();
+        $this->forceEmptyDataAsObject();
+        $user = Auth::user();
+        $userId = $user->id ?? 0;
 
         $validator = Validator::make($request->all(), [
             // 'music_album_id' => 'required',
@@ -617,7 +629,7 @@ class CommonController extends ApiController
     public function reciters(Request $request)
     {
 
-        $input = $request->all();
+        $this->forceEmptyDataAsObject();
         $user = Auth::user();
 
         $validator = Validator::make($request->all(), [
@@ -773,11 +785,10 @@ class CommonController extends ApiController
     public function chapterReciters(Request $request)
     {
         $input = $request->all();
+        $this->forceEmptyDataAsObject();
         $user = Auth::user();
 
-        $validator = Validator::make($request->all(), [
-            // 'music_album_id' => 'required',
-        ]);
+        $validator = Validator::make($request->all(), []);
         if ($this->validate($validator)) {
             try {
                 if ($request->chapter_id) {
@@ -1234,9 +1245,9 @@ class CommonController extends ApiController
     public function search(Request $request)
     {
         $input = $request->all();
+        $this->forceEmptyDataAsObject();
 
         $validator = Validator::make($request->all(), [
-            'type' => 'required',
             'keyword' => 'required',
         ]);
         if ($this->validate($validator)) {
@@ -1267,9 +1278,14 @@ class CommonController extends ApiController
                         break;
 
                     case 'DUA':
-                        $duaCacheKey = 'search_dua_' . $locale . '_' . md5($request->keyword . ($request->page ?? 1));
+                        $duaCacheKey = 'search_dua_v2_' . $locale . '_' . md5($request->keyword . ($request->page ?? 1));
                         $data = Cache::remember($duaCacheKey, now()->addMinutes(10), function () use ($request, $duaTransformer) {
-                            $q = EntitiesDuaCategory::select(['id', 'image'])->with('translations')->where('status', 1);
+                            $q = EntitiesDuaCategory::select(['id', 'image'])
+                                ->with('translations')
+                                ->withCount(['subcategory as subcategory_count' => function ($query) {
+                                    $query->where('status', 1);
+                                }])
+                                ->where('status', 1);
                             if ($request->keyword) {
                                 $q->whereTranslationLike('title', '%' . $request->keyword . '%');
                             }
@@ -1280,9 +1296,14 @@ class CommonController extends ApiController
                         break;
 
                     case 'ATHKAR':
-                        $athkarCacheKey = 'search_athkar_' . $locale . '_' . md5($request->keyword . ($request->page ?? 1));
+                        $athkarCacheKey = 'search_athkar_v2_' . $locale . '_' . md5($request->keyword . ($request->page ?? 1));
                         $data = Cache::remember($athkarCacheKey, now()->addMinutes(10), function () use ($request, $athkarTransformer) {
-                            $q = EntitiesAthkarCategory::select(['id', 'image'])->with('translations')->where('status', 1);
+                            $q = EntitiesAthkarCategory::select(['id', 'image'])
+                                ->with('translations')
+                                ->withCount(['subcategory as subcategory_count' => function ($query) {
+                                    $query->where('status', 1);
+                                }])
+                                ->where('status', 1);
                             if ($request->keyword) {
                                 $q->whereTranslationLike('title', '%' . $request->keyword . '%');
                             }
@@ -1481,10 +1502,14 @@ class CommonController extends ApiController
         // Cap at 20 matching verses per chapter for search result previews.
         // Note: Eloquent's limit() on eager loads is global (not per-model), so we truncate
         // here in PHP. DB load is fast (FULLTEXT indexed); the win is in serialization & payload.
-        return $mainQuery->paginate(5)->through(function ($chapter) {
+        return $mainQuery->paginate(5)->through(function ($chapter) use ($locale) {
+            $chapterTitle = $chapter->translations->firstWhere('locale', $locale)?->title
+                ?? $chapter->translations->firstWhere('locale', 'ar')?->title
+                ?? '';
+
             return [
                 'id'           => (int) $chapter->id,
-                'title'        => (string) $chapter->title,
+                'title'        => (string) $chapterTitle,
                 'image'        => (string) $chapter->image,
                 'verses_count' => (int) $chapter->verses_count,
                 // Use resolve() directly — avoids a JSON encode+decode cycle compared to
