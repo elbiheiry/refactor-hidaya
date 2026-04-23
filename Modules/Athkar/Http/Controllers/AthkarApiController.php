@@ -171,7 +171,7 @@ class AthkarApiController extends ApiController
                 $keyword     = $request->keyword ?? '';
                 $page        = (int) ($request->page ?? 1);
                 // Skip auth resolution for anonymous requests
-                $userId      = $request->bearerToken() ? (Auth::id() ?? 0) : 0;
+                $userId      = (int) (Auth::guard('api')->id() ?? Auth::id() ?? 0);
 
                 $query = DB::table('athkar_subcategories')
                     ->leftJoin('athkar_subcategory_translations as ast_locale', function ($j) use ($locale) {

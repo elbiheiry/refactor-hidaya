@@ -183,7 +183,7 @@ class DuaApiController extends ApiController
                 $category_id  = $request->dua_category_id ?? 0;
                 $page         = (int) ($request->page ?? 1);
                 // Skip Auth::user() lookup for anonymous requests
-                $userId       = $request->bearerToken() ? (Auth::id() ?? 0) : 0;
+                $userId       = (int) (Auth::guard('api')->id() ?? Auth::id() ?? 0);
 
                 // Use DB::table() instead of Eloquent to bypass the N+1 $appends ['is_favourite'] accessor
                 $duas = DB::table('dua_subcategories')
@@ -327,7 +327,7 @@ class DuaApiController extends ApiController
                     }
                 } else {
                     if ($request->status == 1) {
-                        $duas = DuaSubcategoryFavourite::where(['user_id' => $user_id])->where('dua_subcategory_id', $request->sub_athkar_id)->first();
+                        $duas = DuaSubcategoryFavourite::where(['user_id' => $user_id])->where('dua_subcategory_id', $request->sub_dua_id)->first();
                         if (empty($duas)) {
                             $categories = DuaSubcategory::where('id', $request->sub_dua_id)->first();
                             $duas = new DuaSubcategoryFavourite;
