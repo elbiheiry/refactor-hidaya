@@ -60,7 +60,7 @@ class AthkarApiController extends ApiController
                 $userId   = $request->bearerToken() ? (Auth::id() ?? 0) : 0;
                 $cacheKey = "athkar_categories:{$locale}:{$for_kids}:{$page}:{$userId}";
 
-                $athkars = Cache::remember($cacheKey, now()->addMinutes(5), function () use ($for_kids, $locale, $fallback, $page, $userId) {
+                $athkars = Cache::remember($cacheKey, now()->addHours(4), function () use ($for_kids, $locale, $fallback, $page, $userId) {
                     $subQ = DB::table('athkar_subcategories')
                         ->selectRaw('athkar_category_id, COUNT(*) as subcategory_count')
                         ->where('status', 1)

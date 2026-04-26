@@ -24,7 +24,7 @@ class AlbumBannerApiController extends ApiController
             $cacheKey     = "album_banners:{$locale}";
             $select_fields = "id,{$locale}_title as title";
 
-            $data = Cache::remember($cacheKey, now()->addMinutes(10), function () use ($select_fields) {
+            $data = Cache::remember($cacheKey, now()->addHours(4), function () use ($select_fields) {
                 return AlbumBanner::with(['music_album' => function ($query) use ($select_fields) {
                     $query->selectRaw($select_fields);
                 }])->where('status', 1)->get();
