@@ -62,7 +62,7 @@ class DuaApiController extends ApiController
                 $includeSubcategoryCount = filter_var($input['include_subcategory_count'] ?? true, FILTER_VALIDATE_BOOLEAN);
                 $cacheKey = "dua_categories:{$locale}:{$for_kids}:{$page}:{$userId}:subcount:" . (int) $includeSubcategoryCount;
 
-                $duas = Cache::remember($cacheKey, now()->addMinutes(5), function () use ($for_kids, $locale, $fallbackLocale, $page, $includeSubcategoryCount, $userId) {
+                $duas = Cache::remember($cacheKey, now()->addHours(4), function () use ($for_kids, $locale, $fallbackLocale, $page, $includeSubcategoryCount, $userId) {
                     $query = DB::table('dua_categories')
                         ->leftJoin('dua_category_translations as dct_locale', function ($join) use ($locale) {
                             $join->on('dct_locale.dua_category_id', '=', 'dua_categories.id')

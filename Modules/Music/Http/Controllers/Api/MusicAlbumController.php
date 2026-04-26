@@ -58,7 +58,7 @@ class MusicAlbumController extends ApiController
                 $userId   = Auth::id() ?? 0;
                 $cacheKey = "music_albums:{$locale}:{$for_kids}:{$page}:{$userId}";
 
-                $anasheeds = Cache::remember($cacheKey, now()->addMinutes(5), function () use ($locale, $for_kids, $page, $userId) {
+                $anasheeds = Cache::remember($cacheKey, now()->addHours(4), function () use ($locale, $for_kids, $page, $userId) {
                     $this->forceEmptyDataAsObject();
                     $songsQ = DB::table('songs')
                         ->selectRaw('music_album_id, COUNT(*) as songs_count')
@@ -444,7 +444,7 @@ class MusicAlbumController extends ApiController
             $locale   = App::getLocale();
             $cacheKey = "album_banners:{$locale}";
 
-            $data = Cache::remember($cacheKey, now()->addMinutes(10), function () use ($locale) {
+            $data = Cache::remember($cacheKey, now()->addHours(4), function () use ($locale) {
                 return EntitiesAlbumBanner::with(['music_album' => function ($query) use ($locale) {
                     $query->select('music_album.id', 'music_album_translations.title')
                         ->join('music_album_translations', function ($j) use ($locale) {

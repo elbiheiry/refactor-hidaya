@@ -104,7 +104,7 @@ class CommonController extends ApiController
     public function getPages(Request $request, $slug)
     {
         try {
-            $data = Cache::remember('cms_page_' . $slug, now()->addHours(1), function () use ($slug) {
+            $data = Cache::remember('cms_page_' . $slug, now()->addHours(24), function () use ($slug) {
                 return Cms::where('slug', $slug)->first();
             });
             if ($data) {
@@ -184,7 +184,7 @@ class CommonController extends ApiController
         try {
             $transformer = new FaqTransformer();
 
-            $transformedData = Cache::remember('faqs_' . App::getLocale(), now()->addMinutes(30), function () use ($transformer) {
+            $transformedData = Cache::remember('faqs_' . App::getLocale(), now()->addHours(24), function () use ($transformer) {
                 $data = Faq::select(['id', 'ar_description'])->where('status', 1)->get();
                 return $data->map(function ($faq) use ($transformer) {
                     $result = $transformer->transformFaq($faq);
@@ -1279,7 +1279,7 @@ class CommonController extends ApiController
 
                     case 'DUA':
                         $duaCacheKey = 'search_dua_v2_' . $locale . '_' . md5($request->keyword . ($request->page ?? 1));
-                        $data = Cache::remember($duaCacheKey, now()->addMinutes(10), function () use ($request, $duaTransformer) {
+                        $data = Cache::remember($duaCacheKey, now()->addHours(4), function () use ($request, $duaTransformer) {
                             $q = EntitiesDuaCategory::select(['id', 'image'])
                                 ->with('translations')
                                 ->withCount(['subcategory as subcategory_count' => function ($query) {
@@ -1297,7 +1297,7 @@ class CommonController extends ApiController
 
                     case 'ATHKAR':
                         $athkarCacheKey = 'search_athkar_v2_' . $locale . '_' . md5($request->keyword . ($request->page ?? 1));
-                        $data = Cache::remember($athkarCacheKey, now()->addMinutes(10), function () use ($request, $athkarTransformer) {
+                        $data = Cache::remember($athkarCacheKey, now()->addHours(4), function () use ($request, $athkarTransformer) {
                             $q = EntitiesAthkarCategory::select(['id', 'image'])
                                 ->with('translations')
                                 ->withCount(['subcategory as subcategory_count' => function ($query) {
@@ -1315,7 +1315,7 @@ class CommonController extends ApiController
 
                     case 'RECITER':
                         $reciterCacheKey = 'search_reciter_' . $locale . '_' . md5($request->keyword . ($request->page ?? 1));
-                        $data = Cache::remember($reciterCacheKey, now()->addMinutes(10), function () use ($request, $reciterTransformer) {
+                        $data = Cache::remember($reciterCacheKey, now()->addHours(4), function () use ($request, $reciterTransformer) {
                             $q = Reciter::select(['id', 'image'])->with('translations')->where('status', 1);
                             if ($request->keyword) {
                                 $q->whereTranslationLike('title', '%' . $request->keyword . '%')
@@ -1329,7 +1329,7 @@ class CommonController extends ApiController
 
                     case 'ANASHEED':
                         $anasheedCacheKey = 'search_anasheed_' . $locale . '_' . md5($request->keyword . ($request->page ?? 1));
-                        $data = Cache::remember($anasheedCacheKey, now()->addMinutes(10), function () use ($request, $musicTransformer) {
+                        $data = Cache::remember($anasheedCacheKey, now()->addHours(4), function () use ($request, $musicTransformer) {
                             // has('songs') uses WHERE EXISTS — no leftJoin+groupBy needed
                             $q = EntitiesMusicAlbum::select(['id', 'image'])->with('translations')
                                 ->where('status', 1)->has('songs');
