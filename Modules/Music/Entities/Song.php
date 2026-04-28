@@ -84,7 +84,16 @@ class Song extends Model implements HasAudio, TranslatableContract
 
     public function getIsFavouriteAttribute()
     {
-        return SongFavourite::where(['user_id' => Auth::id(), 'song_id' => $this->id])->count() ?? 0;
+        if (array_key_exists('is_favourite', $this->attributes)) {
+            return (int) $this->attributes['is_favourite'];
+        }
+
+        $userId = Auth::id();
+        if (!$userId) {
+            return 0;
+        }
+
+        return SongFavourite::where(['user_id' => $userId, 'song_id' => $this->id])->exists() ? 1 : 0;
     }
 
     public function scopeForKids($query, $for_kids = true)

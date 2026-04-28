@@ -171,6 +171,15 @@ class MusicAlbumController extends ApiController
                         $join->on('songs.id', '=', 'song_durations.song_id')
                             ->where('song_durations.user_id', '=', $userId);
                     })
+                    ->leftJoinSub(
+                        DB::table('song_favourites')
+                            ->select('song_id')
+                            ->where('user_id', $userId)
+                            ->groupBy('song_id'),
+                        'song_favourites',
+                        fn($join) => $join->on('songs.id', '=', 'song_favourites.song_id')
+                    )
+                    ->addSelect(DB::raw('IF(song_favourites.song_id IS NULL, 0, 1) as is_favourite'))
                     ->where(['status' => 1])
                     ->when($music_album_id, function ($q) use ($music_album_id) {
                         return $q->where('music_album_id', $music_album_id);
