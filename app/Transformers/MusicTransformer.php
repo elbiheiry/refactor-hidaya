@@ -37,7 +37,7 @@ class MusicTransformer extends TranslationTransformer
             return [];
         }
 
-        $data = $this->transform($song, ['id', 'image', 'file', 'type', 'duration', 'music_album_id', 'reciter_id'], ['title']);
+        $data = $this->transform($song, ['id', 'image', 'file', 'type', 'duration', 'music_album_id', 'reciter_id', 'is_favourite'], ['title']);
 
         // Add music album if loaded
         if ($song->relationLoaded('music_album')) {

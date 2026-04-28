@@ -2,8 +2,8 @@
 
 namespace Modules\Notification\Http\Controllers\Api;
 
+use App\Http\Controllers\ApiController;
 use Illuminate\Http\Request;
-use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\DB;
@@ -11,12 +11,8 @@ use Modules\User\Entities\User;
 use Modules\Notification\Entities\Notification;
 use Modules\Notification\Lib\PushNotification;
 
-class NotificationController extends Controller
+class NotificationController extends ApiController
 {
-    protected $status = "false";
-    protected $message = "";
-    protected $data = [];
-
     /**
      * Update notification permissions for the authenticated user
      *
@@ -158,7 +154,7 @@ class NotificationController extends Controller
     /**
      * Send JSON response
      */
-    private function response()
+    public function response()
     {
         return response()->json([
             'status' => $this->status,
