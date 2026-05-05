@@ -30,7 +30,7 @@
                             class="control-label label-custom required">{!! trans('admin_lang.athkar_category') !!}*</label>
                         <div class="form-group @if ($errors->has('athkar_category_id')) has-error @endif">
                             {!! Form::select('athkar_category_id', $categories, null, [
-                                'class' => 'form-control select2',
+                                'class' => 'form-control select2 athkar-category-selector',
                                 'placeholder' => trans('admin_lang.select_athkar_categorry'),
                             ]) !!}
                             @if ($errors->has('athkar_category_id'))
@@ -108,7 +108,66 @@
 @section('script')
     <script src="{{ asset('assets/js/fileinput.js') }}" type="text/javascript"></script>
     <script type="text/javascript">
+        var categoriesByTenantUrl = "{{ route('admin.athkar_subcategory.categories_by_tenant') }}";
+        var selectedAthkarCategoryId = "{{ old('athkar_category_id', isset($sdata) ? $sdata->athkar_category_id : '') }}";
+
+        function getSelectedTenantIds() {
+            var tenantIds = [];
+            var singleTenantVal = $('select[name="tenant_id"]').val();
+            var multiTenantVal = $('select[name="tenant_ids[]"]').val();
+
+            if (singleTenantVal) {
+                tenantIds = [singleTenantVal];
+            } else if (Array.isArray(multiTenantVal)) {
+                tenantIds = multiTenantVal;
+            } else if (multiTenantVal) {
+                tenantIds = [multiTenantVal];
+            }
+
+            return tenantIds.filter(function(id) {
+                return id !== null && id !== '';
+            });
+        }
+
+        function loadAthkarCategoriesByTenant(selectedCategoryId) {
+            var $categorySelect = $('select[name="athkar_category_id"]');
+            var tenantIds = getSelectedTenantIds();
+
+            $categorySelect.empty();
+            $categorySelect.append(new Option("{{ trans('admin_lang.select_athkar_categorry') }}", ''));
+
+            if (!tenantIds.length) {
+                $categorySelect.val('');
+                $categorySelect.trigger('change.select2');
+                return;
+            }
+
+            $.get(categoriesByTenantUrl, {
+                tenant_ids: tenantIds
+            }).done(function(response) {
+                if (!response || !response.categories) {
+                    return;
+                }
+
+                $.each(response.categories, function(id, label) {
+                    $categorySelect.append(new Option(label, id));
+                });
+
+                if (selectedCategoryId) {
+                    $categorySelect.val(String(selectedCategoryId));
+                }
+
+                $categorySelect.trigger('change.select2');
+            });
+        }
+
         $(document).ready(function() {
+            $('select[name="tenant_id"], select[name="tenant_ids[]"]').on('change', function() {
+                loadAthkarCategoriesByTenant('');
+            });
+
+            loadAthkarCategoriesByTenant(selectedAthkarCategoryId);
+
             $('.form_submit').click(function() {
                 validateion({
                     en_title: 'required',

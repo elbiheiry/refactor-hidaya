@@ -24,7 +24,7 @@
                             class="control-label label-custom required">{!! trans('admin_lang.dua_category') !!}*</label>
                         <div class="form-group @if ($errors->has('dua_category_id')) has-error @endif">
                             {!! Form::select('dua_category_id', $categories, null, [
-                                'class' => 'form-control select2',
+                                'class' => 'form-control select2 dua-category-selector',
                                 'placeholder' => trans('admin_lang.select_dua_categorry'),
                             ]) !!}
                             @if ($errors->has('dua_category_id'))
@@ -120,7 +120,49 @@
 @section('script')
     <script src="{{ asset('assets/js/fileinput.js') }}" type="text/javascript"></script>
     <script type="text/javascript">
+        var categoriesByTenantUrl = "{{ route('admin.dua_subcategory.categories_by_tenant') }}";
+        var selectedDuaCategoryId = "{{ old('dua_category_id', isset($sdata) ? $sdata->dua_category_id : '') }}";
+
+        function loadDuaCategoriesByTenant(tenantId, selectedCategoryId) {
+            var $categorySelect = $('select[name="dua_category_id"]');
+
+            $categorySelect.empty();
+            $categorySelect.append(new Option("{{ trans('admin_lang.select_dua_categorry') }}", ''));
+
+            if (!tenantId) {
+                $categorySelect.val('');
+                $categorySelect.trigger('change.select2');
+                return;
+            }
+
+            $.get(categoriesByTenantUrl, {
+                tenant_id: tenantId
+            }).done(function(response) {
+                if (!response || !response.categories) {
+                    return;
+                }
+
+                $.each(response.categories, function(id, label) {
+                    $categorySelect.append(new Option(label, id));
+                });
+
+                if (selectedCategoryId) {
+                    $categorySelect.val(String(selectedCategoryId));
+                }
+
+                $categorySelect.trigger('change.select2');
+            });
+        }
+
         $(document).ready(function() {
+            var $tenantSelect = $('select[name="tenant_id"]');
+
+            $tenantSelect.on('change', function() {
+                loadDuaCategoriesByTenant($(this).val(), '');
+            });
+
+            loadDuaCategoriesByTenant($tenantSelect.val(), selectedDuaCategoryId);
+
             $('.form_submit').click(function() {
                 validateion({
                     'en[title]': 'required',

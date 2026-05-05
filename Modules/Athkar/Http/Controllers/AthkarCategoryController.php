@@ -167,7 +167,7 @@ class AthkarCategoryController extends Controller
         ];
 
         try {
-            $data = $this->Models::where(['id' => $id])->first();
+            $data = $this->Models::withoutGlobalScopes()->findOrFail($id);
 
             $input['for_kids'] = isset($input['for_kids']) ? 1 : 0;
 
