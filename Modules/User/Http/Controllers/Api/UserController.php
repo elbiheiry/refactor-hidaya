@@ -1442,6 +1442,7 @@ class UserController extends ApiController
         }
 
         $data['is_plan_purchase'] = PlanPurchase::isPlanPurchase($user_id, $guestLogin);
+        $data['quranPdfUrl'] = url('/book_k.pdf');
 
         return $this->successResponse($data, __('api_common.user.home_data'));
     }

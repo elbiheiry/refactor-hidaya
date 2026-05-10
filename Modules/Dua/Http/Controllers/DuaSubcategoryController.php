@@ -94,14 +94,8 @@ class DuaSubcategoryController extends Controller
 
     public function create(Request $request)
     {
-        $categories = DuaCategory::where('status', 1)
-            ->with('translations')
-            ->get()
-            ->pluck('translations', 'id')
-            ->map(function ($translations) {
-                return $translations->firstWhere('locale', 'en')->title ?? '';
-            })
-            ->toArray();
+        $selectedTenantId = old('tenant_id', app()->bound('tenant') && app('tenant') ? app('tenant')->id : null);
+        $categories = $this->getCategoriesByTenant($selectedTenantId);
         $reciters = Reciter::where('status', 1)
             ->with('translations')
             ->get()
@@ -157,15 +151,9 @@ class DuaSubcategoryController extends Controller
     public function edit($id)
     {
         $id = decrypt($id);
-        $categories = DuaCategory::where('status', 1)
-            ->with('translations')
-            ->get()
-            ->pluck('translations', 'id')
-            ->map(function ($translations) {
-                return $translations->firstWhere('locale', 'en')->title ?? '';
-            })
-            ->toArray();
         $datas = $this->Models::withoutGlobalScopes()->where('id', $id)->first();
+        $selectedTenantId = $datas ? $datas->tenant_id : (app()->bound('tenant') && app('tenant') ? app('tenant')->id : null);
+        $categories = $this->getCategoriesByTenant($selectedTenantId);
         $reciters = Reciter::where('status', 1)
             ->with('translations')
             ->get()
@@ -186,6 +174,17 @@ class DuaSubcategoryController extends Controller
             'tenants' => $tenants,
         ];
         return view('dua::dua_subcategory.edit', $data);
+    }
+
+    public function categoriesByTenant(Request $request)
+    {
+        $tenantId = $request->query('tenant_id');
+        $categories = $this->getCategoriesByTenant($tenantId);
+
+        return response()->json([
+            'status' => true,
+            'categories' => $categories,
+        ]);
     }
 
     public function update(DuaSubCategoryRequest $request, $id)
@@ -257,5 +256,23 @@ class DuaSubcategoryController extends Controller
         } catch (ModelNotFoundException $e) {
             return response(['label' => trans('admin_lang.error'), 'msg' => trans('admin_lang.something_went_wrong'), 'status' => 'failed']);
         }
+    }
+
+    private function getCategoriesByTenant($tenantId)
+    {
+        $query = DuaCategory::withoutGlobalScopes()
+            ->where('status', 1)
+            ->with('translations');
+
+        if (!empty($tenantId)) {
+            $query->where('tenant_id', $tenantId);
+        }
+
+        return $query->get()
+            ->pluck('translations', 'id')
+            ->map(function ($translations) {
+                return $translations->firstWhere('locale', 'en')->title ?? '';
+            })
+            ->toArray();
     }
 }

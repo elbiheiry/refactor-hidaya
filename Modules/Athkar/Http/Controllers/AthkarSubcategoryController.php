@@ -95,13 +95,22 @@ class AthkarSubcategoryController extends Controller
 
     public function create()
     {
+        $selectedTenantIds = old('tenant_ids', []);
+        if (!is_array($selectedTenantIds)) {
+            $selectedTenantIds = array_filter([$selectedTenantIds]);
+        }
+
+        if (empty($selectedTenantIds) && app()->bound('tenant') && app('tenant')) {
+            $selectedTenantIds = [app('tenant')->id];
+        }
+
         $tenants = Tenant::pluck('name', 'id')->toArray();
         return view("athkar::athkar_subcategory.create", [
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
             'reciters' => Reciter::whereStatus(true)->orderBy('id')->get()->pluck('title', 'id'),
-            'categories' => AthkarCategory::whereStatus(true)->orderBy('id')->get()->pluck('title', 'id'),
+            'categories' => $this->getCategoriesByTenants($selectedTenantIds),
             'tenants' => $tenants,
         ]);
     }
@@ -145,15 +154,31 @@ class AthkarSubcategoryController extends Controller
 
     public function edit($id): View
     {
+        $record = $this->Models::withoutGlobalScopes()->findOrFail(decrypt($id));
         $tenants = Tenant::pluck('name', 'id')->toArray();
         return view("athkar::athkar_subcategory.edit", [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
-            'sdata' => $this->Models::withoutGlobalScopes()->findOrFail(decrypt($id)),
+            'sdata' => $record,
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
-            'categories' => AthkarCategory::whereStatus(true)->orderBy('id')->get()->pluck('title', 'id'),
+            'categories' => $this->getCategoriesByTenants([$record->tenant_id]),
             'reciters' => Reciter::whereStatus(true)->orderBy('id')->get()->pluck('title', 'id'),
             'tenants' => $tenants,
+        ]);
+    }
+
+    public function categoriesByTenant(Request $request)
+    {
+        $tenantIds = $request->query('tenant_ids', []);
+        if (!is_array($tenantIds)) {
+            $tenantIds = array_filter([$request->query('tenant_id')]);
+        }
+
+        $categories = $this->getCategoriesByTenants($tenantIds);
+
+        return response()->json([
+            'status' => true,
+            'categories' => $categories,
         ]);
     }
 
@@ -230,5 +255,23 @@ class AthkarSubcategoryController extends Controller
                 'status' => 'failed'
             ]);
         }
+    }
+
+    private function getCategoriesByTenants(array $tenantIds = [])
+    {
+        $query = AthkarCategory::withoutGlobalScopes()->whereStatus(true)->orderBy('id');
+
+        $tenantIds = collect($tenantIds)
+            ->filter()
+            ->map(fn($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        if (!empty($tenantIds)) {
+            $query->whereIn('tenant_id', $tenantIds);
+        }
+
+        return $query->get()->pluck('title', 'id');
     }
 }

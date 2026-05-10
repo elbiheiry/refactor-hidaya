@@ -33,35 +33,69 @@ class HomeController extends Controller
      */
     public function index(Request $request)
     {
-        $user_count = User::withoutGlobalScopes()->count();
         $userCountsByTenant = User::withoutGlobalScopes()
             ->selectRaw('tenant_id, COUNT(*) as total')
             ->whereNotNull('tenant_id')
             ->groupBy('tenant_id')
             ->pluck('total', 'tenant_id');
 
+        $duaCountsByTenant = DuaCategory::withoutGlobalScopes()
+            ->selectRaw('tenant_id, COUNT(*) as total')
+            ->whereNotNull('tenant_id')
+            ->groupBy('tenant_id')
+            ->pluck('total', 'tenant_id');
+
+        $anasheedCountsByTenant = MusicAlbum::withoutGlobalScopes()
+            ->selectRaw('tenant_id, COUNT(*) as total')
+            ->whereNotNull('tenant_id')
+            ->groupBy('tenant_id')
+            ->pluck('total', 'tenant_id');
+
+        $athkarCountsByTenant = AthkarCategory::withoutGlobalScopes()
+            ->selectRaw('tenant_id, COUNT(*) as total')
+            ->whereNotNull('tenant_id')
+            ->groupBy('tenant_id')
+            ->pluck('total', 'tenant_id');
+
         // Get all available tenants
-        $tenants = Tenant::orderBy('name')->get()->map(function ($tenant) use ($userCountsByTenant) {
-            $tenant->users_count = (int) ($userCountsByTenant[$tenant->id] ?? 0);
-            return $tenant;
-        });
+        $tenants = Tenant::orderBy('name')->get();
+        $tenantStats = $tenants->map(function ($tenant) use ($userCountsByTenant, $duaCountsByTenant, $anasheedCountsByTenant, $athkarCountsByTenant) {
+            return [
+                'id' => $tenant->id,
+                'name' => $tenant->name,
+                'users_count' => (int) ($userCountsByTenant[$tenant->id] ?? 0),
+                'dua_count' => (int) ($duaCountsByTenant[$tenant->id] ?? 0),
+                'anasheed_count' => (int) ($anasheedCountsByTenant[$tenant->id] ?? 0),
+                'athkar_count' => (int) ($athkarCountsByTenant[$tenant->id] ?? 0),
+            ];
+        })->values();
 
         // Get current tenant context
         $currentTenant = app('tenant');
         $currentTenantId = $currentTenant ? $currentTenant->id : null;
         $contentStats = [
-            'dua_count' => DuaCategory::withoutGlobalScopes()->count(),
-            'anasheed_count' => MusicAlbum::withoutGlobalScopes()->count(),
-            'athkar_count' => AthkarCategory::withoutGlobalScopes()->count(),
+            'user_count' => (int) $tenantStats->sum('users_count'),
+            'dua_count' => (int) $tenantStats->sum('dua_count'),
+            'anasheed_count' => (int) $tenantStats->sum('anasheed_count'),
+            'athkar_count' => (int) $tenantStats->sum('athkar_count'),
+        ];
+
+        $tenantChart = [
+            'labels' => $tenantStats->pluck('name')->values(),
+            'users' => $tenantStats->pluck('users_count')->values(),
+            'duas' => $tenantStats->pluck('dua_count')->values(),
+            'anasheed' => $tenantStats->pluck('anasheed_count')->values(),
+            'athkar' => $tenantStats->pluck('athkar_count')->values(),
         ];
 
         $data = [
             "page_title" => "Admin | Dashboard",
-            "user_count" => $user_count,
-            'tenants' => $tenants,
+            "user_count" => $contentStats['user_count'],
+            'tenants' => $tenantStats,
             'currentTenantId' => $currentTenantId,
             'currentTenant' => $currentTenant,
             'contentStats' => $contentStats,
+            'tenantChart' => $tenantChart,
         ];
         return view('admin.dashboard', $data);
     }

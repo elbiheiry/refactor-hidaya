@@ -15,13 +15,13 @@
             <div class="col-md-8">
                 <div class="card full-height">
                     <div class="card-body">
-                    	<div class="card-title">Overall statistics</div>
-                    	<div class="card-category">Information about statistics in system</div>
+                      <div class="card-title">Overall statistics (All tenants)</div>
+                      <div class="card-category">Aggregated statistics across all tenants</div>
                         <div class="d-flex flex-wrap justify-content-around pb-2 pt-4">
                       <div class="col-6 col-sm-4 col-lg-3">
 							<div class="card">
 								<div class="card-body p-3 text-center">
-									<div class="h1 m-0">{{$user_count}}</div>
+                  <div class="h1 m-0">{{ $contentStats['user_count'] }}</div>
 									<div class="text-muted mb-3">Total Users</div>
 								</div>
 							</div>
@@ -57,33 +57,27 @@
       <div class="col-md-4">
 				<div class="card full-height">
                 	<div class="card-body">
-                  		<div class="card-title">Users by tenant</div>
-                  		<div class="table-responsive">
-                  			<table class="table table-striped mb-0">
-                  				<thead>
-                  					<tr>
-                  						<th>Tenant</th>
-                  						<th class="text-right">Users</th>
-                  					</tr>
-                  				</thead>
-                  				<tbody>
-                  					@forelse ($tenants as $tenant)
-                  						<tr>
-                  							<td>{{ $tenant->name }}</td>
-                  							<td class="text-right">{{ $tenant->users_count }}</td>
-                  						</tr>
-                  					@empty
-                  						<tr>
-                  							<td colspan="2" class="text-center text-muted">No tenants found</td>
-                  						</tr>
-                  					@endforelse
-                  				</tbody>
-                  			</table>
-                  		</div>
+    	                  		<div class="card-title">Users by tenant</div>
+    	                  		<div class="chart-container" style="min-height: 260px">
+    	                  			<canvas id="usersByTenantChart"></canvas>
+    	                  		</div>
               		</div>
                 </div>
           </div>
 		</div>
+        <div class="row mt-2">
+          <div class="col-md-12">
+            <div class="card">
+              <div class="card-body">
+                <div class="card-title">Content by tenant</div>
+                <div class="card-category">Comparison of Duas, Anasheed and Athkar per tenant</div>
+                <div class="chart-container" style="min-height: 320px">
+                  <canvas id="contentByTenantChart"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
         <div class="row" style="display: none;">
               <div class="col-md-8">
             <div class="card">
@@ -279,54 +273,64 @@
 	<script src="{{ asset('assets/js/demo.js') }}"></script>
         
     <script>
-		var totalIncomeChart = document.getElementById('totalIncomeChart').getContext('2d');
+      var tenantChartData = @json($tenantChart);
 
-		var mytotalIncomeChart = new Chart(totalIncomeChart, {
-			type: 'bar',
-			data: {
-				labels: ["S", "M", "T", "W", "T", "F", "S", "S", "M", "T"],
-				datasets : [{
-					label: "Total Income",
-					backgroundColor: '#ff9e27',
-					borderColor: 'rgb(23, 125, 255)',
-					data: [6, 4, 9, 5, 4, 6, 4, 3, 8, 10],
-				}],
-			},
-			options: {
-				responsive: true,
-				maintainAspectRatio: false,
-				legend: {
-					display: false,
-				},
-				scales: {
-					yAxes: [{
-						ticks: {
-							display: false //this will remove only the label
-						},
-						gridLines : {
-							drawBorder: false,
-							display : false
-						}
-					}],
-					xAxes : [ {
-						gridLines : {
-							drawBorder: false,
-							display : false
-						}
-					}]
-				},
-			}
-		});
+      var usersByTenantCanvas = document.getElementById('usersByTenantChart');
+      if (usersByTenantCanvas) {
+        var usersByTenantChart = new Chart(usersByTenantCanvas.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: tenantChartData.labels,
+            datasets: [{
+              label: 'Users',
+              backgroundColor: '#177dff',
+              borderColor: '#177dff',
+              data: tenantChartData.users
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            legend: {
+              display: false
+            }
+          }
+        });
+      }
 
-		$('#lineChart').sparkline([105,103,123,100,95,105,115], {
-			type: 'line',
-			height: '70',
-			width: '100%',
-			lineWidth: '2',
-			lineColor: '#ffa534',
-			fillColor: 'rgba(255, 165, 52, .14)'
-		});
-	</script>
+      var contentByTenantCanvas = document.getElementById('contentByTenantChart');
+      if (contentByTenantCanvas) {
+        var contentByTenantChart = new Chart(contentByTenantCanvas.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: tenantChartData.labels,
+            datasets: [{
+              label: 'Duas',
+              backgroundColor: '#f3545d',
+              borderColor: '#f3545d',
+              data: tenantChartData.duas
+            }, {
+              label: 'Anasheed',
+              backgroundColor: '#ffa534',
+              borderColor: '#ffa534',
+              data: tenantChartData.anasheed
+            }, {
+              label: 'Athkar',
+              backgroundColor: '#31ce36',
+              borderColor: '#31ce36',
+              data: tenantChartData.athkar
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            legend: {
+              display: true
+            }
+          }
+        });
+      }
+  	</script>
 
 @endsection
 <?php  /*

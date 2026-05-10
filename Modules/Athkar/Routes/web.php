@@ -11,6 +11,7 @@ Route::group(['middleware' => ['auth:admin', 'admin', 'admin_tenant'], 'prefix' 
     Route::resource('athkar_category', AthkarCategoryController::class);
 
     // Athkar Subcategory Routes
+    Route::get('athkar_subcategory/categories-by-tenant', [AthkarSubcategoryController::class, 'categoriesByTenant'])->name('athkar_subcategory.categories_by_tenant');
     Route::get('athkar_subcategory/update_status', [AthkarSubcategoryController::class, 'updateStatus'])->name('athkar_subcategory.status');
     Route::post('athkar_subcategory/delete', [AthkarSubcategoryController::class, 'destroy'])->name('athkar_subcategory.delete');
     Route::resource('athkar_subcategory', AthkarSubcategoryController::class);
