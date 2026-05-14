@@ -29,7 +29,7 @@
         </div>
         <div class="row">
             <div class="col-md-12">
-                {!! Form::model($sdata,  ['route'=>[routeFormUser($pagePath.'.update'),encrypt($sdata->id) ], 'method'=>'PUT','files'=>true, 'class'=>'upload_submit']) !!}
+                {!! Form::model($sdata,  ['url' => routeUser($pagePath . '.update', [encrypt($sdata->id)]), 'method'=>'PUT','files'=>true, 'class'=>'upload_submit']) !!}
                     @include('banner::form')
                 {!! Form::close() !!}
             </div>

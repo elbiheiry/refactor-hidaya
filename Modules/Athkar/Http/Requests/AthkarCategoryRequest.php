@@ -2,7 +2,7 @@
 
 namespace Modules\Athkar\Http\Requests;
 
-use Illuminate\Contracts\Validation\Validator;
+use App\Support\UploadMimeRules;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 
@@ -24,7 +24,7 @@ class AthkarCategoryRequest extends FormRequest
             $data[$locale . '.title'] = ['required', 'string', 'max:255'];
         }
         $data['for_kids'] = ['nullable'];
-        $data['image'] = ['required', 'mimes:jpeg,png,jpg'];
+        $data['image'] = ['required', 'mimes:' . UploadMimeRules::mimes('image')];
 
         return $data;
     }
@@ -37,7 +37,7 @@ class AthkarCategoryRequest extends FormRequest
             $data[$locale . '.title'] = ['required', 'string', 'max:255'];
         }
         $data['for_kids'] = ['nullable'];
-        $data['image'] = ['nullable', 'mimes:jpeg,png,jpg'];
+        $data['image'] = ['nullable', 'mimes:' . UploadMimeRules::mimes('image')];
 
         return $data;
     }
@@ -71,5 +71,12 @@ class AthkarCategoryRequest extends FormRequest
         $data['image'] = 'Category image';
 
         return $data;
+    }
+
+    public function messages(): array
+    {
+        return [
+            'image.mimes' => UploadMimeRules::message('category image', 'image'),
+        ];
     }
 }

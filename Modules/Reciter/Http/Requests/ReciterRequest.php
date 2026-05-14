@@ -2,6 +2,7 @@
 
 namespace Modules\Reciter\Http\Requests;
 
+use App\Support\UploadMimeRules;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 
@@ -31,7 +32,7 @@ class ReciterRequest extends FormRequest
     public function rules(): array
     {
         $data = [
-            'image' => $this->method() == 'POST' ? 'required|mimes:jpeg,png,jpg' : 'nullable|mimes:jpeg,png,jpg'
+            'image' => $this->method() == 'POST' ? 'required|mimes:' . UploadMimeRules::mimes('image') : 'nullable|mimes:' . UploadMimeRules::mimes('image')
         ];
 
         foreach ($this->locales as $locale) {
@@ -54,5 +55,12 @@ class ReciterRequest extends FormRequest
         }
 
         return $data;
+    }
+
+    public function messages(): array
+    {
+        return [
+            'image.mimes' => UploadMimeRules::message('image', 'image'),
+        ];
     }
 }

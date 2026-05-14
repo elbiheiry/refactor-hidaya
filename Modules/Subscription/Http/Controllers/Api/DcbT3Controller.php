@@ -34,8 +34,11 @@ class DcbT3Controller extends ApiController
      */
     public function getServiceEligibility(Request $request)
     {
-        $validation = Validator::make($request->all(), [
+        $validation = Validator::make(array_merge($request->all(), [
+            'x_acr' => $request->header('X-ACR', $request->input('x_acr')),
+        ]), [
             'sourceTransactionId' => 'nullable|string|size:36',
+            'x_acr' => 'nullable|string|regex:/^[0-9a-fA-F]+$/',
         ]);
 
         if ($validation->fails()) {
@@ -53,7 +56,9 @@ class DcbT3Controller extends ApiController
      */
     public function productOfferingQualification(Request $request)
     {
-        $validation = Validator::make($request->all(), [
+        $validation = Validator::make(array_merge($request->all(), [
+            'x_acr' => $request->header('X-ACR', $request->input('x_acr')),
+        ]), [
             'sourceTransactionId'  => 'nullable|string|size:36',
             'package_id'           => 'nullable|string',   // defaults to config dcb_t3.package_id_trial/standard
             'with_trial'           => 'nullable|boolean',  // true = trial package (default), false = standard
@@ -61,6 +66,7 @@ class DcbT3Controller extends ApiController
             'client_txn_id'        => 'required|string',
             'partner_name'         => 'nullable|string',
             'service_id'           => 'nullable|string',
+            'x_acr'                => 'nullable|string|regex:/^[0-9a-fA-F]+$/',
         ]);
 
         if ($validation->fails()) {

@@ -190,7 +190,7 @@ class DuaSubcategoryController extends Controller
     public function update(DuaSubCategoryRequest $request, $id)
     {
         try {
-            $data = $this->Models::find(decrypt($id));
+            $data = $this->Models::withoutGlobalScopes()->findOrFail(decrypt($id));
         } catch (ModelNotFoundException $e) {
             session()->flash('alert-danger', []);
             return redirect()->back();

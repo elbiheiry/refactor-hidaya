@@ -69,7 +69,7 @@ class AlbumBannerController extends Controller
             // print_r($data);exit;
             foreach ($data as $value) {
                 $u['DT_RowId'] = $start + $i;
-                $u['title'] = $value->music_album?->translate('en')?->title ?? '';
+                $u['title'] = $value->album_title ?? '';
                 $u['image'] = '<img src="' . $value->image . '" width="80">';
                 $u['created_at'] = $value->created_at->format('M d, Y');
                 $u['status'] = createStatus($value->status, $value->id, ['1' => 'Active', '0' => 'Inactive'], 'changeStatus', $this->pageUrl . '.status')->toHtml();
@@ -112,7 +112,7 @@ class AlbumBannerController extends Controller
      */
     public function create()
     {
-        $categories = MusicAlbum::where('status', 1)
+        $categories = MusicAlbum::withoutGlobalScopes()->where('status', 1)
             ->with('translations')
             ->get()
             ->pluck('translations', 'id')
@@ -199,7 +199,7 @@ class AlbumBannerController extends Controller
         $id = decrypt($id);
 
         $datas = $this->Models::where('id', $id)->first();
-        $categories = MusicAlbum::where('status', 1)
+        $categories = MusicAlbum::withoutGlobalScopes()->where('status', 1)
             ->with('translations')
             ->get()
             ->pluck('translations', 'id')

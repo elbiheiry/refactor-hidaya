@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Kids;
 
+use App\Support\UploadMimeRules;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Str;
@@ -33,8 +34,8 @@ class KidsVideoRequest extends FormRequest
         $data = [
             "music_album_id" => ['required', Rule::exists('music_album', 'id')->where('for_kids', true)],
             "reciter_id"     => "numeric|nullable",
-            'image'          => $this->isMethod('POST') ? 'required|mimes:jpeg,png,jpg' : 'sometimes|nullable|mimes:jpeg,png,jpg',
-            'file'           => $this->isMethod('POST') ? 'required|mimes:MP3,mp3,WAV,wav,mov,mp4' : 'sometimes|nullable|mimes:MP3,mp3,WAV,wav,mov,mp4'
+            'image'          => $this->isMethod('POST') ? 'required|mimes:' . UploadMimeRules::mimes('image') : 'sometimes|nullable|mimes:' . UploadMimeRules::mimes('image'),
+            'file'           => $this->isMethod('POST') ? 'required|mimes:' . UploadMimeRules::mimes('audio_video') : 'sometimes|nullable|mimes:' . UploadMimeRules::mimes('audio_video')
         ];
 
         foreach ($this->locales as $locale) {
@@ -58,5 +59,13 @@ class KidsVideoRequest extends FormRequest
         }
 
         return $data;
+    }
+
+    public function messages(): array
+    {
+        return [
+            'image.mimes' => UploadMimeRules::message('image', 'image'),
+            'file.mimes' => UploadMimeRules::message('audio file', 'audio_video'),
+        ];
     }
 }

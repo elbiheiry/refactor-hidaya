@@ -1,4 +1,19 @@
 @extends('admin.layouts.layout')
+@section('styles')
+<style>
+    /* Keep clear button clickable when global select2 arrow overlaps it */
+    .verse-filter-select + .select2 .select2-selection__arrow {
+        pointer-events: none;
+    }
+
+    .verse-filter-select + .select2 .select2-selection__clear {
+        position: relative;
+        z-index: 3;
+        margin-right: 14px;
+        pointer-events: auto;
+    }
+</style>
+@endsection
 @section('content')
 <div class="content">
     <div class="page-inner">
@@ -39,15 +54,13 @@
                             <div class="col-md-3">
                                 <label for="chapter_id" class="control-label label-custom">{{ trans("admin_lang.chapter") }}</label>
                                 <div class="form-group">
-                                    {{Form::select('chapter_id',$chapters,null,['class'=>'form-control
-                            chapter_id select2','placeholder'=>trans('admin_lang.chapter')])}}
+                                    {{ Form::select('chapter_id', $chapters, null, ['class' => 'form-control chapter_id select2 verse-filter-select', 'placeholder' => trans('admin_lang.chapter'), 'data-placeholder' => trans('admin_lang.chapter')]) }}
                                 </div>
                             </div>
                             <div class="col-md-3">
                                 <label for="reciter_id" class="control-label label-custom">{{ trans("admin_lang.reciter") }}</label>
                                 <div class="form-group">
-                                    {{Form::select('reciter_id',$reciters,null,['class'=>'form-control
-                            reciter_id select2','placeholder'=>trans('admin_lang.reciter')])}}
+                                    {{ Form::select('reciter_id', $reciters, null, ['class' => 'form-control reciter_id select2 verse-filter-select', 'placeholder' => trans('admin_lang.reciter'), 'data-placeholder' => trans('admin_lang.reciter')]) }}
                                 </div>
                             </div>
                         </div>
@@ -123,9 +136,29 @@
             
         },
     });
-</script><script>
+</script>
+<script>
 $(document).ready(function () {
-    $('.chapter_id,.reciter_id').change(function(){
+    function initReciterVerseFilters() {
+        $('.verse-filter-select').each(function () {
+            var $select = $(this);
+
+            if ($select.hasClass('select2-hidden-accessible')) {
+                $select.select2('destroy');
+            }
+
+            $select.select2({
+                placeholder: $select.data('placeholder') || '',
+                allowClear: true,
+                width: '100%'
+            });
+        });
+    }
+
+    // Run after layout's global .select2 initializer so our config wins.
+    setTimeout(initReciterVerseFilters, 0);
+
+    $('.verse-filter-select').on('change select2:clear select2:unselect', function(){
         tables.ajax.reload();
     });
 });

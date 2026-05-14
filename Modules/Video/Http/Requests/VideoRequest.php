@@ -2,6 +2,7 @@
 
 namespace Modules\Video\Http\Requests;
 
+use App\Support\UploadMimeRules;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 
@@ -32,8 +33,8 @@ class VideoRequest extends FormRequest
         $data = [
             "music_album_id" => "required|numeric",
             "reciter_id" => "required|numeric",
-            'image' => $this->method() == 'POST' ? 'required|mimes:jpeg,png,jpg' : 'nullable|mimes:jpeg,png,jpg',
-            'file' => $this->method() == 'POST' ? 'required|mimes:mp4,MP4,mov,MOV' : 'nullable|mimes:mp4,MP4,mov,MOV',
+            'image' => $this->method() == 'POST' ? 'required|mimes:' . UploadMimeRules::mimes('image') : 'nullable|mimes:' . UploadMimeRules::mimes('image'),
+            'file' => $this->method() == 'POST' ? 'required|mimes:' . UploadMimeRules::mimes('video') : 'nullable|mimes:' . UploadMimeRules::mimes('video'),
         ];
 
         foreach ($this->locales as $locale) {
@@ -55,5 +56,13 @@ class VideoRequest extends FormRequest
             $data[$locale . '.title'] = 'Title (' . Str::upper($locale) . ')';
         }
         return $data;
+    }
+
+    public function messages(): array
+    {
+        return [
+            'image.mimes' => UploadMimeRules::message('image', 'image'),
+            'file.mimes' => UploadMimeRules::message('file', 'video'),
+        ];
     }
 }

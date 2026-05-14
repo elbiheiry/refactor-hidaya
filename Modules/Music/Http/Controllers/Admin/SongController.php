@@ -110,7 +110,7 @@ class SongController extends Controller
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
             "langPath"   => $this->langPath,
             'pagePath'   => $this->pageUrl,
-            'categories' => MusicAlbum::whereStatus(true)->orderBy('id')->get()->pluck('title', 'id'),
+            'categories' => MusicAlbum::withoutGlobalScopes()->whereStatus(true)->orderBy('id')->get()->pluck('title', 'id'),
             'reciters'   => Reciter::whereStatus(true)->orderBy('id')->get()->pluck('title', 'id'),
             'regions'    => [],
             'tenants'    => $tenants,
@@ -167,7 +167,7 @@ class SongController extends Controller
             'sdata'      => $this->Models::withoutGlobalScopes()->findOrfail(decrypt($id)),
             "langPath"   => $this->langPath,
             'pagePath'   => $this->pageUrl,
-            'categories' => MusicAlbum::whereStatus(true)->orderBy('id')->get()->pluck('title', 'id'),
+            'categories' => MusicAlbum::withoutGlobalScopes()->whereStatus(true)->orderBy('id')->get()->pluck('title', 'id'),
             'reciters'   => Reciter::whereStatus(true)->orderBy('id')->get()->pluck('title', 'id'),
             'tenants'    => $tenants,
         ]);

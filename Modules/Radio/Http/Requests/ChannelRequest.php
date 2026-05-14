@@ -2,6 +2,7 @@
 
 namespace Modules\Radio\Http\Requests;
 
+use App\Support\UploadMimeRules;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 
@@ -23,7 +24,7 @@ class ChannelRequest extends FormRequest
             $data[$locale . '.name'] = ['required', 'string', 'max:20'];
         }
 
-        $data['image'] = ['required', 'mimes:jpeg,png,jpg'];
+        $data['image'] = ['required', 'mimes:' . UploadMimeRules::mimes('image')];
 
         return $data;
     }
@@ -35,7 +36,7 @@ class ChannelRequest extends FormRequest
         foreach ($this->locales as $locale) {
             $data[$locale . '.name'] = ['required', 'string', 'max:20'];
         }
-        $data['image'] = ['nullable', 'mimes:jpeg,png,jpg'];
+        $data['image'] = ['nullable', 'mimes:' . UploadMimeRules::mimes('image')];
 
         return $data;
     }
@@ -69,5 +70,12 @@ class ChannelRequest extends FormRequest
         $data['image'] = 'Channel image';
 
         return $data;
+    }
+
+    public function messages(): array
+    {
+        return [
+            'image.mimes' => UploadMimeRules::message('channel image', 'image'),
+        ];
     }
 }

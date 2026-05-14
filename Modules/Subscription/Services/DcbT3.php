@@ -110,6 +110,17 @@ class DcbT3
 
         $acr = $request->header('X-ACR', $request->input('x_acr'));
         if (!empty($acr)) {
+            $acr = trim((string) $acr);
+
+            // Guard against unresolved placeholders and malformed values before hitting partner API.
+            if (Str::startsWith($acr, '{{') || Str::endsWith($acr, '}}')) {
+                throw new RuntimeException('Invalid X-ACR header: unresolved variable placeholder.');
+            }
+
+            if (!ctype_xdigit($acr)) {
+                throw new RuntimeException('Invalid X-ACR header: must be a hexadecimal string.');
+            }
+
             $headers['X-ACR'] = $acr;
         }
 

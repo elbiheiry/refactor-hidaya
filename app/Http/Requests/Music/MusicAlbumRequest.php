@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Music;
 
+use App\Support\UploadMimeRules;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 
@@ -30,7 +31,7 @@ class MusicAlbumRequest extends FormRequest
             $data[$locale . '_title'] = ['required', 'string', 'max:255'];
         }
 
-        $data['image'] = ['required', 'mimes:jpeg,png,jpg'];
+        $data['image'] = ['required', 'mimes:' . UploadMimeRules::mimes('image')];
 
         return $data;
     }
@@ -42,7 +43,7 @@ class MusicAlbumRequest extends FormRequest
         foreach ($this->locales as $locale) {
             $data[$locale . '_title'] = ['required', 'string', 'max:255'];
         }
-        $data['image'] = ['nullable', 'mimes:jpeg,png,jpg'];
+        $data['image'] = ['nullable', 'mimes:' . UploadMimeRules::mimes('image')];
 
         return $data;
     }
@@ -68,5 +69,12 @@ class MusicAlbumRequest extends FormRequest
         $data['image'] = 'Album image';
 
         return $data;
+    }
+
+    public function messages(): array
+    {
+        return [
+            'image.mimes' => UploadMimeRules::message('album image', 'image'),
+        ];
     }
 }

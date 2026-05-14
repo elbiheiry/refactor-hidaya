@@ -223,8 +223,14 @@ class BannerController extends Controller
 
     public function update(BannerRequest $request, $id): RedirectResponse
     {
-        $banner = $this->Models->findOrFail(decrypt($id));
+        try {
+            $banner = $this->Models::withoutGlobalScopes()->findOrFail(decrypt($id));
+        } catch (ModelNotFoundException $e) {
+            session()->flash('alert-danger', trans('admin_lang.something_went_wrong'));
+            return redirect()->back();
+        }
 
+        $banner->tenant_id = $request->tenant_id ?? $banner->tenant_id;
         $banner->mobile_screen_id = $request->mobile_screen_id;
 
         if ($request->hasFile('image')) {
@@ -254,7 +260,8 @@ class BannerController extends Controller
 
         $banner->save();
 
-        return redirect()->route("admin.{$this->pageUrl}.index")->withAlertSuccess(__('admin_lang.record_update_success'));
+        session()->flash('alert-success', trans('admin_lang.record_update_success'));
+        return redirectRoute("{$this->pageUrl}.index");
     }
 
     /**
