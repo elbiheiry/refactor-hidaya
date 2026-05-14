@@ -182,10 +182,7 @@
                 video: {width: '213px', height: '160px'},
                 audio: {width: '100%', height: '60px'}
             },
-            allowedFileExtensions: ['M4A', 'm4a', 'FLAC', 'flac', 'MP3', 'mp3', 'WAV', 'wav', 'WMA', 'wma', 'AAC',
-                'aac', 'MPEG', 'mpeg', 'mp4', 'MP4', 'mov', 'MOV', 'wmv', 'WMV', 'avi', 'AVI', 'mkv', 'MKV',
-                'mpeg-2', 'MPEG-2', 'flv', 'FLV'
-            ],
+            allowedFileExtensions: ['wav', 'mp3', 'mov', 'mp4'],
             overwriteInitial: true,
             maxFileSize: 200000,
             maxFilesNum: 1,

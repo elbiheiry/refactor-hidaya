@@ -63,7 +63,7 @@ class AthkarSubcategoryController extends Controller
             foreach ($data as $value) {
                 $u['DT_RowId'] = $start + $i;
                 $u['title'] = $value->title;
-                $u['category'] = $value->category->title;
+                $u['category'] = $value->category?->title ?? 'N/A';
                 $u['created_at'] = $value->created_at->format('M d, Y');
                 $u['status'] = createStatus($value->status, $value->id, ['1' => 'Active', '0' => 'Inactive'], 'changeStatus', $this->pageUrl . '.status')->toHtml();
                 $u['actions'] = '<div class="btn-group" role="group" aria-label="User Actions">';

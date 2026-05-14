@@ -2,6 +2,7 @@
 
 namespace Modules\Music\Http\Requests;
 
+use App\Support\UploadMimeRules;
 use Modules\Music\Entities\MusicAlbum;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
@@ -25,13 +26,15 @@ class SongRequest extends FormRequest
 
     protected function OnCreate()
     {
-        $for_kids = MusicAlbum::find($this->music_album_id)?->for_kids;
+        $for_kids = MusicAlbum::withoutGlobalScopes()->find($this->music_album_id)?->for_kids;
 
         $data = [
             "music_album_id" => "required|numeric",
             "reciter_id"     => "numeric|nullable",
-            'image'          => 'required|mimes:jpeg,png,jpg',
-            'file'           => $for_kids ? 'required|mimes:MP3,mp3,WAV,wav,mov,mp4' : 'required|mimes:mimes:MP3,mp3,WAV,wav,mov,mp4',
+            'image'          => 'required|mimes:' . UploadMimeRules::mimes('image'),
+            'file'           => $for_kids
+                ? 'required|mimes:' . UploadMimeRules::mimes('audio_video')
+                : 'required|mimes:' . UploadMimeRules::mimes('audio_video'),
         ];
 
         foreach ($this->locales as $locale) {
@@ -43,13 +46,15 @@ class SongRequest extends FormRequest
 
     protected function OnUpdate()
     {
-        $for_kids = MusicAlbum::find($this->music_album_id)?->for_kids;
+        $for_kids = MusicAlbum::withoutGlobalScopes()->find($this->music_album_id)?->for_kids;
 
         $data = [
             "music_album_id" => "required|numeric",
             "reciter_id"     => "numeric|nullable",
-            'image'          => 'nullable|mimes:jpeg,png,jpg',
-            'file'           => $for_kids ? 'nullable|mimes:MP3,mp3,WAV,wav,mov,mp4' : 'nullable|mimes:mimes:MP3,mp3,WAV,wav,mov,mp4',
+            'image'          => 'nullable|mimes:' . UploadMimeRules::mimes('image'),
+            'file'           => $for_kids
+                ? 'nullable|mimes:' . UploadMimeRules::mimes('audio_video')
+                : 'nullable|mimes:' . UploadMimeRules::mimes('audio_video'),
         ];
 
         foreach ($this->locales as $locale) {
@@ -81,5 +86,13 @@ class SongRequest extends FormRequest
             $data[$locale . '_title'] = 'Title (' . Str::upper($locale) . ')';
         }
         return $data;
+    }
+
+    public function messages(): array
+    {
+        return [
+            'image.mimes' => UploadMimeRules::message('image', 'image'),
+            'file.mimes' => UploadMimeRules::message('file', 'audio_video'),
+        ];
     }
 }

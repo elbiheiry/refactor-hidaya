@@ -2,6 +2,7 @@
 
 namespace Modules\Reciter\Http\Requests;
 
+use App\Support\UploadMimeRules;
 use Modules\Quran\Entities\Chapter;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -25,7 +26,9 @@ class ReciterVerseRequest extends FormRequest
             "chapter_id" => "required|numeric",
             "verse_id" => "required|numeric",
             "reciter_id" => "required|numeric",
-            'file' => $for_kids == 0 ? 'required|mimes:mp3,wav' : 'required|mimes:mp3,wav,mov,mp4',
+            'file' => $for_kids == 0
+                ? 'required|mimes:' . UploadMimeRules::mimes('audio')
+                : 'required|mimes:' . UploadMimeRules::mimes('audio_video'),
             'ar_lyrics' => 'required'
         ];
 
@@ -43,7 +46,9 @@ class ReciterVerseRequest extends FormRequest
             "chapter_id" => "required|numeric",
             "verse_id" => "required|numeric",
             "reciter_id" => "required|numeric",
-            'file' => $for_kids == 0 ? 'nullable|mimes:mp3,wav' : 'required|mimes:mp3,wav,mov,mp4',
+            'file' => $for_kids == 0
+                ? 'nullable|mimes:' . UploadMimeRules::mimes('audio')
+                : 'nullable|mimes:' . UploadMimeRules::mimes('audio_video'),
             'en_lyrics' => 'nullable',
             'ar_lyrics' => 'nullable',
             'fr_lyrics' => 'nullable',
@@ -82,6 +87,13 @@ class ReciterVerseRequest extends FormRequest
             'id_lyrics' => 'Indonesian Lyrics',
             'ms_lyrics' => 'Malay Lyrics',
             'tr_lyrics' => 'Turkish Lyrics'
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'file.mimes' => UploadMimeRules::message('file', 'audio_video'),
         ];
     }
 }

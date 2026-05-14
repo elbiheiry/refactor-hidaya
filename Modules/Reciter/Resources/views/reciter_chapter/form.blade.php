@@ -159,9 +159,7 @@
                 width: "120px",
                 key: 1
             }, ],
-            allowedFileExtensions: ['M4A', 'm4a', 'FLAC', 'flac', 'MP3', 'mp3', 'WAV', 'wav', 'WMA', 'wma', 'AAC',
-                'aac', 'MPEG', 'mpeg'
-            ],
+            allowedFileExtensions: ['wav', 'mp3', 'mov', 'mp4'],
             overwriteInitial: true,
             maxFileSize: 200000,
             maxFilesNum: 1,

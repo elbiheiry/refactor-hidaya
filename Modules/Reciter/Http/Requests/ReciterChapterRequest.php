@@ -2,6 +2,7 @@
 
 namespace Modules\Reciter\Http\Requests;
 
+use App\Support\UploadMimeRules;
 use Modules\Quran\Entities\Chapter;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
@@ -32,7 +33,9 @@ class ReciterChapterRequest extends FormRequest
         $data = [
             "chapter_id" => "required|numeric",
             "reciter_id" => "required|numeric",
-            'file' => $for_kids == 0 ? 'required|mimes:mp3,wav' : 'required|mimes:mp3,wav,mov,mp4'
+            'file' => $for_kids == 0
+                ? 'required|mimes:' . UploadMimeRules::mimes('audio')
+                : 'required|mimes:' . UploadMimeRules::mimes('audio_video')
         ];
 
         foreach ($this->locales as $locale) {
@@ -52,7 +55,9 @@ class ReciterChapterRequest extends FormRequest
         $data = [
             "chapter_id" => "required|numeric",
             "reciter_id" => "required|numeric",
-            'file' => $for_kids == 0 ? 'nullable|mimes:mp3,wav' : 'required|mimes:mp3,wav,mov,mp4'
+            'file' => $for_kids == 0
+                ? 'nullable|mimes:' . UploadMimeRules::mimes('audio')
+                : 'nullable|mimes:' . UploadMimeRules::mimes('audio_video')
         ];
 
         foreach ($this->locales as $locale) {
@@ -85,5 +90,12 @@ class ReciterChapterRequest extends FormRequest
         }
 
         return $data;
+    }
+
+    public function messages(): array
+    {
+        return [
+            'file.mimes' => UploadMimeRules::message('audio file', 'audio_video'),
+        ];
     }
 }

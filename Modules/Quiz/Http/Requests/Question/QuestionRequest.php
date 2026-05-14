@@ -2,6 +2,7 @@
 
 namespace Modules\Quiz\Http\Requests\Question;
 
+use App\Support\UploadMimeRules;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 
@@ -32,7 +33,7 @@ class QuestionRequest extends FormRequest
         $data = [
             "quiz_id" => "required",
             "type" => "required",
-            'file'  => 'required_if:type,AUDIO|mimes:MP3,mp3,WAV,wav',
+            'file'  => 'required_if:type,AUDIO|mimes:' . UploadMimeRules::mimes('audio'),
             "answer" => "required",
         ];
 
@@ -65,5 +66,12 @@ class QuestionRequest extends FormRequest
         }
 
         return $data;
+    }
+
+    public function messages(): array
+    {
+        return [
+            'file.mimes' => UploadMimeRules::message('audio file', 'audio'),
+        ];
     }
 }

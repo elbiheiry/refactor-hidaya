@@ -2,8 +2,8 @@
 
 namespace Modules\Banner\Http\Requests;
 
+use App\Support\UploadMimeRules;
 use Modules\Common\Entities\MobileScreen;
-use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -20,7 +20,7 @@ class BannerRequest extends FormRequest
     protected function OnCreate()
     {
         return [
-            'image' => ['required', 'file', 'mimes:jpeg,png,jpg,gif'],
+            'image' => ['required', 'file', 'mimes:' . UploadMimeRules::mimes('image')],
             'mobile_screen_id' => ['sometimes', 'nullable', Rule::exists(MobileScreen::class, 'id')]
         ];
     }
@@ -28,8 +28,15 @@ class BannerRequest extends FormRequest
     protected function OnUpdate()
     {
         return [
-            'image' => ['nullable', 'file', 'mimes:jpeg,png,jpg,gif'],
+            'image' => ['nullable', 'file', 'mimes:' . UploadMimeRules::mimes('image')],
             'mobile_screen_id' => ['sometimes', 'nullable', Rule::exists(MobileScreen::class, 'id')]
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'image.mimes' => UploadMimeRules::message('image', 'image'),
         ];
     }
 

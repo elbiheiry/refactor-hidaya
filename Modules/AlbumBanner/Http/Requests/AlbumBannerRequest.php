@@ -2,6 +2,7 @@
 
 namespace Modules\AlbumBanner\Http\Requests;
 
+use App\Support\UploadMimeRules;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -12,7 +13,7 @@ class AlbumBannerRequest extends FormRequest
     {
         return [
             "music_album_id" => ['required', 'numeric'],
-            'image' => ['required', 'mimes:jpeg,png,jpg']
+            'image' => ['required', 'mimes:' . UploadMimeRules::mimes('image')]
         ];
     }
 
@@ -20,7 +21,7 @@ class AlbumBannerRequest extends FormRequest
     {
         return [
             "music_album_id" => ['required', 'numeric'],
-            'image' => ['mimes:jpeg,png,jpg']
+            'image' => ['mimes:' . UploadMimeRules::mimes('image')]
         ];
     }
 
@@ -45,6 +46,7 @@ class AlbumBannerRequest extends FormRequest
     public function failedValidation(Validator $validator)
     {
         // dd($validator);
+        $error = [];
         foreach ($validator->errors()->getMessages() as $field_name => $messages) {
             if (!isset($firstError))
                 $firstError = $messages[0];
@@ -61,6 +63,13 @@ class AlbumBannerRequest extends FormRequest
         return [
             'music_album_id' => 'Music album',
             'image.required' => 'Image'
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'image.mimes' => UploadMimeRules::message('image', 'image'),
         ];
     }
 }

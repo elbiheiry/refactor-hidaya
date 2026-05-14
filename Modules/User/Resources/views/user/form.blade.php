@@ -7,12 +7,16 @@
                     <input type="hidden" name="type" value="{{ $typePath }}">
                     <div class="col-md-12">
                         <div class="form-group">
-                            <label class="control-label label-custom required">{{ trans('admin_lang.tenant') }}*</label>
-                            {!! Form::select('tenant_id', $tenants ?? [], isset($sdata) ? $sdata->tenant_id : app('tenant')->id ?? null, [
-                                'class' => 'form-control tenant-selector',
-                                'placeholder' => trans('admin_lang.select_the') . ' ' . trans('admin_lang.tenant'),
-                                'required' => 'required',
-                            ]) !!}
+                            @if (isset($sdata))
+                                {!! Form::hidden('tenant_id', $sdata->tenant_id) !!}
+                            @else
+                                <label class="control-label label-custom required">{{ trans('admin_lang.tenant') }}*</label>
+                                {!! Form::select('tenant_id', $tenants ?? [], app('tenant')->id ?? null, [
+                                    'class' => 'form-control tenant-selector',
+                                    'placeholder' => trans('admin_lang.select_the') . ' ' . trans('admin_lang.tenant'),
+                                    'required' => 'required',
+                                ]) !!}
+                            @endif
                         </div>
                     </div>
                     <div class="col-md-12">
@@ -112,7 +116,7 @@
                 width: "120px",
                 key: 1
             }, ],
-            allowedFileExtensions: ['jpg', 'png', 'gif', 'jpeg', 'svg'],
+            allowedFileExtensions: ['jpg', 'jpeg', 'png', 'gif'],
             overwriteInitial: true,
             maxFileSize: 2000,
             maxFilesNum: 1,

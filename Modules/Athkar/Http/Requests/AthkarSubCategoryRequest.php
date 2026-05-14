@@ -2,8 +2,8 @@
 
 namespace Modules\Athkar\Http\Requests;
 
+use App\Support\UploadMimeRules;
 use Modules\Athkar\Entities\AthkarCategory;
-use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 
@@ -29,7 +29,9 @@ class AthkarSubCategoryRequest extends FormRequest
         $for_kids = AthkarCategory::find($this->athkar_category_id)?->for_kids;
         $data = [
             'athkar_category_id' => 'required',
-            'audio' => $for_kids ? 'sometimes|nullable|mimes:mp3,wav,mov,mp4' : 'sometimes|nullable|mimes:mp3,wav',
+            'audio' => $for_kids
+                ? 'sometimes|nullable|mimes:' . UploadMimeRules::mimes('audio_video')
+                : 'sometimes|nullable|mimes:' . UploadMimeRules::mimes('audio'),
         ];
 
         foreach ($this->locales as $locale) {
@@ -45,7 +47,9 @@ class AthkarSubCategoryRequest extends FormRequest
         $for_kids = AthkarCategory::find($this->athkar_category_id)?->for_kids;
         $data = [
             'athkar_category_id' => 'required',
-            'audio' => $for_kids ? 'nullable|mimes:mp3,wav,mov,mp4' : 'nullable|mimes:mp3,wav'
+            'audio' => $for_kids
+                ? 'nullable|mimes:' . UploadMimeRules::mimes('audio_video')
+                : 'nullable|mimes:' . UploadMimeRules::mimes('audio')
         ];
 
         foreach ($this->locales as $locale) {
@@ -79,5 +83,12 @@ class AthkarSubCategoryRequest extends FormRequest
         }
 
         return $data;
+    }
+
+    public function messages(): array
+    {
+        return [
+            'audio.mimes' => UploadMimeRules::message('audio file', 'audio_video'),
+        ];
     }
 }

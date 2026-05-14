@@ -2,6 +2,7 @@
 
 namespace Modules\Quiz\Http\Requests\Quiz;
 
+use App\Support\UploadMimeRules;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 
@@ -32,7 +33,7 @@ class QuizRequest extends FormRequest
         $data = [
             "duration" => "required",
             "type" => "required",
-            'image' => $this->isMethod('POST') ? 'required|mimes:jpeg,png,jpg' : 'nullable|mimes:jpeg,png,jpg',
+            'image' => $this->isMethod('POST') ? 'required|mimes:' . UploadMimeRules::mimes('image') : 'nullable|mimes:' . UploadMimeRules::mimes('image'),
         ];
 
         foreach ($this->locales as $locale) {
@@ -55,5 +56,12 @@ class QuizRequest extends FormRequest
         }
 
         return $data;
+    }
+
+    public function messages(): array
+    {
+        return [
+            'image.mimes' => UploadMimeRules::message('image', 'image'),
+        ];
     }
 }

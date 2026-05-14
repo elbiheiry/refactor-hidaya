@@ -2,6 +2,7 @@
 
 namespace Modules\Dua\Http\Requests;
 
+use App\Support\UploadMimeRules;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 
@@ -22,7 +23,7 @@ class DuaRequest extends FormRequest
             $data[$locale . '.title'] = ['required', 'string', 'max:255'];
         }
 
-        $data['image'] = ['required', 'mimes:jpeg,png,jpg'];
+        $data['image'] = ['required', 'mimes:' . UploadMimeRules::mimes('image')];
 
         return $data;
     }
@@ -34,7 +35,7 @@ class DuaRequest extends FormRequest
         foreach ($this->locales as $locale) {
             $data[$locale . '.title'] = ['required', 'string', 'max:255'];
         }
-        $data['image'] = ['nullable', 'mimes:jpeg,png,jpg'];
+        $data['image'] = ['nullable', 'mimes:' . UploadMimeRules::mimes('image')];
 
         return $data;
     }
@@ -68,5 +69,12 @@ class DuaRequest extends FormRequest
         $data['image'] = 'Category image';
 
         return $data;
+    }
+
+    public function messages(): array
+    {
+        return [
+            'image.mimes' => UploadMimeRules::message('category image', 'image'),
+        ];
     }
 }

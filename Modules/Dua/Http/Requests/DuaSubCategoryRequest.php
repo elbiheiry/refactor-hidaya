@@ -2,13 +2,13 @@
 
 namespace Modules\Dua\Http\Requests;
 
+use App\Support\UploadMimeRules;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 
 class DuaSubCategoryRequest extends FormRequest
 {
     public array $locales = [];
-    protected string $allowedAudioAndVideoMimes = 'mp3,wav,mov,mp4,wmv,avi,mkv,flv,mpeg,mpeg-2';
 
     public function __construct()
     {
@@ -27,7 +27,7 @@ class DuaSubCategoryRequest extends FormRequest
     {
         $data = [
             'dua_category_id' => 'required',
-            'audio' => 'sometimes|nullable|mimes:' . $this->allowedAudioAndVideoMimes,
+            'audio' => 'sometimes|nullable|mimes:' . UploadMimeRules::mimes('media'),
         ];
 
         foreach ($this->locales as $locale) {
@@ -45,7 +45,7 @@ class DuaSubCategoryRequest extends FormRequest
     {
         $data = [
             'dua_category_id' => 'required',
-            'audio' => 'nullable|mimes:' . $this->allowedAudioAndVideoMimes,
+            'audio' => 'nullable|mimes:' . UploadMimeRules::mimes('media'),
         ];
 
         foreach ($this->locales as $locale) {
@@ -82,5 +82,12 @@ class DuaSubCategoryRequest extends FormRequest
         }
 
         return $data;
+    }
+
+    public function messages(): array
+    {
+        return [
+            'audio.mimes' => UploadMimeRules::message('audio file', 'media'),
+        ];
     }
 }
