@@ -1316,8 +1316,13 @@ class UserController extends ApiController
     {
         $user_id = Auth::id();
         $locale = App::getLocale();
+        $tenantId = $request->query('tenant_id')
+            ?? $request->header('X-Tenant-ID')
+            ?? $request->header('tenant_id')
+            ?? optional($request->attributes->get('tenant'))->id
+            ?? optional(Auth::user())->tenant_id;
 
-        $cacheKey = "home_{$user_id}_{$locale}";
+        $cacheKey = "home_{$user_id}_{$locale}_tenant_" . ($tenantId ?? 'all');
 
         // Initialize transformers
         $duaTransformer = new DuaTransformer();

@@ -30,8 +30,10 @@ class SetAdminTenant
 
         $tenantId = null;
 
-        // Check if tenant_id is in query string (for switching)
-        if ($request->has('tenant_id')) {
+        // Switch tenant context only from the URL query param used by the header switcher.
+        // Do not read form body tenant_id fields (create/edit payloads), otherwise successful
+        // saves can unintentionally overwrite the admin selected tenant context.
+        if ($request->query->has('tenant_id')) {
             $tenantId = $request->query('tenant_id');
             session(['admin_tenant_id' => $tenantId]);
         } else {

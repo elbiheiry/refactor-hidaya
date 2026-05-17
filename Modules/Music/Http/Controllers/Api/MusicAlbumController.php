@@ -11,6 +11,17 @@ use Modules\AlbumBanner\Entities\AlbumBanner as EntitiesAlbumBanner;
 
 class MusicAlbumController extends ApiController
 {
+    private function resolveTenantId(Request $request)
+    {
+        $apiUser = $request->user('api') ?? Auth::guard('api')->user() ?? Auth::user();
+
+        return $request->query('tenant_id')
+            ?? $request->header('X-Tenant-ID')
+            ?? $request->header('tenant_id')
+            ?? ($apiUser->tenant_id ?? null)
+            ?? optional($request->attributes->get('tenant'))->id;
+    }
+
     public function __construct()
     {
         if (isset(getallheaders()['lang']))
@@ -55,15 +66,22 @@ class MusicAlbumController extends ApiController
                 $locale   = App::getLocale();
                 $for_kids = $input['for_kids'] ?? 0;
                 $page     = (int) ($input['page'] ?? 1);
-                $userId   = Auth::id() ?? 0;
-                $cacheKey = "music_albums:{$locale}:{$for_kids}:{$page}:{$userId}";
+                $apiUser  = $request->user('api') ?? Auth::guard('api')->user() ?? Auth::user();
+                $userId   = (int) ($apiUser->id ?? 0);
+                $tenantId = $this->resolveTenantId($request);
+                $cacheKey = "music_albums:{$locale}:{$for_kids}:{$page}:tenant:" . ($tenantId ?? 'all') . ":{$userId}";
 
-                $anasheeds = Cache::remember($cacheKey, now()->addHours(4), function () use ($locale, $for_kids, $page, $userId) {
+                $anasheeds = Cache::remember($cacheKey, now()->addHours(4), function () use ($locale, $for_kids, $page, $tenantId, $userId) {
                     $this->forceEmptyDataAsObject();
                     $songsQ = DB::table('songs')
                         ->selectRaw('music_album_id, COUNT(*) as songs_count')
-                        ->where('status', 1)
-                        ->groupBy('music_album_id');
+                        ->where('status', 1);
+
+                    if ($tenantId) {
+                        $songsQ->where('tenant_id', $tenantId);
+                    }
+
+                    $songsQ->groupBy('music_album_id');
 
                     // Pre-aggregated favourite count (replaces withCount('favorite') correlated subquery)
                     $favQ = DB::table('song_favourites')
@@ -84,6 +102,9 @@ class MusicAlbumController extends ApiController
                             COALESCE(fc.favorite_count, 0) as favorite_count")
                         ->where('music_album.status', 1)
                         ->where('music_album.for_kids', $for_kids)
+                        ->when($tenantId, function ($query) use ($tenantId) {
+                            return $query->where('music_album.tenant_id', $tenantId);
+                        })
                         ->orderBy('music_album.id', 'asc')
                         ->simplePaginate(20, ['*'], 'page', $page);
 
