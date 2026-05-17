@@ -11,6 +11,17 @@ use Modules\Dua\Entities\{DuaSubcategory, DuaSubcategoryFavourite};
 class DuaApiController extends ApiController
 {
 
+    private function resolveTenantId(Request $request)
+    {
+        $apiUser = $request->user('api') ?? Auth::guard('api')->user() ?? Auth::user();
+
+        return $request->query('tenant_id')
+            ?? $request->header('X-Tenant-ID')
+            ?? $request->header('tenant_id')
+            ?? ($apiUser->tenant_id ?? null)
+            ?? optional($request->attributes->get('tenant'))->id;
+    }
+
     public function __construct()
     {
         if (isset(getallheaders()['lang']))
@@ -58,11 +69,13 @@ class DuaApiController extends ApiController
                 $page = (int) ($input['page'] ?? 1);
                 $locale = App::getLocale();
                 $fallbackLocale = config('app.fallback_locale', 'en');
-                $userId = $request->bearerToken() ? (Auth::id() ?? 0) : 0;
+                $apiUser = $request->user('api') ?? Auth::guard('api')->user() ?? Auth::user();
+                $userId = (int) ($apiUser->id ?? 0);
+                $tenantId = $this->resolveTenantId($request);
                 $includeSubcategoryCount = filter_var($input['include_subcategory_count'] ?? true, FILTER_VALIDATE_BOOLEAN);
-                $cacheKey = "dua_categories:{$locale}:{$for_kids}:{$page}:{$userId}:subcount:" . (int) $includeSubcategoryCount;
+                $cacheKey = "dua_categories:{$locale}:{$for_kids}:{$page}:tenant:" . ($tenantId ?? 'all') . ":{$userId}:subcount:" . (int) $includeSubcategoryCount;
 
-                $duas = Cache::remember($cacheKey, now()->addHours(4), function () use ($for_kids, $locale, $fallbackLocale, $page, $includeSubcategoryCount, $userId) {
+                $duas = Cache::remember($cacheKey, now()->addHours(4), function () use ($for_kids, $locale, $fallbackLocale, $page, $includeSubcategoryCount, $tenantId, $userId) {
                     $query = DB::table('dua_categories')
                         ->leftJoin('dua_category_translations as dct_locale', function ($join) use ($locale) {
                             $join->on('dct_locale.dua_category_id', '=', 'dua_categories.id')
@@ -79,6 +92,10 @@ class DuaApiController extends ApiController
                         ->where(['dua_categories.status' => 1])
                         ->where('dua_categories.for_kids', $for_kids);
 
+                    if ($tenantId) {
+                        $query->where('dua_categories.tenant_id', $tenantId);
+                    }
+
                     $cdnUrl = rtrim((string) config('filesystems.disks.s3.url', ''), '/');
                     if ($cdnUrl !== '') {
                         $query->selectRaw("CASE WHEN dua_categories.image IS NULL OR dua_categories.image = '' THEN '' ELSE CONCAT(?, '/', dua_categories.image) END as image", [$cdnUrl]);
@@ -90,8 +107,13 @@ class DuaApiController extends ApiController
                     if ($includeSubcategoryCount) {
                         $subcategoryCountQuery = DB::table('dua_subcategories')
                             ->selectRaw('dua_category_id, COUNT(*) as subcategory_count')
-                            ->where('status', 1)
-                            ->groupBy('dua_category_id');
+                            ->where('status', 1);
+
+                        if ($tenantId) {
+                            $subcategoryCountQuery->where('tenant_id', $tenantId);
+                        }
+
+                        $subcategoryCountQuery->groupBy('dua_category_id');
 
                         $query->leftJoinSub($subcategoryCountQuery, 'dsc', function ($join) {
                             $join->on('dsc.dua_category_id', '=', 'dua_categories.id');
@@ -182,8 +204,9 @@ class DuaApiController extends ApiController
                 $keyword      = $request->keyword ?? '';
                 $category_id  = $request->dua_category_id ?? 0;
                 $page         = (int) ($request->page ?? 1);
-                // Skip Auth::user() lookup for anonymous requests
-                $userId       = (int) (Auth::guard('api')->id() ?? Auth::id() ?? 0);
+                $apiUser      = $request->user('api') ?? Auth::guard('api')->user() ?? Auth::user();
+                $userId       = (int) ($apiUser->id ?? 0);
+                $tenantId     = $this->resolveTenantId($request);
 
                 // Use DB::table() instead of Eloquent to bypass the N+1 $appends ['is_favourite'] accessor
                 $duas = DB::table('dua_subcategories')
@@ -205,6 +228,10 @@ class DuaApiController extends ApiController
                         DB::raw('COALESCE(dst_locale.description, dst_fallback.description) as description'),
                     ])
                     ->where('dua_subcategories.status', 1);
+
+                if ($tenantId) {
+                    $duas->where('dua_subcategories.tenant_id', $tenantId);
+                }
 
                 // is_favourite via LEFT JOIN — replaces N+1 getIsFavouriteAttribute() accessor in $appends
                 if ($userId > 0) {
@@ -383,12 +410,22 @@ class DuaApiController extends ApiController
         $this->forceEmptyDataAsObject();
         $locale   = App::getLocale();
         $fallback = config('app.fallback_locale', 'en');
+        $tenantId = $this->resolveTenantId($request);
         try {
             // Step 1: Get all distinct category IDs this user favourited
-            $allCatIds = DB::table('dua_subcategory_favourites')
+            $allCatIdsQuery = DB::table('dua_subcategory_favourites')
                 ->where('user_id', $user_id)
-                ->distinct()
-                ->pluck('dua_category_id');
+                ->distinct();
+
+            if ($tenantId) {
+                $allCatIdsQuery->whereIn('dua_category_id', function ($query) use ($tenantId) {
+                    $query->select('id')
+                        ->from('dua_categories')
+                        ->where('tenant_id', $tenantId);
+                });
+            }
+
+            $allCatIds = $allCatIdsQuery->pluck('dua_category_id');
 
             if ($allCatIds->isEmpty()) {
                 $this->forceEmptyDataAsObject();
@@ -433,8 +470,13 @@ class DuaApiController extends ApiController
                     'dua_categories.id',
                     'dua_categories.image',
                     DB::raw('COALESCE(dct_locale.title, dct_fallback.title) as title'),
-                ])
-                ->get()
+                ]);
+
+            if ($tenantId) {
+                $categories->where('dua_categories.tenant_id', $tenantId);
+            }
+
+            $categories = $categories->get()
                 ->keyBy('id');
 
             // Step 3: Batch-load all favourite subcategory IDs for these categories (1 query)
@@ -466,8 +508,13 @@ class DuaApiController extends ApiController
                         'dua_subcategories.duration',
                         DB::raw('COALESCE(dst_locale.title, dst_fallback.title) as title'),
                         DB::raw('COALESCE(dst_locale.description, dst_fallback.description) as description'),
-                    ])
-                    ->get()
+                    ]);
+
+                if ($tenantId) {
+                    $subcategories->where('dua_subcategories.tenant_id', $tenantId);
+                }
+
+                $subcategories = $subcategories->get()
                     ->each(fn($sub) => $sub->audio = file_checker($sub->audio, ''))
                     ->keyBy('id');
             }

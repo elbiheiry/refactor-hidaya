@@ -73,12 +73,19 @@ class SetTenant
             }
         }
 
-        // For API routes, try to get tenant from query parameter or header
+        // For API routes, try explicit tenant first, then fall back to the authenticated
+        // API user's tenant so tenant-scoped model queries remain isolated.
         if ($request->is('api/*')) {
-            $tenantId = $request->query('tenant_id') ?? $request->header('X-Tenant-ID');
+            $apiUser = $request->user('api') ?? Auth::guard('api')->user();
+            $tenantId = $request->query('tenant_id')
+                ?? $request->header('X-Tenant-ID')
+                ?? $request->header('tenant_id')
+                ?? ($apiUser->tenant_id ?? null);
+
             if ($tenantId) {
                 $tenant = Tenant::find($tenantId);
                 if ($tenant) {
+                    $request->attributes->set('tenant', $tenant);
                     app()->instance('tenant', $tenant);
                 }
             }
