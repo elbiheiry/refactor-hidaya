@@ -5,6 +5,7 @@ namespace Modules\AlbumBanner\Http\Requests;
 use App\Support\UploadMimeRules;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class AlbumBannerRequest extends FormRequest
 {
@@ -12,7 +13,14 @@ class AlbumBannerRequest extends FormRequest
     protected function OnCreate()
     {
         return [
-            "music_album_id" => ['required', 'numeric'],
+            "tenant_id" => ['required', 'numeric'],
+            "music_album_id" => [
+                'required',
+                'numeric',
+                Rule::exists('music_album', 'id')->where(function ($query) {
+                    return $query->where('tenant_id', (int) $this->input('tenant_id'));
+                }),
+            ],
             'image' => ['required', 'mimes:' . UploadMimeRules::mimes('image')]
         ];
     }
@@ -20,7 +28,14 @@ class AlbumBannerRequest extends FormRequest
     public function OnUpdate()
     {
         return [
-            "music_album_id" => ['required', 'numeric'],
+            "tenant_id" => ['required', 'numeric'],
+            "music_album_id" => [
+                'required',
+                'numeric',
+                Rule::exists('music_album', 'id')->where(function ($query) {
+                    return $query->where('tenant_id', (int) $this->input('tenant_id'));
+                }),
+            ],
             'image' => ['mimes:' . UploadMimeRules::mimes('image')]
         ];
     }
@@ -61,6 +76,7 @@ class AlbumBannerRequest extends FormRequest
     public function attributes()
     {
         return [
+            'tenant_id' => 'Tenant',
             'music_album_id' => 'Music album',
             'image.required' => 'Image'
         ];

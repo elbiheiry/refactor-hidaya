@@ -8,11 +8,7 @@
                         <div class="form-group @if ($errors->has('tenant_id') || $errors->has('tenant_ids')) has-error @endif">
                             <label class="control-label label-custom required">{{ trans('admin_lang.tenant') }}*</label>
                             @if (isset($sdata))
-                                {!! Form::select('tenant_id', $tenants ?? [], $sdata->tenant_id, [
-                                    'class' => 'form-control tenant-selector',
-                                    'placeholder' => trans('admin_lang.select_the') . ' ' . trans('admin_lang.tenant'),
-                                    'required' => 'required',
-                                ]) !!}
+                                {!! Form::hidden('tenant_id', $sdata->tenant_id) !!}
                             @else
                                 {!! Form::select('tenant_ids[]', $tenants ?? [], old('tenant_ids', app('tenant')->id ? [app('tenant')->id] : null), [
                                     'class' => 'form-control tenant-selector',

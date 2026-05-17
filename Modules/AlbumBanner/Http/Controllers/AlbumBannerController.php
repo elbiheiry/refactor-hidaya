@@ -6,8 +6,8 @@ use App\Http\Controllers\Controller;
 use Modules\AlbumBanner\Http\Requests\AlbumBannerRequest;
 use Modules\AlbumBanner\Entities\AlbumBanner;
 use Modules\Music\Entities\MusicAlbum;
+use App\Models\Tenant;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\{Auth, Storage};
 
@@ -16,7 +16,7 @@ class AlbumBannerController extends Controller
     public $pageUrl = "album_banner";
     public $langPath = "top_pic";
     public $pageTitle = 'Admin | Manage';
-    public AlbumBanner $Models;
+    public string $modelClass = AlbumBanner::class;
     public array $sortable_columns = [];
 
 
@@ -26,8 +26,6 @@ class AlbumBannerController extends Controller
         $this->middleware('permission:create-album-banner', ['only' => ['create', 'store']]);
         $this->middleware('permission:edit-album-banner', ['only' => ['edit', 'update']]);
         $this->middleware('permission:delete-album-banner', ['only' => ['destroy']]);
-
-        $this->Models = new AlbumBanner();
 
         $this->sortable_columns = [
             0 => 'album_banners.id',
@@ -42,6 +40,7 @@ class AlbumBannerController extends Controller
      */
     public function index(Request $request)
     {
+        $model = new $this->modelClass;
         if ($request->ajax()) {
             $limit = $request->input('length');
             $start = $request->input('start');
@@ -50,8 +49,8 @@ class AlbumBannerController extends Controller
             $order = $orderby != "" ? $request['order']['0']['dir'] : "";
             $draw = $request['draw'];
             $sortable_columns = $this->sortable_columns;
-            $totaldata = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)->count();
-            $response = $this->Models->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)
+            $totaldata = $model->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)->count();
+            $response = $model->getModel($limit, $start, $search, $sortable_columns[$orderby], $order)
                 ->offset($start)
                 ->limit($limit)
                 ->get();
@@ -105,6 +104,33 @@ class AlbumBannerController extends Controller
         return view('albumbanner::index', $data);
     }
 
+    private function getAlbumsByTenant(?int $tenantId): array
+    {
+        if (!$tenantId) {
+            return [];
+        }
+
+        return MusicAlbum::withoutGlobalScopes()
+            ->where('status', 1)
+            ->where('tenant_id', $tenantId)
+            ->with('translations')
+            ->get()
+            ->pluck('translations', 'id')
+            ->map(fn($t) => $t->firstWhere('locale', 'en')->title ?? '')
+            ->sortBy(fn($v) => $v)
+            ->toArray();
+    }
+
+    public function albumsByTenant(Request $request)
+    {
+        $tenantId = (int) $request->query('tenant_id');
+        if (!$tenantId) {
+            return response()->json([]);
+        }
+
+        return response()->json($this->getAlbumsByTenant($tenantId));
+    }
+
     /**
      * Show the form for creating a new resource.
      *
@@ -112,19 +138,17 @@ class AlbumBannerController extends Controller
      */
     public function create()
     {
-        $categories = MusicAlbum::withoutGlobalScopes()->where('status', 1)
-            ->with('translations')
-            ->get()
-            ->pluck('translations', 'id')
-            ->map(fn($t) => $t->firstWhere('locale', 'en')->title ?? '')
-            ->sortBy(fn($v) => $v)
-            ->toArray();
+        $selectedTenantId = app('tenant')->id ?? null;
+        $categories = $this->getAlbumsByTenant($selectedTenantId);
+        $tenants = Tenant::orderBy('name')->pluck('name', 'id')->toArray();
 
         $data = [
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
             'categories' => $categories,
+            'tenants' => $tenants,
+            'selectedTenantId' => $selectedTenantId,
             'regions' => []
         ];
         return view('albumbanner::create', $data);
@@ -145,7 +169,8 @@ class AlbumBannerController extends Controller
         ];
 
         try {
-            $data = new $this->Models;
+            $data = new $this->modelClass;
+            $data->tenant_id = $input['tenant_id'];
             $data->music_album_id = $input['music_album_id'];
             $data->status = 1;
             if (!empty($request->file('image'))) {
@@ -177,7 +202,7 @@ class AlbumBannerController extends Controller
     public function show($id)
     {
         $id = decrypt($id);
-        $category = $this->Models::findOrFail($id);
+        $category = ($this->modelClass)::findOrFail($id);
         $sdata = [
             'page_title' => 'Admin | Manage  ' . ucwords($this->pageUrl),
             'langPath' => $this->langPath,
@@ -198,14 +223,12 @@ class AlbumBannerController extends Controller
     {
         $id = decrypt($id);
 
-        $datas = $this->Models::where('id', $id)->first();
-        $categories = MusicAlbum::withoutGlobalScopes()->where('status', 1)
-            ->with('translations')
-            ->get()
-            ->pluck('translations', 'id')
-            ->map(fn($t) => $t->firstWhere('locale', 'en')->title ?? '')
-            ->sortBy(fn($v) => $v)
-            ->toArray();
+        $datas = ($this->modelClass)::where('id', $id)->first();
+        $selectedTenantId = $datas->tenant_id
+            ?? MusicAlbum::withoutGlobalScopes()->where('id', $datas->music_album_id)->value('tenant_id')
+            ?? (app('tenant')->id ?? null);
+        $categories = $this->getAlbumsByTenant($selectedTenantId);
+        $tenants = Tenant::orderBy('name')->pluck('name', 'id')->toArray();
 
         $data = [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
@@ -213,6 +236,8 @@ class AlbumBannerController extends Controller
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
             'categories' => $categories,
+            'tenants' => $tenants,
+            'selectedTenantId' => $selectedTenantId,
         ];
         return view('albumbanner::edit', $data);
     }
@@ -228,7 +253,7 @@ class AlbumBannerController extends Controller
     {
         $id = $request->id;
         try {
-            $data = $this->Models::findOrFail($id);
+            $data = ($this->modelClass)::findOrFail($id);
             $data->status = $request->status;
             $data->save();
             return response(['label' => trans('admin_lang.status_change'), 'msg' => trans('admin_lang.status_change_successfully'), 'status' => 'success']);
@@ -245,10 +270,11 @@ class AlbumBannerController extends Controller
         ];
 
         try {
-            $data = $this->Models::where(['id' => $id])->first();
+            $data = ($this->modelClass)::where(['id' => $id])->first();
             if (!isset($data)) {
-                $data = new $this->Models;
+                $data = new $this->modelClass;
             }
+            $data->tenant_id = $input['tenant_id'];
             $data->music_album_id = $input['music_album_id'];
             if (!empty($request->file('image'))) {
                 $extension = $request->file('image')->getClientOriginalExtension();
@@ -280,7 +306,7 @@ class AlbumBannerController extends Controller
     {
         $id = decrypt($id);
         try {
-            $data = $this->Models::findOrFail($id);
+            $data = ($this->modelClass)::findOrFail($id);
             $data->delete();
             return response(['label' => trans('admin_lang.record_delete'), 'msg' => trans("admin_lang.record_delete_success"), 'status' => 'success']);
         } catch (ModelNotFoundException $e) {
