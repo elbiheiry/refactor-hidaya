@@ -47,7 +47,7 @@
                 <div class="col-md-12">
                     <div id="releaseCover" class="">
                         <div class="file-loading">
-                            <input id="file-1" type="file" name="image" class="file"
+                            <input id="file-1" type="file" name="image" class="file" accept=".jpg,.jpeg,.png,.gif"
                                 data-overwrite-initial="true">
                         </div>
                         @if ($errors->has('image'))

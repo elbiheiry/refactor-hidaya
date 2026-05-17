@@ -13,6 +13,10 @@ class AlbumBanner extends Model
     public function getModel($limit = null, $offset = null, $search = null, $orderby = null, $order = null)
     {
         $q = self::select('album_banners.*', 'mat.title as album_title')->where('album_banners.id', '>', 0);
+        $tenantId = app('tenant')->id ?? null;
+        if ($tenantId) {
+            $q->where('album_banners.tenant_id', $tenantId);
+        }
         $q = $q->leftJoin('music_album', function ($join) {
             $join->on('album_banners.music_album_id', '=', 'music_album.id');
         })->leftJoin('music_album_translations as mat', function ($join) {

@@ -26,7 +26,7 @@ class UserRequest extends FormRequest
             'city' => 'required',
             'state' => 'required',
             'zip_code' => 'required',
-            'profile_picture' => 'nullable|image|mimes:' . UploadMimeRules::mimes('profile_image'),
+            'profile_picture' => 'nullable|mimes:' . UploadMimeRules::mimes('profile_image'),
             'email' => 'nullable|email|unique:users',
         ];
     }
