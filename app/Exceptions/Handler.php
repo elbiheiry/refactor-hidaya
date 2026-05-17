@@ -4,6 +4,8 @@ namespace App\Exceptions;
 
 use Throwable;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 
 class Handler extends ExceptionHandler
@@ -44,6 +46,31 @@ class Handler extends ExceptionHandler
      */
     public function render($request, Throwable $exception)
     {
+        if (
+            $exception instanceof ModelNotFoundException &&
+            !$request->expectsJson() &&
+            ($request->is('admin') || $request->is('admin/*')) &&
+            Auth::guard('admin')->check()
+        ) {
+            $previousUrl = url()->previous();
+
+            // Redirect back to the last page so admins can restore the prior tenant context.
+            if ($previousUrl && $previousUrl !== $request->fullUrl()) {
+                return redirect()->to($previousUrl)->with(
+                    'alert-warning',
+                    'You need to switch back to the correct tenant to continue browsing this page.'
+                );
+            }
+
+            $moduleSegment = $request->segment(2);
+            $moduleIndexUrl = $moduleSegment ? url('admin/' . $moduleSegment) : url('admin');
+
+            return redirect()->to($moduleIndexUrl)->with(
+                'alert-warning',
+                'You need to switch back to the correct tenant to continue browsing this page.'
+            );
+        }
+
         return parent::render($request, $exception);
     }
 
