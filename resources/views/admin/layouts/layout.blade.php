@@ -191,6 +191,58 @@
           placeholder: isMultiple ? 'Select tenants' : 'Select tenant'
         });
       });
+
+      function normalizeAcceptExtensions(acceptValue) {
+        if (!acceptValue) {
+          return [];
+        }
+
+        return acceptValue
+          .split(',')
+          .map(function(token) { return token.trim().toLowerCase(); })
+          .filter(function(token) { return token.startsWith('.'); });
+      }
+
+      function validateFileInputExtensions($input) {
+        var allowedExtensions = normalizeAcceptExtensions($input.attr('accept'));
+
+        if (!allowedExtensions.length) {
+          return true;
+        }
+
+        var files = $input[0] && $input[0].files ? Array.from($input[0].files) : [];
+        var invalidFiles = files.filter(function(file) {
+          var fileName = (file && file.name ? file.name : '').toLowerCase();
+          var extension = fileName.includes('.') ? '.' + fileName.split('.').pop() : '';
+          return !extension || !allowedExtensions.includes(extension);
+        });
+
+        if (!invalidFiles.length) {
+          return true;
+        }
+
+        var allowedText = allowedExtensions.map(function(ext) {
+          return ext.replace('.', '');
+        }).join(', ');
+
+        alert('Invalid file type. Allowed file types: ' + allowedText + '.');
+
+        if (typeof $input.fileinput === 'function' && $input.data('fileinput')) {
+          $input.fileinput('clear');
+        } else {
+          $input.val('');
+        }
+
+        return false;
+      }
+
+      $(document).on('change', 'input[type="file"]', function() {
+        validateFileInputExtensions($(this));
+      });
+
+      $(document).on('filebatchselected', 'input[type="file"]', function() {
+        validateFileInputExtensions($(this));
+      });
       /* set alert show*/
       setInterval(function(){
         $('.alert').hide();

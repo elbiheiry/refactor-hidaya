@@ -80,7 +80,7 @@
                                 </small></label>
                             <div class="form-group ">
                                 <input id="{{ $locale }}_lyrics" type="file"
-                                    name="{{ $locale }}_lyrics" class="form-control">
+                                    name="{{ $locale }}_lyrics" class="form-control" accept=".lrc">
                                 @if ($errors->has($locale . '_lyrics'))
                                     <span class="error">{{ $errors->first($locale . '_lyrics') }}</span>
                                 @endif

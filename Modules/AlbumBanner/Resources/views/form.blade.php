@@ -3,12 +3,11 @@
     <div class="col-md-6 col-lg-6">
         <div class="card">
             <div class="card-body">
-                <label for="tenant_id" class="control-label label-custom required">{{ trans('admin_lang.tenant') }}*</label>
                 <div class="form-group @if ($errors->has('tenant_id')) has-error @endif">
                     @if (isset($sdata))
                         {!! Form::hidden('tenant_id', $selectedTenantId ?? $sdata->tenant_id) !!}
-                        {!! Form::select('tenant_id_display', $tenants ?? [], $selectedTenantId ?? $sdata->tenant_id, ['class' => 'form-control tenant-selector', 'disabled' => 'disabled']) !!}
                     @else
+                        <label for="tenant_id" class="control-label label-custom required">{{ trans('admin_lang.tenant') }}*</label>
                         {!! Form::select('tenant_id', $tenants ?? [], old('tenant_id', $selectedTenantId ?? (app('tenant')->id ?? null)), ['class' => 'form-control tenant-selector', 'placeholder' => trans('admin_lang.select_the') . ' ' . trans('admin_lang.tenant'), 'required' => 'required']) !!}
                     @endif
                     @if ($errors->has('tenant_id'))<span class="error">{{ $errors->first('tenant_id') }}</span>@endif

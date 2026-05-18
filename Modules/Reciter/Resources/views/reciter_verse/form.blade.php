@@ -106,7 +106,7 @@
                             class="control-label label-custom required">{{ trans('admin_lang.ar_lyrics') }}* <small>
                                 ({!! trans('admin_lang.quran_lrc_note') !!})</small></label>
                         <div class="form-group ">
-                            <input id="ar_lyrics" type="file" name="ar_lyrics" class="form-control">
+                            <input id="ar_lyrics" type="file" name="ar_lyrics" class="form-control" accept=".lrc">
                             @if ($errors->has('ar_lyrics'))
                                 <span class="error">{{ $errors->first('ar_lyrics') }}</span>
                             @endif
