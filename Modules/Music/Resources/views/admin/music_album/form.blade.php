@@ -6,10 +6,10 @@
                 <div class="row">
                     <div class="col-md-6">
                         <div class="form-group @if ($errors->has('tenant_id') || $errors->has('tenant_ids')) has-error @endif">
-                            <label class="control-label label-custom required">{{ trans('admin_lang.tenant') }}*</label>
                             @if (isset($sdata))
                                 {!! Form::hidden('tenant_id', $sdata->tenant_id) !!}
                             @else
+                                <label class="control-label label-custom required">{{ trans('admin_lang.tenant') }}*</label>
                                 {!! Form::select('tenant_ids[]', $tenants ?? [], old('tenant_ids', app('tenant')->id ? [app('tenant')->id] : null), [
                                     'class' => 'form-control tenant-selector',
                                     'multiple' => 'multiple',

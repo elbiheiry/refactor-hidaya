@@ -39,7 +39,7 @@ class ReciterChapterRequest extends FormRequest
         ];
 
         foreach ($this->locales as $locale) {
-            $data[$locale . '_lyrics'] = ['required'];
+            $data[$locale . '_lyrics'] = ['required', 'mimes:' . UploadMimeRules::mimes('lyrics')];
         }
 
         return $data;
@@ -61,7 +61,7 @@ class ReciterChapterRequest extends FormRequest
         ];
 
         foreach ($this->locales as $locale) {
-            $data[$locale . '_lyrics'] = ['nullable'];
+            $data[$locale . '_lyrics'] = ['nullable', 'mimes:' . UploadMimeRules::mimes('lyrics')];
         }
 
         return $data;
@@ -94,8 +94,14 @@ class ReciterChapterRequest extends FormRequest
 
     public function messages(): array
     {
-        return [
+        $messages = [
             'file.mimes' => UploadMimeRules::message('audio file', 'audio_video'),
         ];
+
+        foreach ($this->locales as $locale) {
+            $messages[$locale . '_lyrics.mimes'] = UploadMimeRules::message('lyrics (' . Str::upper($locale) . ')', 'lyrics');
+        }
+
+        return $messages;
     }
 }
