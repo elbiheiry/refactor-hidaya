@@ -1318,8 +1318,7 @@ class CommonController extends ApiController
                         $data = Cache::remember($reciterCacheKey, now()->addHours(4), function () use ($request, $reciterTransformer) {
                             $q = Reciter::select(['id', 'image'])->with('translations')->where('status', 1);
                             if ($request->keyword) {
-                                $q->whereTranslationLike('title', '%' . $request->keyword . '%')
-                                    ->orWhereTranslationLike('description', '%' . $request->keyword . '%');
+                                $q->whereTranslationLike('title', '%' . $request->keyword . '%');
                             }
                             $result = $q->orderBy('id', 'ASC')->paginate(10);
                             $result->getCollection()->transform(fn($reciter) => $reciterTransformer->transformReciter($reciter));
