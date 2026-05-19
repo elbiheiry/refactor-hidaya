@@ -13,7 +13,7 @@ class ReciterChapterRequest extends FormRequest
 
     public function __construct()
     {
-        $this->locales = config('translatable.locales');
+        $this->locales = (array) config('translatable.locales', []);
     }
 
     /**
@@ -26,20 +26,16 @@ class ReciterChapterRequest extends FormRequest
 
     protected function onCreate()
     {
-        $for_kids = 0;
-        if (isset($this->chapter_id)  && $this->chapter_id != "") {
-            $for_kids = Chapter::where('id', $this->chapter_id)->where('for_kids', 1)->count();
-        }
+        $audioMimeGroup = $this->resolveAudioMimeGroup();
+
         $data = [
             "chapter_id" => "required|numeric",
             "reciter_id" => "required|numeric",
-            'file' => $for_kids == 0
-                ? 'required|mimes:' . UploadMimeRules::mimes('audio')
-                : 'required|mimes:' . UploadMimeRules::mimes('audio_video')
+            'file' => 'required|mimes:' . UploadMimeRules::mimes($audioMimeGroup)
         ];
 
         foreach ($this->locales as $locale) {
-            $data[$locale . '_lyrics'] = ['required', 'mimes:' . UploadMimeRules::mimes('lyrics')];
+            $data[$locale . '_lyrics'] = ['required', 'extensions:' . UploadMimeRules::mimes('lyrics')];
         }
 
         return $data;
@@ -47,21 +43,16 @@ class ReciterChapterRequest extends FormRequest
 
     protected function onUpdate()
     {
-        $for_kids = 0;
-        if (isset($this->chapter_id)  && $this->chapter_id != "") {
-            $for_kids = Chapter::where('id', $this->chapter_id)->where('for_kids', 1)->count();
-        }
+        $audioMimeGroup = $this->resolveAudioMimeGroup();
 
         $data = [
             "chapter_id" => "required|numeric",
             "reciter_id" => "required|numeric",
-            'file' => $for_kids == 0
-                ? 'nullable|mimes:' . UploadMimeRules::mimes('audio')
-                : 'nullable|mimes:' . UploadMimeRules::mimes('audio_video')
+            'file' => 'nullable|mimes:' . UploadMimeRules::mimes($audioMimeGroup)
         ];
 
         foreach ($this->locales as $locale) {
-            $data[$locale . '_lyrics'] = ['nullable', 'mimes:' . UploadMimeRules::mimes('lyrics')];
+            $data[$locale . '_lyrics'] = ['nullable', 'extensions:' . UploadMimeRules::mimes('lyrics')];
         }
 
         return $data;
@@ -94,14 +85,29 @@ class ReciterChapterRequest extends FormRequest
 
     public function messages(): array
     {
+        $audioMimeGroup = $this->resolveAudioMimeGroup();
+
         $messages = [
-            'file.mimes' => UploadMimeRules::message('audio file', 'audio_video'),
+            'file.mimes' => UploadMimeRules::message('audio file', $audioMimeGroup),
         ];
 
         foreach ($this->locales as $locale) {
-            $messages[$locale . '_lyrics.mimes'] = UploadMimeRules::message('lyrics (' . Str::upper($locale) . ')', 'lyrics');
+            $messages[$locale . '_lyrics.extensions'] = UploadMimeRules::message('lyrics (' . Str::upper($locale) . ')', 'lyrics');
         }
 
         return $messages;
+    }
+
+    protected function resolveAudioMimeGroup(): string
+    {
+        if (! $this->filled('chapter_id')) {
+            return 'audio';
+        }
+
+        $isKidsChapter = Chapter::where('id', $this->chapter_id)
+            ->where('for_kids', 1)
+            ->exists();
+
+        return $isKidsChapter ? 'audio_video' : 'audio';
     }
 }

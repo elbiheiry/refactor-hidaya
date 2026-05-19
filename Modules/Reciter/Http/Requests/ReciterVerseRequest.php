@@ -29,7 +29,7 @@ class ReciterVerseRequest extends FormRequest
             'file' => $for_kids == 0
                 ? 'required|mimes:' . UploadMimeRules::mimes('audio')
                 : 'required|mimes:' . UploadMimeRules::mimes('audio_video'),
-            'ar_lyrics' => 'required|mimes:' . UploadMimeRules::mimes('lyrics')
+            'ar_lyrics' => 'required|extensions:' . UploadMimeRules::mimes('lyrics')
         ];
 
         return $data;
@@ -49,14 +49,14 @@ class ReciterVerseRequest extends FormRequest
             'file' => $for_kids == 0
                 ? 'nullable|mimes:' . UploadMimeRules::mimes('audio')
                 : 'nullable|mimes:' . UploadMimeRules::mimes('audio_video'),
-            'en_lyrics' => 'nullable|mimes:' . UploadMimeRules::mimes('lyrics'),
-            'ar_lyrics' => 'nullable|mimes:' . UploadMimeRules::mimes('lyrics'),
-            'fr_lyrics' => 'nullable|mimes:' . UploadMimeRules::mimes('lyrics'),
-            'ur_lyrics' => 'nullable|mimes:' . UploadMimeRules::mimes('lyrics'),
-            'hi_lyrics' => 'nullable|mimes:' . UploadMimeRules::mimes('lyrics'),
-            'id_lyrics' => 'nullable|mimes:' . UploadMimeRules::mimes('lyrics'),
-            'ms_lyrics' => 'nullable|mimes:' . UploadMimeRules::mimes('lyrics'),
-            'tr_lyrics' => 'nullable|mimes:' . UploadMimeRules::mimes('lyrics')
+            'en_lyrics' => 'nullable|extensions:' . UploadMimeRules::mimes('lyrics'),
+            'ar_lyrics' => 'nullable|extensions:' . UploadMimeRules::mimes('lyrics'),
+            'fr_lyrics' => 'nullable|extensions:' . UploadMimeRules::mimes('lyrics'),
+            'ur_lyrics' => 'nullable|extensions:' . UploadMimeRules::mimes('lyrics'),
+            'hi_lyrics' => 'nullable|extensions:' . UploadMimeRules::mimes('lyrics'),
+            'id_lyrics' => 'nullable|extensions:' . UploadMimeRules::mimes('lyrics'),
+            'ms_lyrics' => 'nullable|extensions:' . UploadMimeRules::mimes('lyrics'),
+            'tr_lyrics' => 'nullable|extensions:' . UploadMimeRules::mimes('lyrics')
         ];
 
         return $data;
@@ -94,14 +94,14 @@ class ReciterVerseRequest extends FormRequest
     {
         return [
             'file.mimes' => UploadMimeRules::message('file', 'audio_video'),
-            'ar_lyrics.mimes' => UploadMimeRules::message('arabic lyrics', 'lyrics'),
-            'en_lyrics.mimes' => UploadMimeRules::message('english lyrics', 'lyrics'),
-            'fr_lyrics.mimes' => UploadMimeRules::message('french lyrics', 'lyrics'),
-            'ur_lyrics.mimes' => UploadMimeRules::message('urdu lyrics', 'lyrics'),
-            'hi_lyrics.mimes' => UploadMimeRules::message('hindi lyrics', 'lyrics'),
-            'id_lyrics.mimes' => UploadMimeRules::message('indonesian lyrics', 'lyrics'),
-            'ms_lyrics.mimes' => UploadMimeRules::message('malay lyrics', 'lyrics'),
-            'tr_lyrics.mimes' => UploadMimeRules::message('turkish lyrics', 'lyrics'),
+            'ar_lyrics.extensions' => UploadMimeRules::message('arabic lyrics', 'lyrics'),
+            'en_lyrics.extensions' => UploadMimeRules::message('english lyrics', 'lyrics'),
+            'fr_lyrics.extensions' => UploadMimeRules::message('french lyrics', 'lyrics'),
+            'ur_lyrics.extensions' => UploadMimeRules::message('urdu lyrics', 'lyrics'),
+            'hi_lyrics.extensions' => UploadMimeRules::message('hindi lyrics', 'lyrics'),
+            'id_lyrics.extensions' => UploadMimeRules::message('indonesian lyrics', 'lyrics'),
+            'ms_lyrics.extensions' => UploadMimeRules::message('malay lyrics', 'lyrics'),
+            'tr_lyrics.extensions' => UploadMimeRules::message('turkish lyrics', 'lyrics'),
         ];
     }
 }
