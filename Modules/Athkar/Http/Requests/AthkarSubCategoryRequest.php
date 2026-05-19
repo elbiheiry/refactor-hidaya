@@ -28,6 +28,7 @@ class AthkarSubCategoryRequest extends FormRequest
     {
         $for_kids = AthkarCategory::find($this->athkar_category_id)?->for_kids;
         $data = [
+            'tenant_id' => 'required|exists:tenants,id',
             'athkar_category_id' => 'required',
             'audio' => $for_kids
                 ? 'sometimes|nullable|mimes:' . UploadMimeRules::mimes('audio_video')
@@ -46,6 +47,7 @@ class AthkarSubCategoryRequest extends FormRequest
     {
         $for_kids = AthkarCategory::find($this->athkar_category_id)?->for_kids;
         $data = [
+            'tenant_id' => 'required|exists:tenants,id',
             'athkar_category_id' => 'required',
             'audio' => $for_kids
                 ? 'nullable|mimes:' . UploadMimeRules::mimes('audio_video')
@@ -73,6 +75,7 @@ class AthkarSubCategoryRequest extends FormRequest
     public function attributes()
     {
         $data = [
+            'tenant_id' => 'Tenant',
             'athkar_category_id' => 'Athkar category',
             'audio' => 'Audio file'
         ];

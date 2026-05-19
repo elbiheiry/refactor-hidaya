@@ -13,6 +13,14 @@
                   {{ Form::textarea('message',null,['class'=>'form-control','id'=>'message','placeholder'=>trans("admin_lang.message")])}}
                   @if ($errors->has('message'))<span class="error">{{ $errors->first('message') }}</span>@endif
                 </div>
+                <label for="tenant_id" class="control-label label-custom">{{ trans('admin_lang.tenant') }}</label>
+                <div class="form-group @if ($errors->has('tenant_id')) has-error @endif">
+                    {!! Form::select('tenant_id', ['' => trans('admin_lang.all')] + ($tenants ?? []), old('tenant_id', app('tenant')->id ?? ''), [
+                        'class' => 'form-control',
+                        'id' => 'tenant_id',
+                    ]) !!}
+                    @if ($errors->has('tenant_id'))<span class="error">{{ $errors->first('tenant_id') }}</span>@endif
+                </div>
             </div>
             <div class="card-action">
                 <button type="submit" class="btn btn-primary btn-sm form_submit">{{ trans('admin_lang.submit') }}</button>
