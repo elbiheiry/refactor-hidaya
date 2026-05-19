@@ -95,10 +95,8 @@ class AthkarSubcategoryController extends Controller
 
     public function create()
     {
-        $selectedTenantIds = old('tenant_ids', []);
-        if (!is_array($selectedTenantIds)) {
-            $selectedTenantIds = array_filter([$selectedTenantIds]);
-        }
+        $selectedTenantId = old('tenant_id');
+        $selectedTenantIds = $selectedTenantId ? [$selectedTenantId] : [];
 
         if (empty($selectedTenantIds) && app()->bound('tenant') && app('tenant')) {
             $selectedTenantIds = [app('tenant')->id];
@@ -117,12 +115,8 @@ class AthkarSubcategoryController extends Controller
 
     public function store(AthkarSubCategoryRequest $request)
     {
-        $data = $request->except(['tenant_ids']);
-        $tenantIds = collect($request->input('tenant_ids', [$request->input('tenant_id')]))
-            ->filter()
-            ->unique()
-            ->values()
-            ->all();
+        $data = $request->all();
+        $tenantId = $request->input('tenant_id');
 
         $data['reciter_id'] = $request->reciter_id ?? 0;
         $data['status'] = true;
@@ -144,9 +138,7 @@ class AthkarSubcategoryController extends Controller
             $data['duration'] = 0;
         }
 
-        foreach ($tenantIds as $tenantId) {
-            $this->Models->create(array_merge($data, ['tenant_id' => $tenantId]));
-        }
+        $this->Models->create(array_merge($data, ['tenant_id' => $tenantId]));
 
         session()->flash('alert-success', trans("admin_lang.record_add_success"));
         return redirectRoute("{$this->pageUrl}.index");

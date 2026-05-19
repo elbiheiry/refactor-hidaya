@@ -2,12 +2,12 @@
 
 namespace Modules\Notification\Http\Controllers\Admin;
 
+use App\Models\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Modules\Notification\Jobs\NotifiactionJob;
 use Modules\Notification\Lib\PushNotification;
 use Modules\User\Entities\UserDevices;
-use Google\Service\ShoppingContent\Collection;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 
 class NotificationController extends Controller
@@ -22,15 +22,52 @@ class NotificationController extends Controller
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
             "langPath" => 'notification',
             'pagePath' => 'notification',
+            'tenants' => Tenant::pluck('name', 'id')->toArray(),
         ];
         return view('notification::admin.notification.create', $data);
     }
 
     public function sendNotification(Request $request)
     {
-        $message = ['title' => $request['title'], 'description' => $request['message']];
+        $request->validate([
+            'title' => 'required|string|max:255',
+            'message' => 'required|string',
+            'tenant_id' => 'nullable|exists:tenants,id',
+        ]);
 
-        PushNotification::adminNotifyAll($message, '', 'ADMIN_BULK');
+        $message = ['title' => $request['title'], 'description' => $request['message']];
+        $tenantId = $request->input('tenant_id');
+
+        if ($tenantId) {
+            $androidTokens = UserDevices::query()
+                ->join('users', 'users.id', '=', 'user_id')
+                ->where('users.tenant_id', $tenantId)
+                ->where('device_type', 'ANDROID')
+                ->where('users.notification_permissions', 1)
+                ->whereNotNull('device_id')
+                ->where('device_id', '!=', '')
+                ->pluck('device_id')
+                ->unique()
+                ->values()
+                ->all();
+
+            foreach ($androidTokens as $token) {
+                PushNotification::sendAndroidNotification($token, $message, '', 'ADMIN_BULK', false);
+            }
+
+            UserDevices::query()
+                ->join('users', 'users.id', '=', 'user_id')
+                ->where('users.tenant_id', $tenantId)
+                ->where('device_type', 'IOS')
+                ->whereNotNull('device_id')
+                ->where('device_id', '!=', '')
+                ->where('device_id', '!=', 'simulator')
+                ->where('users.notification_permissions', 1)
+                ->chunk(200, fn(Collection $devices) => PushNotification::sendAlertMsg($devices->pluck('device_id')->toArray(), $message, '', 'ADMIN_BULK'));
+        } else {
+            PushNotification::adminNotifyAll($message, '', 'ADMIN_BULK');
+        }
+
         session()->flash('alert-success', trans("admin_lang.record_add_success"));
 
         return redirectRoute($this->pageUrl . '.index');

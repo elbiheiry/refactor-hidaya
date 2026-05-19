@@ -8,14 +8,15 @@
                         <div class="form-group @if ($errors->has('tenant_id') || $errors->has('tenant_ids')) has-error @endif">
                             @if (isset($sdata))
                                 {!! Form::hidden('tenant_id', $sdata->tenant_id) !!}
+                            @elseif(app()->bound('tenant') && app('tenant'))
+                                {!! Form::hidden('tenant_id', app('tenant')->id) !!}
                             @else
                                 <label class="control-label label-custom required">{{ trans('admin_lang.tenant') }}*</label>
-                                {!! Form::select('tenant_ids[]', $tenants ?? [], old('tenant_ids', app('tenant')->id ? [app('tenant')->id] : null), [
+                                {!! Form::select('tenant_id', $tenants ?? [], old('tenant_id'), [
                                     'class' => 'form-control tenant-selector',
-                                    'multiple' => 'multiple',
+                                    'placeholder' => trans('admin_lang.select_the') . ' ' . trans('admin_lang.tenant'),
                                     'required' => 'required',
                                 ]) !!}
-                                <small class="text-muted">Select one or more tenants.</small>
                             @endif
                         </div>
                     </div>
@@ -110,15 +111,10 @@
         function getSelectedTenantIds() {
             var tenantIds = [];
             var singleTenantVal = $('select[name="tenant_id"]').val();
-            var multiTenantVal = $('select[name="tenant_ids[]"]').val();
             var hiddenTenantVal = $('input[name="tenant_id"]').val();
 
             if (singleTenantVal) {
                 tenantIds = [singleTenantVal];
-            } else if (Array.isArray(multiTenantVal)) {
-                tenantIds = multiTenantVal;
-            } else if (multiTenantVal) {
-                tenantIds = [multiTenantVal];
             } else if (hiddenTenantVal) {
                 tenantIds = [hiddenTenantVal];
             }
@@ -161,7 +157,7 @@
         }
 
         $(document).ready(function() {
-            $('select[name="tenant_id"], select[name="tenant_ids[]"]').on('change', function() {
+            $('select[name="tenant_id"]').on('change', function() {
                 loadAthkarCategoriesByTenant('');
             });
 
