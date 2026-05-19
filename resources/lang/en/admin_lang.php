@@ -97,6 +97,7 @@ return [
     'new_email' => 'New Email',
     'password' => 'Password',
     'select_the' => 'Select the',
+    'all' => 'All',
     'not_approved' => 'Not Approved',
     'approved' => 'Approved',
     'user_name' => 'User Name',

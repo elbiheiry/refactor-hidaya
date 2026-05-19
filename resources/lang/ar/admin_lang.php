@@ -89,6 +89,7 @@ return [
     'new_email' => 'البريد الإلكتروني الجديد',
     'password' => 'كلمة المرور',
     'select_the' => 'اختر',
+    'all' => 'الكل',
     'not_approved' => 'غير معتمد',
     'approved' => 'معتمد',
     'user_name' => 'اسم المستخدم',
