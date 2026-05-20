@@ -60,9 +60,9 @@ class PushNotification
         }
 
         $client = new Client($authProvider, env('APP_ENV') === 'local' ? false : true);
-        // $client->addNotifications($notifications);
+        $client->addNotifications($notifications);
 
-        // $responses = $client->push(); // returns an array of ApnsResponseInterface (one Response per Notification)
+        $responses = $client->push(); // returns an array of ApnsResponseInterface (one Response per Notification)
 
         return true;
     }

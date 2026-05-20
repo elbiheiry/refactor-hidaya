@@ -5,9 +5,8 @@ namespace Modules\Notification\Http\Controllers\Admin;
 use App\Models\Tenant;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\DB;
 use Modules\Notification\Lib\PushNotification;
-use Modules\User\Entities\UserDevices;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 
 class NotificationController extends Controller
@@ -36,50 +35,71 @@ class NotificationController extends Controller
         ]);
 
         $message = ['title' => $request['title'], 'description' => $request['message']];
-        $tenantId = $request->input('tenant_id');
+        $tenantId = $request->filled('tenant_id') ? (int) $request->input('tenant_id') : null;
 
-        if ($tenantId) {
-            $androidTokens = UserDevices::query()
-                ->join('users', 'users.id', '=', 'user_id')
-                ->where('users.tenant_id', $tenantId)
-                ->where('device_type', 'ANDROID')
-                ->where('users.notification_permissions', 1)
-                ->whereNotNull('device_id')
-                ->where('device_id', '!=', '')
-                ->pluck('device_id')
-                ->unique()
-                ->values()
-                ->all();
-
-            foreach ($androidTokens as $token) {
-                PushNotification::sendAndroidNotification($token, $message, '', 'ADMIN_BULK', false);
-            }
-
-            UserDevices::query()
-                ->join('users', 'users.id', '=', 'user_id')
-                ->where('users.tenant_id', $tenantId)
-                ->where('device_type', 'IOS')
-                ->whereNotNull('device_id')
-                ->where('device_id', '!=', '')
-                ->where('device_id', '!=', 'simulator')
-                ->where('users.notification_permissions', 1)
-                ->chunk(200, fn(Collection $devices) => PushNotification::sendAlertMsg($devices->pluck('device_id')->toArray(), $message, '', 'ADMIN_BULK'));
-        } else {
-            PushNotification::adminNotifyAll($message, '', 'ADMIN_BULK');
-        }
+        $this->sendNotificationsToTenant($tenantId, $message);
 
         session()->flash('alert-success', trans("admin_lang.record_add_success"));
 
         return redirectRoute($this->pageUrl . '.index');
     }
 
+    private function sendNotificationsToTenant(?int $tenantId, array $message): void
+    {
+        $androidQuery = DB::table('user_devices')
+            ->join('users', 'users.id', '=', 'user_devices.user_id')
+            ->where('user_devices.device_type', 'ANDROID')
+            ->where('users.notification_permissions', 1)
+            ->whereNotNull('user_devices.device_id')
+            ->where('user_devices.device_id', '!=', '');
+
+        $iosQuery = DB::table('user_devices')
+            ->join('users', 'users.id', '=', 'user_devices.user_id')
+            ->where('user_devices.device_type', 'IOS')
+            ->where('users.notification_permissions', 1)
+            ->whereNotNull('user_devices.device_id')
+            ->where('user_devices.device_id', '!=', '')
+            ->where('user_devices.device_id', '!=', 'simulator');
+
+        if ($tenantId) {
+            $androidQuery->where('users.tenant_id', $tenantId);
+            $iosQuery->where('users.tenant_id', $tenantId);
+        }
+
+        $androidTokens = $androidQuery
+            ->pluck('user_devices.device_id')
+            ->unique()
+            ->values()
+            ->all();
+
+        foreach ($androidTokens as $token) {
+            PushNotification::sendAndroidNotification($token, $message, '', 'ADMIN_BULK', false);
+        }
+
+        $iosTokens = $iosQuery
+            ->pluck('user_devices.device_id')
+            ->unique()
+            ->values()
+            ->all();
+
+        if (!empty($iosTokens)) {
+            PushNotification::sendAlertMsg($iosTokens, $message, '', 'ADMIN_BULK');
+        }
+
+        Log::info('Notification dispatched', [
+            'tenant_id' => $tenantId,
+            'android_count' => count($androidTokens),
+            'ios_count' => count($iosTokens),
+        ]);
+    }
+
     public function subscribeTokensToTopic()
     {
-        $tokens = UserDevices::query()
-            ->join('users', 'users.id', '=', 'user_id')
+        $tokens = DB::table('user_devices')
+            ->join('users', 'users.id', '=', 'user_devices.user_id')
             ->where('device_type', 'ANDROID')
             ->where('notification_permissions', 1)
-            ->pluck('device_id')->toArray();
+            ->pluck('user_devices.device_id')->toArray();
 
         $url = "https://iid.googleapis.com/iid/v1:batchAdd";
 
