@@ -37,7 +37,11 @@ class NotificationController extends Controller
         $message = ['title' => $request['title'], 'description' => $request['message']];
         $tenantId = $request->filled('tenant_id') ? (int) $request->input('tenant_id') : null;
 
-        $this->sendNotificationsToTenant($tenantId, $message);
+        if ($tenantId) {
+            $this->sendNotificationsToTenant($tenantId, $message);
+        } else {
+            PushNotification::adminNotifyAll($message, '', 'ADMIN_BULK');
+        }
 
         session()->flash('alert-success', trans("admin_lang.record_add_success"));
 
