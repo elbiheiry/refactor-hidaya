@@ -38,7 +38,12 @@ class NotificationController extends Controller
         $tenantId = $request->filled('tenant_id') ? (int) $request->input('tenant_id') : null;
 
         if ($tenantId) {
-            $this->sendNotificationsToTenant($tenantId, $message);
+            $counts = $this->sendNotificationsToTenant($tenantId, $message);
+
+            if (($counts['android_count'] + $counts['ios_count']) === 0) {
+                session()->flash('alert-danger', 'No recipient devices found for the selected tenant.');
+                return redirectRoute($this->pageUrl . '.index');
+            }
         } else {
             PushNotification::adminNotifyAll($message, '', 'ADMIN_BULK');
         }
@@ -48,7 +53,7 @@ class NotificationController extends Controller
         return redirectRoute($this->pageUrl . '.index');
     }
 
-    private function sendNotificationsToTenant(?int $tenantId, array $message): void
+    private function sendNotificationsToTenant(?int $tenantId, array $message): array
     {
         $androidQuery = DB::table('user_devices')
             ->join('users', 'users.id', '=', 'user_devices.user_id')
@@ -90,11 +95,15 @@ class NotificationController extends Controller
             PushNotification::sendAlertMsg($iosTokens, $message, '', 'ADMIN_BULK');
         }
 
-        Log::info('Notification dispatched', [
+        $counts = [
             'tenant_id' => $tenantId,
             'android_count' => count($androidTokens),
             'ios_count' => count($iosTokens),
-        ]);
+        ];
+
+        Log::info('Notification dispatched', $counts);
+
+        return $counts;
     }
 
     public function subscribeTokensToTopic()

@@ -15,7 +15,7 @@
                 </div>
                 <label for="tenant_id" class="control-label label-custom">{{ trans('admin_lang.tenant') }}</label>
                 <div class="form-group @if ($errors->has('tenant_id')) has-error @endif">
-                    {!! Form::select('tenant_id', ['' => trans('admin_lang.all')] + ($tenants ?? []), old('tenant_id', app('tenant')->id ?? ''), [
+                    {!! Form::select('tenant_id', ['' => trans('admin_lang.all')] + ($tenants ?? []), old('tenant_id', ''), [
                         'class' => 'form-control',
                         'id' => 'tenant_id',
                     ]) !!}
