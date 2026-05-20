@@ -44,7 +44,7 @@
                 @endforeach
                 <label for="music_album_id" class="control-label label-custom required">{!! trans('admin_lang.music_album') !!}*</label>
                 <div class="form-group @if ($errors->has('music_album_id')) has-error @endif">
-                    {!! Form::select('music_album_id', $categories, null, [
+                    {!! Form::select('music_album_id', $categories, old('music_album_id', isset($sdata) ? $sdata->music_album_id : null), [
                         'class' => 'form-control select2',
                         'placeholder' => trans('admin_lang.select_music_album'),
                     ]) !!}
@@ -122,6 +122,9 @@
 @section('script')
     <script>
         file_url = [];
+        var albumsByTenantUrl = "{{ route('admin.song.albums_by_tenant') }}";
+        var selectedAlbumId = "{{ old('music_album_id', isset($sdata) ? $sdata->music_album_id : '') }}";
+        var initialTenantIds = @json(old('tenant_ids', $selectedTenantIds ?? []));
         @if (isset($sdata))
             if ("<?php echo basename($sdata->file) != 'avatar.jpg'; ?>") {
                 file_url.push('<?php echo $sdata->file ?? ''; ?>');
@@ -130,7 +133,67 @@
     </script>
     <script src="{{ asset('assets/js/fileinput.js') }}" type="text/javascript"></script>
     <script type="text/javascript">
+        function normalizeTenantIds(rawTenantIds) {
+            if (!rawTenantIds) {
+                return [];
+            }
+
+            if (!Array.isArray(rawTenantIds)) {
+                rawTenantIds = [rawTenantIds];
+            }
+
+            return rawTenantIds
+                .map(function(id) {
+                    return String(id).trim();
+                })
+                .filter(function(id) {
+                    return id !== '';
+                });
+        }
+
+        function loadAlbumsByTenants(tenantIds, selectedId) {
+            var $albumSelect = $('select[name="music_album_id"]');
+
+            if (!$albumSelect.length) {
+                return;
+            }
+
+            $albumSelect.empty().append(new Option("{{ trans('admin_lang.select_music_album') }}", ""));
+
+            tenantIds = normalizeTenantIds(tenantIds);
+
+            if (!tenantIds.length) {
+                $albumSelect.trigger('change.select2');
+                return;
+            }
+
+            $.get(albumsByTenantUrl, {
+                tenant_ids: tenantIds,
+                selected_album_id: selectedId || ''
+            }).done(function(albums) {
+                $.each(albums || {}, function(id, title) {
+                    var option = new Option(title, id, false, String(id) === String(selectedId || ''));
+                    $albumSelect.append(option);
+                });
+
+                $albumSelect.trigger('change.select2');
+            });
+        }
+
         $(document).ready(function() {
+            var $tenantMultiSelect = $('select[name="tenant_ids[]"]');
+            var hiddenTenantId = $('input[name="tenant_id"]').val();
+
+            if ($tenantMultiSelect.length) {
+                $tenantMultiSelect.on('change', function() {
+                    loadAlbumsByTenants($(this).val(), '');
+                });
+
+                loadAlbumsByTenants($tenantMultiSelect.val() || initialTenantIds, selectedAlbumId);
+            } else {
+                loadAlbumsByTenants(initialTenantIds.length ? initialTenantIds : hiddenTenantId, selectedAlbumId);
+            }
+
             $('.form_submit').click(function() {
                 validateion({
                     title: 'required',

@@ -10,7 +10,7 @@
                                 {!! Form::hidden('tenant_id', $sdata->tenant_id) !!}
                             @else
                                 <label class="control-label label-custom required">{{ trans('admin_lang.tenant') }}*</label>
-                                {!! Form::select('tenant_id', $tenants ?? [], app('tenant')->id ?? null, [
+                                {!! Form::select('tenant_id', $tenants ?? [], old('tenant_id', $selectedTenantId ?? (app('tenant')->id ?? null)), [
                                     'class' => 'form-control tenant-selector',
                                     'placeholder' => trans('admin_lang.select_the') . ' ' . trans('admin_lang.tenant'),
                                     'required' => 'required',
@@ -27,7 +27,7 @@
                         <label for="dua_category"
                             class="control-label label-custom required">{!! trans('admin_lang.dua_category') !!}*</label>
                         <div class="form-group @if ($errors->has('dua_category_id')) has-error @endif">
-                            {!! Form::select('dua_category_id', $categories, null, [
+                            {!! Form::select('dua_category_id', $categories, old('dua_category_id', isset($sdata) ? $sdata->dua_category_id : null), [
                                 'class' => 'form-control select2 dua-category-selector',
                                 'placeholder' => trans('admin_lang.select_dua_categorry'),
                             ]) !!}
@@ -126,6 +126,7 @@
     <script type="text/javascript">
         var categoriesByTenantUrl = "{{ route('admin.dua_subcategory.categories_by_tenant') }}";
         var selectedDuaCategoryId = "{{ old('dua_category_id', isset($sdata) ? $sdata->dua_category_id : '') }}";
+        var selectedTenantId = "{{ old('tenant_id', $selectedTenantId ?? '') }}";
 
         function loadDuaCategoriesByTenant(tenantId, selectedCategoryId) {
             var $categorySelect = $('select[name="dua_category_id"]');
@@ -166,7 +167,7 @@
                 loadDuaCategoriesByTenant($(this).val(), '');
             });
 
-            loadDuaCategoriesByTenant($tenantSelect.val() || hiddenTenantId, selectedDuaCategoryId);
+            loadDuaCategoriesByTenant(selectedTenantId || $tenantSelect.val() || hiddenTenantId, selectedDuaCategoryId);
 
             $('.form_submit').click(function() {
                 validateion({

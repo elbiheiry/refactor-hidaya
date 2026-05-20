@@ -8,11 +8,9 @@
                         <div class="form-group @if ($errors->has('tenant_id') || $errors->has('tenant_ids')) has-error @endif">
                             @if (isset($sdata))
                                 {!! Form::hidden('tenant_id', $sdata->tenant_id) !!}
-                            @elseif(app()->bound('tenant') && app('tenant'))
-                                {!! Form::hidden('tenant_id', app('tenant')->id) !!}
                             @else
                                 <label class="control-label label-custom required">{{ trans('admin_lang.tenant') }}*</label>
-                                {!! Form::select('tenant_id', $tenants ?? [], old('tenant_id'), [
+                                {!! Form::select('tenant_id', $tenants ?? [], old('tenant_id', $selectedTenantId ?? (app('tenant')->id ?? null)), [
                                     'class' => 'form-control tenant-selector',
                                     'placeholder' => trans('admin_lang.select_the') . ' ' . trans('admin_lang.tenant'),
                                     'required' => 'required',
@@ -26,7 +24,7 @@
                         <label for="athkar_category"
                             class="control-label label-custom required">{!! trans('admin_lang.athkar_category') !!}*</label>
                         <div class="form-group @if ($errors->has('athkar_category_id')) has-error @endif">
-                            {!! Form::select('athkar_category_id', $categories, null, [
+                            {!! Form::select('athkar_category_id', $categories, old('athkar_category_id', isset($sdata) ? $sdata->athkar_category_id : null), [
                                 'class' => 'form-control select2 athkar-category-selector',
                                 'placeholder' => trans('admin_lang.select_athkar_categorry'),
                             ]) !!}
@@ -107,13 +105,16 @@
     <script type="text/javascript">
         var categoriesByTenantUrl = "{{ route('admin.athkar_subcategory.categories_by_tenant') }}";
         var selectedAthkarCategoryId = "{{ old('athkar_category_id', isset($sdata) ? $sdata->athkar_category_id : '') }}";
+        var selectedTenantId = "{{ old('tenant_id', $selectedTenantId ?? '') }}";
 
         function getSelectedTenantIds() {
             var tenantIds = [];
             var singleTenantVal = $('select[name="tenant_id"]').val();
             var hiddenTenantVal = $('input[name="tenant_id"]').val();
 
-            if (singleTenantVal) {
+            if (selectedTenantId) {
+                tenantIds = [selectedTenantId];
+            } else if (singleTenantVal) {
                 tenantIds = [singleTenantVal];
             } else if (hiddenTenantVal) {
                 tenantIds = [hiddenTenantVal];
@@ -158,6 +159,7 @@
 
         $(document).ready(function() {
             $('select[name="tenant_id"]').on('change', function() {
+                selectedTenantId = '';
                 loadAthkarCategoriesByTenant('');
             });
 

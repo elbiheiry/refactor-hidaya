@@ -21,6 +21,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth:admin', 'admin', 'admi
     Route::resource('music_album', MusicAlbumController::class);
 
     // Song routes
+    Route::get('song/albums-by-tenant', [SongController::class, 'albumsByTenant'])->name('song.albums_by_tenant');
     Route::get('song/update_status', [SongController::class, 'updateStatus'])->name('song.status');
     Route::post('song/delete', [SongController::class, 'destroy'])->name('song.delete');
     Route::resource('song', SongController::class);

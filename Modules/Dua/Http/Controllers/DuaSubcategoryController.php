@@ -9,7 +9,7 @@ use App\Lib\VIDEOSTREAM;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use Modules\Dua\Http\Requests\DuaSubCategoryRequest;
-use Illuminate\Support\Facades\{Auth, Validator, Storage};
+use Illuminate\Support\Facades\{Auth, Storage};
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class DuaSubcategoryController extends Controller
@@ -113,6 +113,7 @@ class DuaSubcategoryController extends Controller
             'reciters' => $reciters,
             'categories' => $categories,
             'tenants' => $tenants,
+            'selectedTenantId' => $selectedTenantId,
         ];
         return view('dua::dua_subcategory.create', $data);
     }
@@ -151,8 +152,8 @@ class DuaSubcategoryController extends Controller
     public function edit($id)
     {
         $id = decrypt($id);
-        $datas = $this->Models::withoutGlobalScopes()->where('id', $id)->first();
-        $selectedTenantId = $datas ? $datas->tenant_id : (app()->bound('tenant') && app('tenant') ? app('tenant')->id : null);
+        $datas = $this->Models::withoutGlobalScopes()->findOrFail($id);
+        $selectedTenantId = $datas->tenant_id;
         $categories = $this->getCategoriesByTenant($selectedTenantId);
         $reciters = Reciter::where('status', 1)
             ->with('translations')
@@ -172,6 +173,7 @@ class DuaSubcategoryController extends Controller
             'categories' => $categories,
             'reciters' => $reciters,
             'tenants' => $tenants,
+            'selectedTenantId' => $selectedTenantId,
         ];
         return view('dua::dua_subcategory.edit', $data);
     }

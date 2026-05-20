@@ -9,7 +9,7 @@ use App\Lib\VIDEOSTREAM;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use Modules\Athkar\Http\Requests\AthkarSubCategoryRequest;
-use Illuminate\Support\Facades\{Auth, Validator, Storage};
+use Illuminate\Support\Facades\{Auth, Storage};
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\View\View;
 
@@ -110,6 +110,7 @@ class AthkarSubcategoryController extends Controller
             'reciters' => Reciter::whereStatus(true)->orderBy('id')->get()->pluck('title', 'id'),
             'categories' => $this->getCategoriesByTenants($selectedTenantIds),
             'tenants' => $tenants,
+            'selectedTenantId' => $selectedTenantId ?: (app()->bound('tenant') && app('tenant') ? app('tenant')->id : null),
         ]);
     }
 
@@ -147,15 +148,17 @@ class AthkarSubcategoryController extends Controller
     public function edit($id): View
     {
         $record = $this->Models::withoutGlobalScopes()->findOrFail(decrypt($id));
+        $selectedTenantId = $record->tenant_id;
         $tenants = Tenant::pluck('name', 'id')->toArray();
         return view("athkar::athkar_subcategory.edit", [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
             'sdata' => $record,
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
-            'categories' => $this->getCategoriesByTenants([$record->tenant_id]),
+            'categories' => $this->getCategoriesByTenants([$selectedTenantId]),
             'reciters' => Reciter::whereStatus(true)->orderBy('id')->get()->pluck('title', 'id'),
             'tenants' => $tenants,
+            'selectedTenantId' => $selectedTenantId,
         ]);
     }
 
@@ -177,7 +180,7 @@ class AthkarSubcategoryController extends Controller
     public function update(AthkarSubCategoryRequest $request, $id)
     {
         try {
-            $data = $this->Models::find(decrypt($id));
+            $data = $this->Models::withoutGlobalScopes()->findOrFail(decrypt($id));
         } catch (ModelNotFoundException) {
             session()->flash('alert-danger', []);
             return redirect()->back();
