@@ -51,6 +51,28 @@ Route::get('/.well-known/assetlinks.json', function () {
     ]];
 });
 
+Route::get('/.well-known/apple-app-site-association', function () {
+    return response()->json([
+        "applinks" => [
+            "apps" => [],
+            "details" => [
+                [
+                    "appID" => "K3R975VS5B.com.hidaya.iosapp",
+                    "paths" => [
+                        "/app/reel/*",
+                        "/app/chapters/*",
+                        "/api/reel-details",
+                        "/api/reel-details/*",
+                        "/api/chapters",
+                        "/api/reciter-details/*"
+                    ]
+                ]
+            ]
+        ]
+    ]);
+});
+
+
 Route::get('/app-ads.txt', function () {
     return "google.com, pub-3940256099942544, DIRECT, f08c47fec0942fa0";
 });
