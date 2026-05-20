@@ -35,6 +35,7 @@ class HomeController extends Controller
     {
         $userCountsByTenant = User::withoutGlobalScopes()
             ->selectRaw('tenant_id, COUNT(*) as total')
+            ->where('id', '>', 2)
             ->whereNotNull('tenant_id')
             ->groupBy('tenant_id')
             ->pluck('total', 'tenant_id');
