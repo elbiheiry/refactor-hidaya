@@ -10,7 +10,7 @@ use Modules\Music\Entities\{MusicAlbum, Song};
 use Modules\Reciter\Entities\Reciter;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\{Auth, Storage, Validator};
+use Illuminate\Support\Facades\{Auth, Storage};
 use Illuminate\View\View;
 
 class SongController extends Controller
@@ -33,6 +33,61 @@ class SongController extends Controller
         $this->middleware('permission:delete-song', ['only' => ['destroy']]);
 
         $this->Models = new Song();
+    }
+
+    private function getAlbumsByTenants(array $tenantIds, ?int $selectedAlbumId = null): array
+    {
+        $tenantIds = collect($tenantIds)
+            ->filter(fn($id) => !is_null($id) && $id !== '')
+            ->map(fn($id) => (int) $id)
+            ->filter(fn($id) => $id > 0)
+            ->unique()
+            ->values()
+            ->all();
+
+        if (empty($tenantIds)) {
+            return [];
+        }
+
+        $selectedAlbumId = $selectedAlbumId ? (int) $selectedAlbumId : null;
+
+        return MusicAlbum::withoutGlobalScopes()
+            ->whereIn('tenant_id', $tenantIds)
+            ->with('translations')
+            ->where(function ($query) use ($selectedAlbumId) {
+                $query->where('status', 1);
+
+                if ($selectedAlbumId) {
+                    $query->orWhere('id', $selectedAlbumId);
+                }
+            })
+            ->get()
+            ->mapWithKeys(function ($album) {
+                $title = $album->translate('en')?->title
+                    ?? $album->translate(app()->getLocale())?->title
+                    ?? $album->translations->first()?->title
+                    ?? ('Album #' . $album->id);
+
+                return [$album->id => $title];
+            })
+            ->sortBy(fn($title) => $title)
+            ->toArray();
+    }
+
+    public function albumsByTenant(Request $request)
+    {
+        $tenantIds = $request->query('tenant_ids', []);
+        $selectedAlbumId = (int) $request->query('selected_album_id');
+
+        if (!is_array($tenantIds)) {
+            $tenantIds = [$tenantIds];
+        }
+
+        if (empty($tenantIds) && $request->query('tenant_id')) {
+            $tenantIds = [$request->query('tenant_id')];
+        }
+
+        return response()->json($this->getAlbumsByTenants($tenantIds, $selectedAlbumId ?: null));
     }
 
     /**
@@ -106,14 +161,18 @@ class SongController extends Controller
     public function create(): View
     {
         $tenants = Tenant::pluck('name', 'id')->toArray();
+        $selectedTenantId = app()->bound('tenant') && app('tenant') ? app('tenant')->id : null;
+        $selectedTenantIds = old('tenant_ids', $selectedTenantId ? [$selectedTenantId] : []);
+
         return view("music::admin.{$this->pageUrl}.create", [
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
             "langPath"   => $this->langPath,
             'pagePath'   => $this->pageUrl,
-            'categories' => MusicAlbum::withoutGlobalScopes()->whereStatus(true)->orderBy('id')->get()->pluck('title', 'id'),
+            'categories' => $this->getAlbumsByTenants($selectedTenantIds),
             'reciters'   => Reciter::whereStatus(true)->orderBy('id')->get()->pluck('title', 'id'),
             'regions'    => [],
             'tenants'    => $tenants,
+            'selectedTenantIds' => $selectedTenantIds,
         ]);
     }
 
@@ -162,21 +221,26 @@ class SongController extends Controller
     public function edit($id)
     {
         $tenants = Tenant::pluck('name', 'id')->toArray();
+        $sdata = $this->Models::withoutGlobalScopes()->findOrfail(decrypt($id));
+        $selectedTenantIds = [$sdata->tenant_id];
+        $selectedAlbumId = (int) $sdata->music_album_id;
+
         return view("music::admin.{$this->pageUrl}.edit", [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
-            'sdata'      => $this->Models::withoutGlobalScopes()->findOrfail(decrypt($id)),
+            'sdata'      => $sdata,
             "langPath"   => $this->langPath,
             'pagePath'   => $this->pageUrl,
-            'categories' => MusicAlbum::withoutGlobalScopes()->whereStatus(true)->orderBy('id')->get()->pluck('title', 'id'),
+            'categories' => $this->getAlbumsByTenants($selectedTenantIds, $selectedAlbumId),
             'reciters'   => Reciter::whereStatus(true)->orderBy('id')->get()->pluck('title', 'id'),
             'tenants'    => $tenants,
+            'selectedTenantIds' => $selectedTenantIds,
         ]);
     }
 
     public function update(SongRequest $request, $id)
     {
         try {
-            $data = $this->Models::findOrFail(decrypt($id));
+            $data = $this->Models::withoutGlobalScopes()->findOrFail(decrypt($id));
         } catch (ModelNotFoundException) {
             session()->flash('alert-danger', []);
             return redirect()->back();
