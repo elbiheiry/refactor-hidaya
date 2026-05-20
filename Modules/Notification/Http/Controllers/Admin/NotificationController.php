@@ -71,8 +71,8 @@ class NotificationController extends Controller
             ->where('user_devices.device_id', '!=', 'simulator');
 
         if ($tenantId) {
-            $androidQuery->where('users.tenant_id', $tenantId);
-            $iosQuery->where('users.tenant_id', $tenantId);
+            $androidQuery->where('users.tenant_id', $tenantId)->where('device_type', 'ANDROID');
+            $iosQuery->where('users.tenant_id', $tenantId)->where('device_type', 'IOS');
         }
 
         $androidTokens = $androidQuery
