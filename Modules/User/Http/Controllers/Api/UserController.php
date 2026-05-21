@@ -1414,7 +1414,9 @@ class UserController extends ApiController
             ->whereDoesntHave('reports', function ($query) use ($user_id) {
                 $query->where('user_id', $user_id);
             })
-            ->with('user')
+            ->with(['user' => function ($query) {
+                $query->withoutGlobalScopes()->select('id', 'name', 'profile_picture');
+            }])
             ->withCount([
                 'likes',
                 'dislikes',
