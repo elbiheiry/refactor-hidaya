@@ -30,10 +30,15 @@ class SetAdminTenant
 
         $tenantId = null;
 
-        // Switch tenant context only from the URL query param used by the header switcher.
-        // Do not read form body tenant_id fields (create/edit payloads), otherwise successful
-        // saves can unintentionally overwrite the admin selected tenant context.
-        if ($request->query->has('tenant_id')) {
+        // Switch tenant context only from full-page navigation query params used by
+        // the header switcher. Ignore AJAX/JSON requests because many screens use
+        // tenant_id in background requests for form-dependent data loading.
+        $isTenantSwitcherRequest = $request->query->has('tenant_id')
+            && !$request->ajax()
+            && !$request->expectsJson()
+            && !$request->wantsJson();
+
+        if ($isTenantSwitcherRequest) {
             $tenantId = $request->query('tenant_id');
             session(['admin_tenant_id' => $tenantId]);
         } else {

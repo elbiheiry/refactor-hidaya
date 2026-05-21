@@ -9,9 +9,8 @@ use Pushok\Notification;
 use Pushok\Payload\Alert;
 use Modules\User\Entities\UserDevices;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Google_Client;
-use GuzzleHttp\Client as GuzzleClient;
 
 class PushNotification
 {
@@ -20,10 +19,23 @@ class PushNotification
 
     public static  function sendAlertMsg($device_tokens, $message, $dictionary = '', $type = '', $sound = '', $silent = 0)
     {
+        if (empty($device_tokens)) {
+            Log::warning('APNs notification skipped: no device tokens provided', [
+                'type' => $type,
+            ]);
+
+            return [
+                'success' => false,
+                'transport' => 'apns',
+                'reason' => 'no_device_tokens',
+                'responses' => [],
+            ];
+        }
+
         $options = [
             'key_id' => 'SF9J45W55J', // The Key ID obtained from Apple developer account
             'team_id' => 'K3R975VS5B', // The Team ID obtained from Apple developer account
-            'app_bundle_id' => 'com.hidaya.iosapp', // The bundle ID for app obtained from Apple developer account
+            'app_bundle_id' => 'com.hidaya.app.hidayaFlutter', // The bundle ID for app obtained from Apple developer account
             'private_key_path' => base_path("public/AuthKey_SF9J45W55J.p8"), // Path to private key
             'private_key_secret' => null // Private key secret
         ];
@@ -64,7 +76,34 @@ class PushNotification
 
         $responses = $client->push(); // returns an array of ApnsResponseInterface (one Response per Notification)
 
-        return true;
+        $normalizedResponses = [];
+        foreach ($responses as $index => $response) {
+            $normalizedResponses[] = [
+                'device_token' => isset($device_tokens[$index]) ? self::maskToken($device_tokens[$index]) : null,
+                'apns_id' => $response->getApnsId(),
+                'status_code' => $response->getStatusCode(),
+                'reason_phrase' => $response->getReasonPhrase(),
+                'error_reason' => $response->getErrorReason(),
+                'error_description' => $response->getErrorDescription(),
+                'timestamp' => $response->get410Timestamp(),
+            ];
+        }
+
+        $allSucceeded = collect($normalizedResponses)->every(fn($response) => $response['status_code'] >= 200 && $response['status_code'] < 300);
+
+        Log::info('APNs notification result', [
+            'type' => $type,
+            'device_count' => count($device_tokens),
+            'success' => $allSucceeded,
+            'responses' => $normalizedResponses,
+        ]);
+
+        return [
+            'success' => $allSucceeded,
+            'transport' => 'apns',
+            'device_count' => count($device_tokens),
+            'responses' => $normalizedResponses,
+        ];
     }
 
     public static function sendIOSAuthNotification($reg_id, $message, $data = '', $type = "")
@@ -72,7 +111,7 @@ class PushNotification
         $authKey = base_path("public/AuthKey_SU235MQ2VM.p8");
         $teamId = 'P3MD5K99ZZ';
         $tokenId = 'SU235MQ2VM';
-        $bundleId = 'com.hidaya.iosapp';
+        $bundleId = 'com.hidaya.app.hidayaFlutter';
         $devToken = 'ecffdc85e78377352005686bcc3fd8079fedcdcbd6a53c9a4af8d916a9262665';
 
         $notification_payload = [
@@ -101,6 +140,8 @@ class PushNotification
 
         $request_body = json_encode($notification_payload);
         $endpoint = $production ? 'https://api.push.apple.com/3/device' : 'https://api.development.push.apple.com/3/device';
+        $results = [];
+
         foreach ($reg_id as $devToken) {
             $url = "$endpoint/$devToken";
             $ch = curl_init($url);
@@ -117,13 +158,22 @@ class PushNotification
             $httpcode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
             $err = curl_error($ch);
             curl_close($ch);
-        }
-        header('Content-Type: text/plain');
 
-        echo "-----";
-        echo "HTTP Code: $httpcode\n";
-        echo "cURL Error: " . var_export($err, true) . "\n";
-        echo "Response: \n$response\n";
+            $results[] = [
+                'device_token' => self::maskToken($devToken),
+                'http_code' => $httpcode,
+                'curl_error' => $err,
+                'response' => $response,
+            ];
+        }
+
+        Log::info('APNs auth notification result', [
+            'type' => $type,
+            'device_count' => count($results),
+            'responses' => $results,
+        ]);
+
+        return $results;
     }
     public static function b64($raw, $json = false)
     {
@@ -178,6 +228,7 @@ class PushNotification
         }
 
         $targetKey = $isTopic ? 'topic' : 'token';
+        $targetLabel = $isTopic ? $target : self::maskToken((string) $target);
 
         $notificationData = [
             "message" => [
@@ -222,10 +273,34 @@ class PushNotification
         curl_setopt($ch, CURLOPT_POSTFIELDS, $dataString);
 
         $result = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $curlErrorNo = curl_errno($ch);
+        $curlError = curl_error($ch);
         curl_close($ch);
-        // dd($result);
 
-        return $result;
+        $success = $result !== false && $curlErrorNo === 0 && $httpCode >= 200 && $httpCode < 300;
+
+        Log::info('FCM notification result', [
+            'type' => $type,
+            'target_type' => $isTopic ? 'topic' : 'token',
+            'target' => $targetLabel,
+            'success' => $success,
+            'http_code' => $httpCode,
+            'curl_error_no' => $curlErrorNo,
+            'curl_error' => $curlError,
+            'response' => $result,
+        ]);
+
+        return [
+            'success' => $success,
+            'transport' => 'fcm',
+            'target_type' => $isTopic ? 'topic' : 'token',
+            'target' => $targetLabel,
+            'http_code' => $httpCode,
+            'curl_error_no' => $curlErrorNo,
+            'curl_error' => $curlError,
+            'response' => $result,
+        ];
     }
 
     public static function getAccessToken()
@@ -280,17 +355,30 @@ class PushNotification
         $users = is_array($users) ? $users : explode(',', $users);
         $deviceinfo_android = UserDevices::join('users', 'users.id', '=', 'user_id')->whereIn('user_id', $users)->where('device_type', 'ANDROID')->where('notification_permissions', 1)->value('device_id');
         $deviceinfo_iso = UserDevices::join('users', 'users.id', '=', 'user_id')->whereIn('user_id', $users)->where('device_type', 'IOS')->where('notification_permissions', 1)->pluck('device_id')->toArray();
+        $results = [
+            'android' => null,
+            'ios' => null,
+        ];
+
         if (!empty($deviceinfo_android)) {
-            PushNotification::sendAndroidNotification($deviceinfo_android, $message, $data, $type, false);
+            $results['android'] = PushNotification::sendAndroidNotification($deviceinfo_android, $message, $data, $type, false);
         }
         if (!empty($deviceinfo_iso)) {
-            PushNotification::sendAlertMsg($deviceinfo_iso, $message, $data, $type);
+            $results['ios'] = PushNotification::sendAlertMsg($deviceinfo_iso, $message, $data, $type);
         }
+
+        Log::info('Notification NotifyAll summary', [
+            'type' => $type,
+            'android_found' => !empty($deviceinfo_android),
+            'ios_count' => count($deviceinfo_iso),
+            'android_result' => $results['android'],
+            'ios_result' => $results['ios'],
+        ]);
     }
 
     public static function adminNotifyAll($message = [], $data = "", $type = "")
     {
-        PushNotification::sendAndroidNotification('users', $message, $data, $type, true);
+        $androidResult = PushNotification::sendAndroidNotification('users', $message, $data, $type, true);
 
         UserDevices::query()
             ->join('users', 'users.id', '=', 'user_id')
@@ -299,6 +387,32 @@ class PushNotification
             ->where('device_id', '!=', '')
             ->where('device_id', '!=', 'simulator')
             ->where('users.notification_permissions', 1)
-            ->chunk(200, fn(Collection $devices) => PushNotification::sendAlertMsg($devices->pluck('device_id')->toArray(), $message, $data, $type));
+            ->chunk(200, function (Collection $devices) use ($message, $data, $type) {
+                $result = PushNotification::sendAlertMsg($devices->pluck('device_id')->toArray(), $message, $data, $type);
+
+                Log::info('Notification adminNotifyAll iOS batch result', [
+                    'type' => $type,
+                    'device_count' => count($devices),
+                    'result' => $result,
+                ]);
+
+                return $result;
+            });
+
+        Log::info('Notification adminNotifyAll Android result', [
+            'type' => $type,
+            'result' => $androidResult,
+        ]);
+    }
+
+    private static function maskToken(string $token): string
+    {
+        $length = strlen($token);
+
+        if ($length <= 10) {
+            return str_repeat('*', $length);
+        }
+
+        return substr($token, 0, 4) . str_repeat('*', $length - 8) . substr($token, -4);
     }
 }

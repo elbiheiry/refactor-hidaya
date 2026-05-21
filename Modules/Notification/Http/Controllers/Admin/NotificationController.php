@@ -81,9 +81,12 @@ class NotificationController extends Controller
             ->values()
             ->all();
 
+        $androidResults = [];
+
         foreach ($androidTokens as $token) {
-            PushNotification::sendAndroidNotification($token, $message, '', 'ADMIN_BULK', false);
+            $androidResults[] = PushNotification::sendAndroidNotification($token, $message, '', 'ADMIN_BULK', false);
         }
+        // dd($androidResults);
 
         $iosTokens = $iosQuery
             ->pluck('user_devices.device_id')
@@ -91,14 +94,19 @@ class NotificationController extends Controller
             ->values()
             ->all();
 
+        $iosResults = [];
+
         if (!empty($iosTokens)) {
-            PushNotification::sendAlertMsg($iosTokens, $message, '', 'ADMIN_BULK');
+            $iosResults[] = PushNotification::sendAlertMsg($iosTokens, $message, '', 'ADMIN_BULK');
         }
+        dd($iosResults);
 
         $counts = [
             'tenant_id' => $tenantId,
             'android_count' => count($androidTokens),
             'ios_count' => count($iosTokens),
+            'android_results' => $androidResults,
+            'ios_results' => $iosResults,
         ];
 
         Log::info('Notification dispatched', $counts);
