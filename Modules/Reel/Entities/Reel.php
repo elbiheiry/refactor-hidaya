@@ -39,7 +39,9 @@ class Reel extends Model
 
     public function user()
     {
-        return $this->belongsTo(User::class)->select('id', 'name', 'profile_picture');
+        return $this->belongsTo(User::class)
+            ->withoutGlobalScope('tenant')
+            ->select('id', 'name', 'profile_picture');
     }
 
     public function likes()

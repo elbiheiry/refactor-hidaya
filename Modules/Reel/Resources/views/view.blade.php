@@ -33,7 +33,7 @@
                                <tbody>
                                     <tr>
                                         <th>{{__('admin_lang.user_name')}}</th>
-                                        <td>{!! $category->user['name'] !!}</td>
+                                        <td>{{ optional($category->user)->name ?? '-' }}</td>
                                     </tr>
                                     <tr>
                                         <th>{{__('admin_lang.image')}}</th>
