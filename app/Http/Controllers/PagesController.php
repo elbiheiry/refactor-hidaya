@@ -267,4 +267,66 @@ class PagesController extends Controller
         $stream = new AudioStream($file_path);
         $stream->start();
     }
+
+    /**
+     * Handle deep links and redirect to app stores if app is not installed
+     * @param Request $request
+     * @param string $type - Type of content (reel, reciter, etc.)
+     * @param string $id - Content ID
+     * @return \Illuminate\Http\RedirectResponse|\Illuminate\View\View
+     */
+    public function deepLink(Request $request, $type = null, $id = null)
+    {
+        // Get user agent to detect device type
+        $userAgent = $request->header('User-Agent');
+
+        // Store URLs from config
+        $androidStoreUrl = 'https://play.google.com/store/apps/details?id=app.hidaya';
+        $iosStoreUrl =  'https://apps.apple.com/eg/app/quran-hidaya-%D9%82%D8%B1%D8%A2%D9%86-%D9%87%D8%AF%D8%A7%D9%8A%D8%A9/id1566553099';
+        $appScheme = 'hidaya://';
+
+        // Build deep link URL for the app
+        $deepLinkPath = '';
+
+        if ($type && $id) {
+            $deepLinkPath = "{$type}/{$id}";
+        }
+
+        // Preserve query parameters in the deep link
+        $queryParams = $request->query();
+        $queryString = '';
+        if (!empty($queryParams)) {
+            $queryString = '?' . http_build_query($queryParams);
+        }
+
+        $appDeepLink = $appScheme . $deepLinkPath . $queryString;
+
+        // Detect device type
+        $isAndroid = stripos($userAgent, 'Android') !== false;
+        $isIOS = (stripos($userAgent, 'iPhone') !== false ||
+            stripos($userAgent, 'iPad') !== false ||
+            stripos($userAgent, 'iPod') !== false);
+
+        // For web browsers (not mobile), show a landing page
+        if (!$isAndroid && !$isIOS) {
+            return view('deep-link', [
+                'androidStoreUrl' => $androidStoreUrl,
+                'iosStoreUrl' => $iosStoreUrl,
+                'appDeepLink' => $appDeepLink,
+                'type' => $type,
+                'id' => $id
+            ]);
+        }
+
+        // Determine store URL based on device
+        $storeUrl = $isAndroid ? $androidStoreUrl : $iosStoreUrl;
+
+        // Return view with JavaScript that attempts to open app and falls back to store
+        return view('deep-link-redirect', [
+            'appDeepLink' => $appDeepLink,
+            'storeUrl' => $storeUrl,
+            'isAndroid' => $isAndroid,
+            'isIOS' => $isIOS
+        ]);
+    }
 }
