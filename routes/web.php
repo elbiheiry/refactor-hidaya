@@ -41,19 +41,6 @@ Route::get('/create-search-column-for-athkar', 'ScriptController@CreateSearchCol
 Route::get('/create-search-column-for-albums', 'ScriptController@CreateSearchColumnForAnasheed')->name('create-search-column-for-albums');
 Route::get('/create-search-column-for-songs', 'ScriptController@CreateSearchColumnForSongs')->name('create-search-column-for-songs');
 
-Route::get('/.well-known/assetlinks.json', function () {
-    return [[
-        "relation" => ["delegate_permission/common.handle_all_urls"],
-        "target" => [
-            "namespace" => "android_app",
-            "package_name" => "com.hidaya.app.hidaya_flutter",
-            "sha256_cert_fingerprints" => [
-                "B4:1C:3D:79:98:F4:BF:18:1D:8C:04:28:EC:66:6C:60:DB:35:7E:16:61:AE:CD:10:3E:B6:8A:C5:50:25:92:11"
-            ]
-        ]
-    ]];
-});
-
 Route::get('/.well-known/apple-app-site-association', function () {
     return response()->json([
         "applinks" => [
@@ -74,6 +61,19 @@ Route::get('/.well-known/apple-app-site-association', function () {
             ]
         ]
     ]);
+});
+
+Route::get('/.well-known/assetlinks.json', function () {
+    return [[
+        "relation" => ["delegate_permission/common.handle_all_urls"],
+        "target" => [
+            "namespace" => "android_app",
+            "package_name" => "com.hidaya.app.hidaya_flutter",
+            "sha256_cert_fingerprints" => [
+                "B4:1C:3D:79:98:F4:BF:18:1D:8C:04:28:EC:66:6C:60:DB:35:7E:16:61:AE:CD:10:3E:B6:8A:C5:50:25:92:11"
+            ]
+        ]
+    ]];
 });
 
 

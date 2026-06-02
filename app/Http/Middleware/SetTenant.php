@@ -63,6 +63,7 @@ class SetTenant
             'terms-and-condition',
             'faq',
             'lang-change',
+            '.well-known/apple-app-site-association',
             '.well-known/assetlinks.json',
             'app-ads.txt',
         ];
