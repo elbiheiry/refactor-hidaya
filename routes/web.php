@@ -17,6 +17,11 @@ Route::get('/prayer_time', 'PagesController@prayerTime')->name('prayer_time');
 Route::get('/faq', 'PagesController@faqPage')->name('faq');
 Route::get('/audio_stream/{id}', 'PagesController@audioStream')->name('audio_stream');
 
+// Deep link routes for app redirection
+Route::get('/app', 'PagesController@deepLink')->name('deeplink');
+Route::get('/app/{type}/{id}', 'PagesController@deepLink')->name('deeplink.content');
+
+
 Route::get('/renew-plan', 'CronController@renewPlan')->name('renew-plan');
 Route::get('/upload-stream-song', 'CronController@uploadStreamSong')->name('upload-stream-song');
 Route::get('/upload-playlist-song', 'CronController@uploadPlaylistSong')->name('upload-playlist-song');
@@ -41,11 +46,9 @@ Route::get('/.well-known/assetlinks.json', function () {
         "relation" => ["delegate_permission/common.handle_all_urls"],
         "target" => [
             "namespace" => "android_app",
-            "package_name" => "app.hidaya",
+            "package_name" => "com.hidaya.app.hidaya_flutter",
             "sha256_cert_fingerprints" => [
-                "90:23:F5:85:98:E7:E6:99:CB:47:CC:2C:52:1C:15:A1:9A:32:BF:64:FD:55:5A:26:43:8E:2E:56:A5:97:66:AD",
-                "F4:9C:5D:B3:7D:CE:D3:D1:A3:47:52:CB:B5:C7:DE:08:B5:20:28:24:1F:F6:9E:07:95:6D:81:BA:E3:4C:A9:02",
-                "9D:BD:85:E0:7D:C3:F2:71:76:66:84:62:27:DC:4E:FE:FD:FC:80:C4:32:D4:0E:F3:44:88:48:A6:7F:FB:EF:72"
+                "B4:1C:3D:79:98:F4:BF:18:1D:8C:04:28:EC:66:6C:60:DB:35:7E:16:61:AE:CD:10:3E:B6:8A:C5:50:25:92:11"
             ]
         ]
     ]];
@@ -57,14 +60,15 @@ Route::get('/.well-known/apple-app-site-association', function () {
             "apps" => [],
             "details" => [
                 [
-                    "appID" => "K3R975VS5B.com.hidaya.iosapp",
+                    "appID" => "PKCMD48Y47.com.hidaya.app.hidayaFlutter",
                     "paths" => [
                         "/app/reel/*",
+                        "/app/reel-details/*",
                         "/app/chapters/*",
+                        "/app/reciter-details/*",
                         "/api/reel-details",
-                        "/api/reel-details/*",
                         "/api/chapters",
-                        "/api/reciter-details/*"
+                        "/api/reciter-details"
                     ]
                 ]
             ]
