@@ -78,8 +78,8 @@ class IndexQuranVersesToElastic extends Command
                 }
 
                 try {
-                    $response = Http::withBody($ndjson, 'application/x-ndjson')
-                        ->timeout(30)
+                    $response = $this->esRequest(30)
+                        ->withBody($ndjson, 'application/x-ndjson')
                         ->post("{$host}/_bulk");
                 } catch (Throwable $e) {
                     $failed += count($rows);
@@ -114,7 +114,7 @@ class IndexQuranVersesToElastic extends Command
 
         // Refresh once at the end so docs are immediately searchable.
         try {
-            Http::timeout(15)->post("{$host}/{$index}/_refresh");
+            $this->esRequest(15)->post("{$host}/{$index}/_refresh");
         } catch (Throwable $e) {
             $this->warn('Index refresh request failed: ' . $e->getMessage());
         }
@@ -131,7 +131,7 @@ class IndexQuranVersesToElastic extends Command
 
         // Ignore delete failures for missing index, but surface connection failures.
         try {
-            Http::timeout(15)->delete("{$host}/{$index}");
+            $this->esRequest(15)->delete("{$host}/{$index}");
         } catch (Throwable $e) {
             $this->error('Failed to reach Elasticsearch for index delete: ' . $e->getMessage());
             $this->line('Check ELASTICSEARCH_HOST and that Elasticsearch is listening on that address.');
@@ -139,7 +139,7 @@ class IndexQuranVersesToElastic extends Command
         }
 
         try {
-            $create = Http::timeout(15)->put("{$host}/{$index}", [
+            $create = $this->esRequest(15)->put("{$host}/{$index}", [
                 'settings' => [
                     'analysis' => [
                         'analyzer' => [
@@ -180,7 +180,7 @@ class IndexQuranVersesToElastic extends Command
     protected function checkConnection(string $host): bool
     {
         try {
-            $response = Http::timeout(8)->get($host);
+            $response = $this->esRequest(8)->get($host);
             if (!$response->successful()) {
                 $this->error('Elasticsearch health check failed: HTTP ' . $response->status());
                 $this->line('Host checked: ' . $host);
@@ -195,5 +195,24 @@ class IndexQuranVersesToElastic extends Command
             $this->line('If ES runs on another server, update ELASTICSEARCH_HOST in .env and run php artisan config:clear.');
             return false;
         }
+    }
+
+    protected function esRequest(int $timeout)
+    {
+        $request = Http::timeout($timeout)->acceptJson();
+
+        if (!(bool) config('services.elasticsearch.verify_ssl', true)) {
+            $request = $request->withoutVerifying();
+        }
+
+        $username = (string) config('services.elasticsearch.username', '');
+        if ($username !== '') {
+            $request = $request->withBasicAuth(
+                $username,
+                (string) config('services.elasticsearch.password', '')
+            );
+        }
+
+        return $request;
     }
 }

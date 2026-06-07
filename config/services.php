@@ -42,6 +42,9 @@ return [
         'host' => env('ELASTICSEARCH_HOST', ''),
         'quran_verses_index' => env('ELASTICSEARCH_QURAN_VERSES_INDEX', 'verses'),
         'timeout' => env('ELASTICSEARCH_TIMEOUT', 2),
+        'username' => env('ELASTICSEARCH_USERNAME', ''),
+        'password' => env('ELASTICSEARCH_PASSWORD', ''),
+        'verify_ssl' => env('ELASTICSEARCH_VERIFY_SSL', true),
         'deep_php_fallback' => env('QURAN_DEEP_PHP_FALLBACK', true),
     ],
 
