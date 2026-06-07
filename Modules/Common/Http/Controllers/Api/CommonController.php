@@ -5,6 +5,7 @@ namespace Modules\Common\Http\Controllers\Api;
 use App\Http\Controllers\ApiController;
 use App\Http\Resources\VerseResource;
 use App\Transformers\{FaqTransformer, ReciterTransformer, VideoTransformer, AthkarTransformer, DuaTransformer, MusicTransformer};
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Request;
 use Modules\Reciter\Entities\{Reciter, ReciterChapter, ReciterFollower as EntitiesReciterFollower, ReciterVerse, ReciterVerseFavourite as EntitiesReciterVerseFavourite};
 use Modules\Common\Entities\{Bookmark, Contact};
@@ -1854,8 +1855,7 @@ class CommonController extends ApiController
             $configuredTimeout = (float) config('services.elasticsearch.timeout', 2);
             $effectiveTimeout = max(1, (int) ceil(min(1.0, $configuredTimeout)));
 
-            $response = Http::timeout($effectiveTimeout)
-                ->acceptJson()
+            $response = $this->elasticHttpRequest($effectiveTimeout)
                 ->post($host . '/' . $index . '/_search', $payload);
 
             if (!$response->successful()) {
@@ -1894,6 +1894,25 @@ class CommonController extends ApiController
             Cache::put($unavailableKey, 1, now()->addSeconds(45));
             return null;
         }
+    }
+
+    protected function elasticHttpRequest(int $timeout): PendingRequest
+    {
+        $request = Http::timeout($timeout)->acceptJson();
+
+        if (!(bool) config('services.elasticsearch.verify_ssl', true)) {
+            $request = $request->withoutVerifying();
+        }
+
+        $username = (string) config('services.elasticsearch.username', '');
+        if ($username !== '') {
+            $request = $request->withBasicAuth(
+                $username,
+                (string) config('services.elasticsearch.password', '')
+            );
+        }
+
+        return $request;
     }
 
     protected function buildQuranResultFromVerseIds(array $verseIds, string $locale)
