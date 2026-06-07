@@ -11,7 +11,7 @@ use Modules\Common\Entities\{Bookmark, Contact};
 use Modules\Quran\Entities\Chapter;
 use Modules\Video\Entities\Video;
 use Modules\Faq\Entities\Faq;
-use Illuminate\Support\Facades\{App, Validator, Auth, Cache, DB, Mail, Config};
+use Illuminate\Support\Facades\{App, Validator, Auth, Cache, DB, Mail, Config, Http};
 use Modules\Athkar\Entities\AthkarCategory as EntitiesAthkarCategory;
 use Modules\Cms\Entities\Cms;
 use Modules\Dua\Entities\DuaCategory as EntitiesDuaCategory;
@@ -1248,36 +1248,34 @@ class CommonController extends ApiController
         $this->forceEmptyDataAsObject();
 
         $validator = Validator::make($request->all(), [
+            'type' => 'required|string',
             'keyword' => 'required',
         ]);
         if ($this->validate($validator)) {
             try {
-                $type = $input['type'];
+                $type = strtoupper(trim((string) ($input['type'] ?? '')));
                 $locale = App::getLocale();
-
-                $duaTransformer = new DuaTransformer();
-                $athkarTransformer = new AthkarTransformer();
-                $reciterTransformer = new ReciterTransformer();
-                $musicTransformer = new MusicTransformer();
 
                 switch ($type) {
                     case 'QURAN':
-                        $sub_type = isset($input['sub_type']) ? $input['sub_type'] : '';
+                        $subType = $this->normalizeQuranSubType($input['sub_type'] ?? null);
+                        $request->merge(['sub_type' => $subType]);
 
-                        $cacheKey = 'chapters_search_' . $locale . '_' . md5($request->keyword . $sub_type . $request->page);
-
+                        $cacheKey = 'chapters_search_empty_v2_' . $locale . '_' . md5(trim(normalizedArabic((string) $request->keyword)) . $subType . ($request->page ?? 1));
                         if (Cache::has($cacheKey)) {
-                            // Retrieve from cache
                             $data = Cache::get($cacheKey);
                         } else {
-
+                            // Avoid caching paginator/model graphs (slow serialize/unserialize on Redis).
                             $data = $this->searchVerses($request, $locale);
-                            Cache::forever($cacheKey, $data);
+                            if (!$this->hasSearchResults($data)) {
+                                Cache::put($cacheKey, $data, now()->addMinute());
+                            }
                         }
 
                         break;
 
                     case 'DUA':
+                        $duaTransformer = new DuaTransformer();
                         $duaCacheKey = 'search_dua_v2_' . $locale . '_' . md5($request->keyword . ($request->page ?? 1));
                         $data = Cache::remember($duaCacheKey, now()->addHours(4), function () use ($request, $duaTransformer) {
                             $q = EntitiesDuaCategory::select(['id', 'image'])
@@ -1296,6 +1294,7 @@ class CommonController extends ApiController
                         break;
 
                     case 'ATHKAR':
+                        $athkarTransformer = new AthkarTransformer();
                         $athkarCacheKey = 'search_athkar_v2_' . $locale . '_' . md5($request->keyword . ($request->page ?? 1));
                         $data = Cache::remember($athkarCacheKey, now()->addHours(4), function () use ($request, $athkarTransformer) {
                             $q = EntitiesAthkarCategory::select(['id', 'image'])
@@ -1314,6 +1313,7 @@ class CommonController extends ApiController
                         break;
 
                     case 'RECITER':
+                        $reciterTransformer = new ReciterTransformer();
                         $reciterCacheKey = 'search_reciter_' . $locale . '_' . md5($request->keyword . ($request->page ?? 1));
                         $data = Cache::remember($reciterCacheKey, now()->addHours(4), function () use ($request, $reciterTransformer) {
                             $q = Reciter::select(['id', 'image'])->with('translations')->where('status', 1);
@@ -1327,6 +1327,7 @@ class CommonController extends ApiController
                         break;
 
                     case 'ANASHEED':
+                        $musicTransformer = new MusicTransformer();
                         $anasheedCacheKey = 'search_anasheed_' . $locale . '_' . md5($request->keyword . ($request->page ?? 1));
                         $data = Cache::remember($anasheedCacheKey, now()->addHours(4), function () use ($request, $musicTransformer) {
                             // has('songs') uses WHERE EXISTS — no leftJoin+groupBy needed
@@ -1341,9 +1342,13 @@ class CommonController extends ApiController
                         });
                         break;
                     default:
-                        break;
+                        $this->status = "false";
+                        $this->message = trans('api_common.somewrong');
+                        $this->data = new \stdClass();
+                        $this->response();
+                        return;
                 }
-                if (isset($data[0])) {
+                if ($this->hasSearchResults($data)) {
                     $this->status = "true";
                     $this->message = trans('api_common.search.success');
                     $this->data = $data;
@@ -1358,7 +1363,44 @@ class CommonController extends ApiController
                 $this->data = $ex->getMessage() . $ex->getLine();
             }
         }
+
         $this->response();
+    }
+
+    protected function hasSearchResults($data): bool
+    {
+        if (is_array($data)) {
+            return !empty($data);
+        }
+
+        if ($data instanceof \Illuminate\Contracts\Pagination\Paginator) {
+            return count($data->items()) > 0;
+        }
+
+        if ($data instanceof \Illuminate\Support\Collection) {
+            return $data->isNotEmpty();
+        }
+
+        return !empty($data);
+    }
+
+    protected function normalizeQuranSubType($subType): string
+    {
+        $normalized = strtoupper(trim((string) $subType));
+
+        if (in_array($normalized, ['CHAPTER', 'SURAH'], true)) {
+            return 'CHAPTER';
+        }
+
+        if (in_array($normalized, ['TOPIC', 'KEYWORD'], true)) {
+            return 'TOPIC';
+        }
+
+        if (in_array($normalized, ['VERSE', 'VERSES', 'AYAH', 'AYA', ''], true)) {
+            return 'VERSE';
+        }
+
+        return 'VERSE';
     }
 
     /**
@@ -1370,10 +1412,11 @@ class CommonController extends ApiController
      */
     protected function searchVerses($request, $locale)
     {
-        // normalizedArabic / booleanQuery are only used for Arabic fulltext (search_title column)
-        $search       = normalizedArabic($request->keyword);
-        $booleanQuery = buildFulltextBooleanQuery($search);
-        $subType      = $request->sub_type ?? '';
+        // Exact phrase behavior only for Quran search (no fuzzy/token expansion)
+        $search       = $this->normalizeArabicForSearch((string) $request->keyword);
+        $searchTokens = $this->extractArabicSearchTokens($search);
+        $preferredLocales = array_values(array_unique([$locale, 'ar']));
+        $subType      = $this->normalizeQuranSubType($request->sub_type ?? null);
         $isChapter    = ($subType === 'CHAPTER');
         $isTopic      = ($subType === 'TOPIC');
         // Detect Arabic by the keyword itself — not the UI locale.
@@ -1381,8 +1424,46 @@ class CommonController extends ApiController
         // regardless of the user's display language.
         $isArabic     = (bool) preg_match('/[\x{0600}-\x{06FF}]/u', $request->keyword);
 
+        // Special intent: "<chapter name> رقم <verse>" should resolve directly
+        // to that chapter/verse instead of broad keyword matching.
+        $explicitTarget = null;
+        if (!$isChapter && $isArabic) {
+            $explicitTarget = $this->parseArabicChapterVerseTarget((string) $request->keyword);
+        }
+
+        // For Arabic VERSE exact search, rely on one deterministic normalized pipeline.
+        // This avoids DB collation/orthography variance in mixed SQL conditions.
+        if ($isArabic && !$isChapter && !$isTopic && empty($explicitTarget)) {
+            $pipelineCacheKey = 'quran_pipeline_exact_v1_' . $locale . '_' . md5($search . ($request->page ?? 1));
+            if (Cache::has($pipelineCacheKey)) {
+                return Cache::get($pipelineCacheKey);
+            }
+
+            $preferTokenFirst = count($searchTokens) >= 6 || mb_strlen($search, 'UTF-8') >= 40;
+
+            $elasticResult = null;
+            if ($preferTokenFirst) {
+            } else {
+                $elasticResult = $this->searchVersesFromElastic($request, $locale, $search);
+            }
+
+            if ($elasticResult !== null && $this->hasSearchResults($elasticResult)) {
+                return $elasticResult;
+            }
+
+            $fallbackResult = $this->phpNormalizedArabicExactVerseFallback($request, $locale, $search, $searchTokens, $preferTokenFirst);
+            if ($this->hasSearchResults($fallbackResult)) {
+                return $fallbackResult;
+            }
+
+            // Cache empty outcomes very briefly to avoid stale misses.
+            Cache::put($pipelineCacheKey, $fallbackResult, now()->addMinutes(1));
+            return $fallbackResult;
+        }
+
         // Raw keyword pattern for LIKE against translation tables — do NOT normalize non-Arabic input
-        $rawPattern = '%' . $request->keyword . '%';
+        $rawKeyword = trim((string) $request->keyword);
+        $rawPattern = '%' . $rawKeyword . '%';
         // For Arabic text, LIKE on verses.keyword / verses.description should use the
         // normalized form (diacritics stripped) to match how data is stored.
         $likePattern = $isArabic ? ('%' . $search . '%') : $rawPattern;
@@ -1392,10 +1473,18 @@ class CommonController extends ApiController
         // Arabic  → fulltext MATCH on verses.search_title
         // Other   → EXISTS on verse_translations (locale+title LIKE)
         // TOPIC   → additionally allow verses.keyword / verses.description LIKE
-        $verseCondition = function ($q) use ($booleanQuery, $locale, $isTopic, $rawPattern, $likePattern, $isArabic) {
+        $verseCondition = function ($q) use ($locale, $isTopic, $rawPattern, $likePattern, $isArabic, $explicitTarget, $search) {
+            if (!empty($explicitTarget)) {
+                $q->where('verses.verse_number', (int) $explicitTarget['verse_number']);
+                return;
+            }
+
             if ($isArabic) {
-                $q->where(function ($inner) use ($booleanQuery) {
-                    $inner->whereRaw("MATCH(verses.search_title) AGAINST(? IN BOOLEAN MODE)", [$booleanQuery]);
+                $q->where(function ($inner) use ($search, $rawPattern) {
+                    $inner->where('verses.search_title', 'LIKE', '%' . $search . '%')
+                        ->orWhereHas('translations', function ($t) use ($rawPattern) {
+                            $t->where('locale', 'ar')->where('title', 'LIKE', $rawPattern);
+                        });
                 });
             } else {
                 $q->where(function ($inner) use ($locale, $rawPattern) {
@@ -1414,16 +1503,23 @@ class CommonController extends ApiController
 
         // ── Main chapter query ─────────────────────────────────────────────────────────
         $mainQuery = Chapter::select(['chapters.id', 'chapters.image'])
-            ->with('translations')
+            ->with(['translations' => function ($q) use ($preferredLocales) {
+                $q->whereIn('locale', $preferredLocales);
+            }])
             ->where('chapters.status', 1)
             ->where('chapters.for_kids', 0);
 
         if ($isChapter) {
             // Filter chapters by title
             if ($isArabic) {
-                $mainQuery->whereRaw("MATCH(chapters.search_title) AGAINST(? IN BOOLEAN MODE)", [$booleanQuery]);
-                // Exact match first
-                $mainQuery->orderByRaw("CASE WHEN chapters.search_title = ? THEN 0 ELSE 1 END", [$search]);
+                $mainQuery->where(function ($q) use ($search, $rawPattern) {
+                    $q->where('chapters.search_title', 'LIKE', '%' . $search . '%')
+                        ->orWhereHas('translations', function ($t) use ($rawPattern) {
+                            $t->where('locale', 'ar')->where('title', 'LIKE', $rawPattern);
+                        });
+                });
+                // Exact phrase match first
+                $mainQuery->orderByRaw("CASE WHEN chapters.search_title = ? THEN 0 WHEN chapters.search_title LIKE ? THEN 1 ELSE 2 END", [$search, '%' . $search . '%']);
             } else {
                 $mainQuery->whereHas(
                     'translations',
@@ -1442,10 +1538,13 @@ class CommonController extends ApiController
                 );
             }
             // CHAPTER mode: eager-load verses filtered by the same verse search condition.
-            $mainQuery->with(['verses' => function ($q) use ($booleanQuery, $locale, $rawPattern, $likePattern, $isArabic, $isTopic) {
+            $mainQuery->with(['verses' => function ($q) use ($locale, $rawPattern, $likePattern, $isArabic, $isTopic, $search, $preferredLocales) {
                 if ($isArabic) {
-                    $q->where(function ($inner) use ($booleanQuery) {
-                        $inner->whereRaw("MATCH(verses.search_title) AGAINST(? IN BOOLEAN MODE)", [$booleanQuery]);
+                    $q->where(function ($inner) use ($search, $rawPattern) {
+                        $inner->where('verses.search_title', 'LIKE', '%' . $search . '%')
+                            ->orWhereHas('translations', function ($t) use ($rawPattern) {
+                                $t->where('locale', 'ar')->where('title', 'LIKE', $rawPattern);
+                            });
                     });
                 } else {
                     $q->where(function ($inner) use ($locale, $rawPattern) {
@@ -1459,21 +1558,34 @@ class CommonController extends ApiController
                     $q->orWhere('verses.keyword', 'LIKE', $likePattern)
                         ->orWhere('verses.description', 'LIKE', $likePattern);
                 }
-                $q->with('translations')->orderBy('verse_number', 'ASC');
+                $q->with(['translations' => function ($t) use ($preferredLocales) {
+                    $t->whereIn('locale', $preferredLocales);
+                }])->orderBy('verse_number', 'ASC');
             }]);
         } else {
             // VERSE / TOPIC mode — filter chapters to those that have at least one matching verse
+            if (!empty($explicitTarget)) {
+                $mainQuery->where('chapters.id', (int) $explicitTarget['chapter_id']);
+            }
+
             $mainQuery->whereHas('verses', $verseCondition);
 
             // Exact verse match sorts first
-            if ($isArabic) {
+            if (!empty($explicitTarget)) {
+                $mainQuery->orderByRaw('CASE WHEN chapters.id = ? THEN 0 ELSE 1 END', [(int) $explicitTarget['chapter_id']]);
+            } elseif ($isArabic) {
                 $mainQuery->orderByRaw(
                     "CASE WHEN EXISTS(
                         SELECT 1 FROM verses
                         WHERE verses.chapter_id = chapters.id
+                          AND verses.search_title LIKE ?
+                    ) THEN 0
+                    WHEN EXISTS(
+                        SELECT 1 FROM verses
+                        WHERE verses.chapter_id = chapters.id
                           AND verses.search_title = ?
-                    ) THEN 0 ELSE 1 END",
-                    [$search]
+                    ) THEN 1 ELSE 2 END",
+                    ['%' . $search . '%', $search]
                 );
             } else {
                 $mainQuery->orderByRaw(
@@ -1488,9 +1600,15 @@ class CommonController extends ApiController
                 );
             }
             // Eager-load matching verses with their translations.
-            $mainQuery->with(['verses' => function ($q) use ($verseCondition) {
+            $mainQuery->with(['verses' => function ($q) use ($verseCondition, $explicitTarget, $preferredLocales) {
                 $verseCondition($q);
-                $q->with('translations')->orderBy('verse_number', 'ASC');
+                $q->with(['translations' => function ($t) use ($preferredLocales) {
+                    $t->whereIn('locale', $preferredLocales);
+                }])->orderBy('verse_number', 'ASC');
+
+                if (!empty($explicitTarget)) {
+                    $q->orderByRaw('CASE WHEN verses.verse_number = ? THEN 0 ELSE 1 END', [(int) $explicitTarget['verse_number']]);
+                }
             }]);
         }
 
@@ -1501,20 +1619,912 @@ class CommonController extends ApiController
         // Cap at 20 matching verses per chapter for search result previews.
         // Note: Eloquent's limit() on eager loads is global (not per-model), so we truncate
         // here in PHP. DB load is fast (FULLTEXT indexed); the win is in serialization & payload.
-        return $mainQuery->paginate(5)->through(function ($chapter) use ($locale) {
+        $result = $mainQuery->paginate(5);
+
+        // Exact-only fallback for Arabic phrases: SQL collation/storage differences can miss
+        // valid verses, so run a normalized PHP containment pass (still exact phrase only).
+        if (count($result->items()) === 0 && $isArabic && !$isChapter) {
+            return $this->phpNormalizedArabicExactVerseFallback($request, $locale, $search, $searchTokens);
+        }
+
+        if ($isArabic && !$isChapter && !$this->hasAnyArabicExactVerseMatch($result->items(), $search, $locale)) {
+            return $this->phpNormalizedArabicExactVerseFallback($request, $locale, $search, $searchTokens);
+        }
+
+        $result->setCollection(
+            $result->getCollection()->map(function ($chapter) use ($locale, $search, $searchTokens, $isArabic, $request) {
+                $chapterTitle = $chapter->translations->firstWhere('locale', $locale)?->title
+                    ?? $chapter->translations->firstWhere('locale', 'ar')?->title
+                    ?? '';
+
+                $previewVerses = $this->rankVersesForSearch(
+                    $chapter->verses,
+                    $locale,
+                    $isArabic ? $search : trim((string) $request->keyword),
+                    $searchTokens,
+                    $isArabic
+                )->take(20)->values();
+
+                return [
+                    'id'           => (int) $chapter->id,
+                    'title'        => (string) $chapterTitle,
+                    'image'        => (string) $chapter->image,
+                    'verses_count' => (int) $chapter->verses_count,
+                    // Use resolve() directly — avoids a JSON encode+decode cycle compared to
+                    // response()->getData(true), while preserving the same {"data":[...]} envelope.
+                    'verses'       => VerseResource::collection($previewVerses)->resolve(),
+                ];
+            })->filter(function ($chapter) {
+                $versesPayload = $chapter['verses'] ?? [];
+                $versesData = is_array($versesPayload) && array_key_exists('data', $versesPayload)
+                    ? $versesPayload['data']
+                    : $versesPayload;
+
+                return is_array($versesData) && count($versesData) > 0;
+            })->values()
+        );
+
+        return $result;
+    }
+
+    protected function phpNormalizedArabicExactVerseFallback(Request $request, string $locale, string $normalizedSearch, array $searchTokens, bool $preferTokenFirst = false)
+    {
+        $normalizedSearch = $this->normalizeArabicForSearch($normalizedSearch);
+        $compactNormalizedSearch = $this->compactArabicForSearch($normalizedSearch);
+        $cacheKey = 'quran_php_norm_exact_v4_' . $locale . '_' . md5($normalizedSearch . ($request->page ?? 1));
+        // Avoid caching non-empty paginator objects (heavy serialization on Redis).
+
+        if ($normalizedSearch === '') {
+            $empty = Chapter::whereRaw('1=0')->paginate(5);
+            Cache::put($cacheKey, $empty, now()->addMinute());
+            return $empty;
+        }
+
+        // Token SQL can be significantly faster for long Arabic phrases, so optionally run it first.
+        if (empty($matchingVerseIds) && !empty($searchTokens) && $preferTokenFirst) {
+            $tokens = collect($searchTokens)
+                ->map(function ($token) {
+                    return $this->normalizeArabicForSearch((string) $token);
+                })
+                ->filter(function ($token) {
+                    return mb_strlen($token) >= 2;
+                })
+                ->unique()
+                ->take(6)
+                ->values()
+                ->all();
+
+            if (!empty($tokens)) {
+                $matchingVerseIds = DB::table('verses')
+                    ->where('status', 1)
+                    ->where(function ($q) use ($tokens) {
+                        foreach ($tokens as $token) {
+                            $q->where('search_title', 'LIKE', '%' . $token . '%');
+                        }
+                    })
+                    ->limit(2000)
+                    ->pluck('id')
+                    ->map(fn($id) => (int) $id)
+                    ->all();
+            }
+        }
+
+        // FULLTEXT phrase match on indexed search_title.
+        if (empty($matchingVerseIds)) {
+            $phraseQuery = '"' . str_replace('"', '', $normalizedSearch) . '"';
+            $matchingVerseIds = DB::table('verses')
+                ->where('status', 1)
+                ->whereRaw('MATCH(search_title) AGAINST(? IN BOOLEAN MODE)', [$phraseQuery])
+                ->limit(2000)
+                ->pluck('id')
+                ->map(fn($id) => (int) $id)
+                ->all();
+        }
+
+        // Secondary SQL path: LIKE containment (still DB-side).
+        if (empty($matchingVerseIds)) {
+            $matchingVerseIds = DB::table('verses')
+                ->where('status', 1)
+                ->where(function ($q) use ($normalizedSearch, $compactNormalizedSearch) {
+                    $q->where('search_title', 'LIKE', '%' . $normalizedSearch . '%');
+
+                    if ($compactNormalizedSearch !== '') {
+                        $q->orWhereRaw('REPLACE(search_title, " ", "") LIKE ?', ['%' . $compactNormalizedSearch . '%']);
+                    }
+                })
+                ->limit(2000)
+                ->pluck('id')
+                ->map(fn($id) => (int) $id)
+                ->all();
+        }
+
+        // In normal mode, token containment runs after fulltext/LIKE.
+        if (empty($matchingVerseIds) && !empty($searchTokens) && !$preferTokenFirst) {
+            $tokens = collect($searchTokens)
+                ->map(function ($token) {
+                    return $this->normalizeArabicForSearch((string) $token);
+                })
+                ->filter(function ($token) {
+                    return mb_strlen($token) >= 2;
+                })
+                ->unique()
+                ->take(6)
+                ->values()
+                ->all();
+
+            if (!empty($tokens)) {
+                $matchingVerseIds = DB::table('verses')
+                    ->where('status', 1)
+                    ->where(function ($q) use ($tokens) {
+                        foreach ($tokens as $token) {
+                            $q->where('search_title', 'LIKE', '%' . $token . '%');
+                        }
+                    })
+                    ->limit(2000)
+                    ->pluck('id')
+                    ->map(fn($id) => (int) $id)
+                    ->all();
+            }
+        }
+
+        // Optional deep fallback: accurate but slower on large datasets.
+        $allowDeepPhpFallback = (bool) config('services.elasticsearch.deep_php_fallback', env('QURAN_DEEP_PHP_FALLBACK', true));
+        if (empty($matchingVerseIds) && $allowDeepPhpFallback) {
+            $tokenPrefilter = '';
+            foreach ($searchTokens as $token) {
+                $normalizedToken = $this->normalizeArabicForSearch((string) $token);
+                if (mb_strlen($normalizedToken) >= 2) {
+                    $tokenPrefilter = $normalizedToken;
+                    break;
+                }
+            }
+
+            $candidateQuery = DB::table('verses')
+                ->select(['id', 'search_title'])
+                ->where('status', 1)
+                ->orderBy('id');
+
+            if ($tokenPrefilter !== '') {
+                $candidateQuery->where('search_title', 'LIKE', '%' . $tokenPrefilter . '%');
+            }
+
+            $candidateQuery->chunk(1000, function ($rows) use ($normalizedSearch, $compactNormalizedSearch, &$matchingVerseIds) {
+                foreach ($rows as $row) {
+                    $normalizedTitle = $this->normalizeArabicForSearch((string) $row->search_title);
+                    if ($normalizedTitle === '' || $normalizedSearch === '') {
+                        continue;
+                    }
+
+                    if ($this->arabicPhraseContains($normalizedTitle, $normalizedSearch, $compactNormalizedSearch)) {
+                        $matchingVerseIds[] = (int) $row->id;
+                    }
+                }
+            });
+
+            $matchingVerseIds = array_values(array_unique($matchingVerseIds));
+        }
+
+        if (empty($matchingVerseIds)) {
+            $empty = Chapter::whereRaw('1=0')->paginate(5);
+            Cache::put($cacheKey, $empty, now()->addMinute());
+            return $empty;
+        }
+
+        $result = $this->buildLeanQuranResultFromVerseIds($matchingVerseIds, $locale, (int) ($request->page ?? 1));
+
+        return $result;
+    }
+
+    protected function searchVersesFromElastic(Request $request, string $locale, string $normalizedSearch)
+    {
+        $host = rtrim((string) config('services.elasticsearch.host', env('ELASTICSEARCH_HOST', '')), '/');
+        $index = (string) config('services.elasticsearch.quran_verses_index', env('ELASTICSEARCH_QURAN_VERSES_INDEX', 'verses'));
+        $enabled = (bool) config('services.elasticsearch.enabled', env('ELASTICSEARCH_ENABLED', false));
+
+        // Circuit breaker: if ES recently failed, skip network call briefly.
+        $unavailableKey = 'quran_es_unavailable_v1';
+        if (Cache::has($unavailableKey)) {
+            return null;
+        }
+
+        if (!$enabled || $host === '' || $index === '' || $normalizedSearch === '') {
+            return null;
+        }
+
+        $cacheKey = 'quran_es_exact_v1_' . $locale . '_' . md5($normalizedSearch . ($request->page ?? 1));
+        if (Cache::has($cacheKey)) {
+            return Cache::get($cacheKey);
+        }
+
+        $payload = [
+            'size' => 200,
+            '_source' => ['id', 'chapter_id', 'verse_number'],
+            'query' => [
+                'bool' => [
+                    'should' => [
+                        ['match_phrase' => ['search_title' => $normalizedSearch]],
+                        ['match' => ['search_title' => ['query' => $normalizedSearch, 'operator' => 'and']]],
+                    ],
+                    'minimum_should_match' => 1,
+                ],
+            ],
+        ];
+
+        try {
+            $configuredTimeout = (float) config('services.elasticsearch.timeout', 2);
+            $effectiveTimeout = max(1, (int) ceil(min(1.0, $configuredTimeout)));
+
+            $response = Http::timeout($effectiveTimeout)
+                ->acceptJson()
+                ->post($host . '/' . $index . '/_search', $payload);
+
+            if (!$response->successful()) {
+                Cache::put($unavailableKey, 1, now()->addSeconds(45));
+                return null;
+            }
+
+            $hits = $response->json('hits.hits', []);
+            if (!is_array($hits) || empty($hits)) {
+                $empty = Chapter::whereRaw('1=0')->paginate(5);
+                Cache::put($cacheKey, $empty, now()->addMinute());
+                return $empty;
+            }
+
+            $verseIds = [];
+            foreach ($hits as $hit) {
+                $sourceId = $hit['_source']['id'] ?? null;
+                $docId = $hit['_id'] ?? null;
+                $id = is_numeric($sourceId) ? (int) $sourceId : (is_numeric($docId) ? (int) $docId : null);
+                if ($id !== null) {
+                    $verseIds[] = $id;
+                }
+            }
+
+            $verseIds = array_values(array_unique($verseIds));
+            if (empty($verseIds)) {
+                $empty = Chapter::whereRaw('1=0')->paginate(5);
+                Cache::put($cacheKey, $empty, now()->addMinute());
+                return $empty;
+            }
+
+            $result = $this->buildQuranResultFromVerseIds($verseIds, $locale);
+            Cache::put($cacheKey, $result, now()->addMinutes(10));
+            return $result;
+        } catch (\Throwable $e) {
+            Cache::put($unavailableKey, 1, now()->addSeconds(45));
+            return null;
+        }
+    }
+
+    protected function buildQuranResultFromVerseIds(array $verseIds, string $locale)
+    {
+        return $this->buildLeanQuranResultFromVerseIds($verseIds, $locale, 1);
+    }
+
+    protected function buildLeanQuranResultFromVerseIds(array $verseIds, string $locale, int $page = 1)
+    {
+        $verseIds = array_values(array_unique(array_map('intval', $verseIds)));
+        if (empty($verseIds)) {
+            return Chapter::whereRaw('1=0')->paginate(5);
+        }
+
+        $chapterRows = DB::table('chapters')
+            ->leftJoin('chapter_translations as ct_locale', function ($join) use ($locale) {
+                $join->on('ct_locale.chapter_id', '=', 'chapters.id')
+                    ->where('ct_locale.locale', '=', $locale);
+            })
+            ->leftJoin('chapter_translations as ct_ar', function ($join) {
+                $join->on('ct_ar.chapter_id', '=', 'chapters.id')
+                    ->where('ct_ar.locale', '=', 'ar');
+            })
+            ->join('verses', 'verses.chapter_id', '=', 'chapters.id')
+            ->where('chapters.status', 1)
+            ->where('chapters.for_kids', 0)
+            ->whereIn('verses.id', $verseIds)
+            ->groupBy('chapters.id', 'chapters.image', 'ct_locale.title', 'ct_ar.title')
+            ->orderBy('chapters.id', 'ASC')
+            ->select([
+                'chapters.id',
+                'chapters.image',
+                DB::raw('COALESCE(ct_locale.title, ct_ar.title, "") as chapter_title'),
+                DB::raw('(SELECT COUNT(*) FROM verses v2 WHERE v2.chapter_id = chapters.id) as verses_count'),
+            ])
+            ->forPage($page, 5)
+            ->get();
+
+        $chapterIds = $chapterRows->pluck('id')->map(fn($id) => (int) $id)->all();
+        if (empty($chapterIds)) {
+            return Chapter::whereRaw('1=0')->paginate(5);
+        }
+
+        $verseRows = DB::table('verses')
+            ->leftJoin('verse_translations as vt_locale', function ($join) use ($locale) {
+                $join->on('vt_locale.verse_id', '=', 'verses.id')
+                    ->where('vt_locale.locale', '=', $locale);
+            })
+            ->leftJoin('verse_translations as vt_ar', function ($join) {
+                $join->on('vt_ar.verse_id', '=', 'verses.id')
+                    ->where('vt_ar.locale', '=', 'ar');
+            })
+            ->whereIn('verses.id', $verseIds)
+            ->orderBy('verses.chapter_id', 'ASC')
+            ->orderBy('verses.verse_number', 'ASC')
+            ->select([
+                'verses.id',
+                'verses.chapter_id',
+                'verses.verse_number',
+                'verses.status',
+                'verses.created_at',
+                'verses.updated_at',
+                'verses.description',
+                'verses.keyword',
+                DB::raw('COALESCE(vt_locale.title, vt_ar.title, "") as verse_title'),
+                DB::raw('COALESCE(vt_ar.title, "") as ar_title'),
+            ])
+            ->get()
+            ->groupBy('chapter_id');
+
+        $items = collect($chapterRows)->map(function ($chapter) use ($verseRows) {
+            $chapterVerses = collect($verseRows->get($chapter->id, collect()))
+                ->take(20)
+                ->map(function ($verse) {
+                    return [
+                        'id' => (int) $verse->id,
+                        'verse_title' => (string) $verse->verse_title,
+                        'ar_title' => (string) $verse->ar_title,
+                        'verse_number' => (int) $verse->verse_number,
+                        'chapter_id' => (int) $verse->chapter_id,
+                        'status' => (int) $verse->status,
+                        'created_at' => (string) $verse->created_at,
+                        'updated_at' => (string) $verse->updated_at,
+                        'description' => (string) ($verse->description ?? ''),
+                        'keyword' => (string) ($verse->keyword ?? ''),
+                    ];
+                })
+                ->values()
+                ->all();
+
+            return [
+                'id' => (int) $chapter->id,
+                'title' => (string) $chapter->chapter_title,
+                'image' => (string) $chapter->image,
+                'verses_count' => (int) $chapter->verses_count,
+                'verses' => $chapterVerses,
+            ];
+        })->filter(function ($chapter) {
+            return !empty($chapter['verses']);
+        })->values();
+
+        return new \Illuminate\Pagination\LengthAwarePaginator(
+            $items,
+            count($chapterIds),
+            5,
+            $page,
+            ['path' => request()->url(), 'pageName' => 'page']
+        );
+    }
+
+    protected function hasAnyArabicExactVerseMatch(array $chapters, string $normalizedSearch, string $locale): bool
+    {
+        $normalizedSearch = $this->normalizeArabicForSearch($normalizedSearch);
+        $compactNormalizedSearch = $this->compactArabicForSearch($normalizedSearch);
+        if ($normalizedSearch === '') {
+            return false;
+        }
+
+        foreach ($chapters as $chapter) {
+            if (!isset($chapter->verses)) {
+                continue;
+            }
+
+            foreach ($chapter->verses as $verse) {
+                $title = $verse->translations->firstWhere('locale', 'ar')?->title
+                    ?? $verse->translations->firstWhere('locale', $locale)?->title
+                    ?? '';
+
+                $candidate = (string) ($verse->search_title ?? '');
+                if ($candidate === '') {
+                    $candidate = $title;
+                }
+
+                if ($candidate !== '' && $this->arabicPhraseContains(
+                    $this->normalizeArabicForSearch($candidate),
+                    $normalizedSearch,
+                    $compactNormalizedSearch
+                )) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    protected function fallbackSearchVerses(Request $request, string $locale, string $subType, string $search, string $rawPattern, string $likePattern, bool $isArabic, array $searchTokens = [])
+    {
+        $isChapter = ($subType === 'CHAPTER');
+        $isTopic = ($subType === 'TOPIC');
+
+        $verseLikeCondition = function ($q) use ($locale, $isArabic, $search, $rawPattern, $isTopic, $likePattern) {
+            $q->where(function ($inner) use ($locale, $isArabic, $search, $rawPattern) {
+                if ($isArabic) {
+                    $inner->where('verses.search_title', 'LIKE', '%' . $search . '%');
+                    $inner->orWhereHas('translations', function ($t) use ($rawPattern) {
+                        $t->where('locale', 'ar')->where('title', 'LIKE', $rawPattern);
+                    });
+                }
+
+                $inner->orWhereHas('translations', function ($t) use ($locale, $rawPattern) {
+                    $t->where('locale', $locale)->where('title', 'LIKE', $rawPattern);
+                });
+            });
+
+            if ($isTopic) {
+                $q->orWhere('verses.keyword', 'LIKE', $likePattern)
+                    ->orWhere('verses.description', 'LIKE', $likePattern);
+            }
+        };
+
+        $verseTokenCondition = function ($q) use ($searchTokens) {
+            if (empty($searchTokens)) {
+                return;
+            }
+
+            $q->where(function ($tokenQ) use ($searchTokens) {
+                foreach (array_slice($searchTokens, 0, 8) as $token) {
+                    $tokenQ->where('verses.search_title', 'LIKE', '%' . $token . '%');
+                }
+            });
+        };
+
+        $fallback = Chapter::select(['chapters.id', 'chapters.image'])
+            ->with('translations')
+            ->where('chapters.status', 1)
+            ->where('chapters.for_kids', 0);
+
+        if ($isChapter) {
+            $fallback->where(function ($q) use ($locale, $isArabic, $search, $rawPattern, $searchTokens) {
+                if ($isArabic) {
+                    $q->where('chapters.search_title', 'LIKE', '%' . $search . '%');
+                    $q->orWhereHas('translations', function ($t) use ($rawPattern) {
+                        $t->where('locale', 'ar')->where('title', 'LIKE', $rawPattern);
+                    });
+                }
+
+                $q->orWhereHas('translations', function ($t) use ($locale, $rawPattern) {
+                    $t->where('locale', $locale)->where('title', 'LIKE', $rawPattern);
+                });
+
+                if ($isArabic && !empty($searchTokens)) {
+                    $q->orWhere(function ($tokenQ) use ($searchTokens) {
+                        foreach (array_slice($searchTokens, 0, 6) as $token) {
+                            $tokenQ->where('chapters.search_title', 'LIKE', '%' . $token . '%');
+                        }
+                    });
+                }
+            });
+
+            $fallback->with(['verses' => function ($q) use ($verseLikeCondition, $verseTokenCondition) {
+                $q->where(function ($inner) use ($verseLikeCondition, $verseTokenCondition) {
+                    $verseLikeCondition($inner);
+                    $inner->orWhere(function ($orQ) use ($verseTokenCondition) {
+                        $verseTokenCondition($orQ);
+                    });
+                });
+                $q->with('translations')->orderBy('verse_number', 'ASC');
+            }]);
+        } else {
+            $fallback->whereHas('verses', function ($q) use ($verseLikeCondition, $verseTokenCondition) {
+                $q->where(function ($inner) use ($verseLikeCondition, $verseTokenCondition) {
+                    $verseLikeCondition($inner);
+                    $inner->orWhere(function ($orQ) use ($verseTokenCondition) {
+                        $verseTokenCondition($orQ);
+                    });
+                });
+            })
+                ->with(['verses' => function ($q) use ($verseLikeCondition, $verseTokenCondition) {
+                    $q->where(function ($inner) use ($verseLikeCondition, $verseTokenCondition) {
+                        $verseLikeCondition($inner);
+                        $inner->orWhere(function ($orQ) use ($verseTokenCondition) {
+                            $verseTokenCondition($orQ);
+                        });
+                    });
+                    $q->with('translations')->orderBy('verse_number', 'ASC');
+                }]);
+        }
+
+        $fallback->withCount('verses')->orderBy('chapters.id', 'ASC');
+
+        $fallbackResult = $fallback->paginate(5);
+
+        // Final fallback: diacritics-insensitive PHP normalization against Arabic verse titles.
+        // Trigger only when SQL fulltext + SQL LIKE pipelines both return no rows.
+        if (count($fallbackResult->items()) === 0 && $isArabic && !$isChapter) {
+            return $this->phpNormalizedArabicVerseFallback($request, $locale, $search, $searchTokens);
+        }
+
+        return $fallbackResult->through(function ($chapter) use ($locale, $search, $searchTokens, $isArabic, $request) {
             $chapterTitle = $chapter->translations->firstWhere('locale', $locale)?->title
                 ?? $chapter->translations->firstWhere('locale', 'ar')?->title
                 ?? '';
+
+            $previewVerses = $this->rankVersesForSearch(
+                $chapter->verses,
+                $locale,
+                $isArabic ? $search : trim((string) $request->keyword),
+                $searchTokens,
+                $isArabic
+            )->values();
 
             return [
                 'id'           => (int) $chapter->id,
                 'title'        => (string) $chapterTitle,
                 'image'        => (string) $chapter->image,
                 'verses_count' => (int) $chapter->verses_count,
-                // Use resolve() directly — avoids a JSON encode+decode cycle compared to
-                // response()->getData(true), while preserving the same {"data":[...]} envelope.
-                'verses'       => VerseResource::collection($chapter->verses)->response()->getData(true),
+                'verses'       => VerseResource::collection($previewVerses)->response()->getData(true),
             ];
         });
+    }
+
+    protected function phpNormalizedArabicVerseFallback(Request $request, string $locale, string $normalizedSearch, array $searchTokens)
+    {
+        $cacheKey = 'quran_php_norm_fallback_' . $locale . '_' . md5($normalizedSearch . ($request->page ?? 1));
+        if (Cache::has($cacheKey)) {
+            return Cache::get($cacheKey);
+        }
+
+        $tokenSet = array_slice(array_values(array_unique($searchTokens)), 0, 10);
+        $matchingVerseIds = [];
+
+        DB::table('verse_translations')
+            ->select(['verse_id', 'title'])
+            ->where('locale', 'ar')
+            ->orderBy('verse_id')
+            ->chunk(1000, function ($rows) use ($normalizedSearch, $tokenSet, &$matchingVerseIds) {
+                foreach ($rows as $row) {
+                    $normalizedTitle = normalizedArabic((string) $row->title);
+                    if ($normalizedTitle === '') {
+                        continue;
+                    }
+
+                    $isMatch = str_contains($normalizedTitle, $normalizedSearch);
+                    if (!$isMatch && !empty($tokenSet)) {
+                        $matchedTokens = 0;
+                        foreach ($tokenSet as $token) {
+                            if (str_contains($normalizedTitle, $token)) {
+                                $matchedTokens++;
+                            }
+                        }
+
+                        $requiredMatches = max(3, (int) ceil(count($tokenSet) * 0.6));
+                        $isMatch = $matchedTokens >= $requiredMatches;
+                    }
+
+                    if ($isMatch) {
+                        $matchingVerseIds[] = (int) $row->verse_id;
+                    }
+                }
+            });
+
+        $matchingVerseIds = array_values(array_unique($matchingVerseIds));
+        if (empty($matchingVerseIds)) {
+            $empty = Chapter::whereRaw('1=0')->paginate(5);
+            Cache::put($cacheKey, $empty, now()->addMinute());
+            return $empty;
+        }
+
+        $result = Chapter::select(['chapters.id', 'chapters.image'])
+            ->with('translations')
+            ->where('chapters.status', 1)
+            ->where('chapters.for_kids', 0)
+            ->whereHas('verses', function ($q) use ($matchingVerseIds) {
+                $q->whereIn('verses.id', $matchingVerseIds);
+            })
+            ->with(['verses' => function ($q) use ($matchingVerseIds) {
+                $q->whereIn('verses.id', $matchingVerseIds)
+                    ->with('translations')
+                    ->orderBy('verse_number', 'ASC');
+            }])
+            ->withCount('verses')
+            ->orderBy('chapters.id', 'ASC')
+            ->paginate(5)
+            ->through(function ($chapter) use ($locale, $normalizedSearch, $searchTokens) {
+                $chapterTitle = $chapter->translations->firstWhere('locale', $locale)?->title
+                    ?? $chapter->translations->firstWhere('locale', 'ar')?->title
+                    ?? '';
+
+                $previewVerses = $this->rankVersesForSearch(
+                    $chapter->verses,
+                    $locale,
+                    $normalizedSearch,
+                    $searchTokens,
+                    true
+                )->values();
+
+                return [
+                    'id'           => (int) $chapter->id,
+                    'title'        => (string) $chapterTitle,
+                    'image'        => (string) $chapter->image,
+                    'verses_count' => (int) $chapter->verses_count,
+                    'verses'       => VerseResource::collection($previewVerses)->response()->getData(true),
+                ];
+            });
+
+        Cache::put($cacheKey, $result, now()->addMinutes(30));
+        return $result;
+    }
+
+    protected function rankVersesForSearch($verses, string $locale, string $query, array $tokens, bool $isArabic)
+    {
+        $queryPrepared = $isArabic ? $this->normalizeArabicForSearch($query) : mb_strtolower(trim($query), 'UTF-8');
+        $tokenLimit = array_slice($tokens, 0, 12);
+
+        return collect($verses)
+            ->map(function ($verse) use ($locale, $queryPrepared, $tokenLimit, $isArabic) {
+                if ($isArabic) {
+                    // For Arabic exact search, prefer indexed search_title to keep
+                    // consistency with DB-side matching/fallback logic.
+                    $title = (string) ($verse->search_title ?? '');
+                    if ($title === '') {
+                        $title = $verse->translations->firstWhere('locale', 'ar')?->title
+                            ?? $verse->translations->firstWhere('locale', $locale)?->title
+                            ?? '';
+                    }
+                } else {
+                    $title = $verse->translations->firstWhere('locale', $locale)?->title
+                        ?? $verse->translations->firstWhere('locale', 'ar')?->title
+                        ?? '';
+                }
+
+                $titlePrepared = $isArabic
+                    ? $this->normalizeArabicForSearch($title)
+                    : mb_strtolower(trim($title), 'UTF-8');
+
+                $score = 0;
+                $matchedTokens = 0;
+
+                if ($queryPrepared !== '' && $titlePrepared === $queryPrepared) {
+                    $score += 5000;
+                }
+                $containsPhrase = $isArabic
+                    ? $this->arabicPhraseContains($titlePrepared, $queryPrepared)
+                    : ($queryPrepared !== '' && str_contains($titlePrepared, $queryPrepared));
+
+                if ($containsPhrase) {
+                    $score += 3000;
+                }
+
+                foreach ($tokenLimit as $token) {
+                    if (str_contains($titlePrepared, $token)) {
+                        $matchedTokens++;
+                        $score += 120;
+                    }
+                }
+
+                if (!empty($tokenLimit)) {
+                    $coverage = $matchedTokens / max(1, count($tokenLimit));
+                    $score += (int) floor($coverage * 1000);
+                }
+
+                return [
+                    'verse' => $verse,
+                    'score' => $score,
+                    'contains_phrase' => $containsPhrase,
+                    'matched_tokens' => $matchedTokens,
+                    'token_count' => count($tokenLimit),
+                    'verse_number' => (int) ($verse->verse_number ?? 0),
+                ];
+            })
+            ->filter(function ($item) use ($isArabic) {
+                // Exact phrase-only output for Quran search.
+                if ($isArabic) {
+                    return $item['contains_phrase'];
+                }
+
+                return $item['contains_phrase'] || $item['score'] > 0;
+            })
+            ->sort(function ($a, $b) {
+                if ($a['score'] === $b['score']) {
+                    return $a['verse_number'] <=> $b['verse_number'];
+                }
+
+                return $b['score'] <=> $a['score'];
+            })
+            ->pluck('verse')
+            ->values();
+    }
+
+    protected function parseArabicChapterVerseTarget(string $keyword): ?array
+    {
+        $keyword = trim($keyword);
+        if ($keyword === '') {
+            return null;
+        }
+
+        $pattern = '/^(.+?)\s*(?:رقم|اية|آية|الاية|الايه)\s*[:\-]?\s*([0-9٠-٩]+)$/u';
+        if (!preg_match($pattern, $keyword, $matches)) {
+            return null;
+        }
+
+        $chapterTitleRaw = trim((string) ($matches[1] ?? ''));
+        $verseNumber = $this->toLatinDigits((string) ($matches[2] ?? ''));
+        if ($chapterTitleRaw === '' || !ctype_digit($verseNumber)) {
+            return null;
+        }
+
+        $verseNumber = (int) $verseNumber;
+        if ($verseNumber <= 0) {
+            return null;
+        }
+
+        $chapterNormalized = $this->normalizeArabicForSearch($chapterTitleRaw);
+        if ($chapterNormalized === '') {
+            return null;
+        }
+
+        $chapter = Chapter::query()
+            ->select(['chapters.id'])
+            ->where('chapters.status', 1)
+            ->where('chapters.for_kids', 0)
+            ->where(function ($q) use ($chapterNormalized, $chapterTitleRaw) {
+                $q->where('chapters.search_title', $chapterNormalized)
+                    ->orWhereHas('translations', function ($t) use ($chapterTitleRaw) {
+                        $t->where('locale', 'ar')->where('title', $chapterTitleRaw);
+                    })
+                    ->orWhereHas('translations', function ($t) use ($chapterTitleRaw) {
+                        $t->where('locale', 'ar')->where('title', 'LIKE', '%' . $chapterTitleRaw . '%');
+                    });
+            })
+            ->orderByRaw('CASE WHEN chapters.search_title = ? THEN 0 ELSE 1 END', [$chapterNormalized])
+            ->first();
+
+        if (!$chapter) {
+            return null;
+        }
+
+        return [
+            'chapter_id' => (int) $chapter->id,
+            'verse_number' => $verseNumber,
+        ];
+    }
+
+    protected function toLatinDigits(string $value): string
+    {
+        return strtr($value, [
+            '٠' => '0',
+            '١' => '1',
+            '٢' => '2',
+            '٣' => '3',
+            '٤' => '4',
+            '٥' => '5',
+            '٦' => '6',
+            '٧' => '7',
+            '٨' => '8',
+            '٩' => '9',
+        ]);
+    }
+
+    protected function normalizeArabicForSearch(string $value): string
+    {
+        $normalized = (string) $value;
+
+        // Guard against malformed UTF-8 payloads coming from clients/terminals.
+        if (!mb_check_encoding($normalized, 'UTF-8')) {
+            $converted = @iconv('UTF-8', 'UTF-8//IGNORE', $normalized);
+            if ($converted !== false) {
+                $normalized = (string) $converted;
+            }
+        }
+
+        // Normalize Alef variants but preserve hamza-bearing letters like ئ / ؤ.
+        $normalized = str_replace(["\u{0622}", "\u{0623}", "\u{0625}", "\u{0671}"], "\u{0627}", $normalized);
+        // Fold hamza-bearing forms to tolerant search forms to match legacy indexed rows.
+        $normalized = str_replace(["\u{0626}", "\u{0621}"], "\u{0627}", $normalized);
+        $normalized = str_replace("\u{0624}", "\u{0648}", $normalized);
+        // Normalize alef maqsura to yeh for consistent comparisons.
+        $normalized = str_replace("\u{0649}", "\u{064A}", $normalized);
+        // Expand Allah ligature.
+        $normalized = str_replace("\u{FDF2}", "\u{0627}\u{0644}\u{0644}\u{0647}", $normalized);
+
+        // Remove Quranic annotations and tashkeel.
+        $normalized = preg_replace('/[\x{0610}-\x{061A}\x{064B}-\x{065F}\x{0670}\x{06D6}-\x{06ED}]/u', '', $normalized) ?? $normalized;
+        // Remove tatweel and format chars.
+        $normalized = str_replace("\u{0640}", '', (string) $normalized);
+        $normalized = preg_replace('/\p{Cf}+/u', '', (string) $normalized) ?? $normalized;
+
+        // Keep only letters/numbers/spaces.
+        $normalized = preg_replace('/[^\p{L}\p{N}\s]+/u', '', (string) $normalized) ?? $normalized;
+        $normalized = preg_replace('/\s+/u', ' ', (string) $normalized) ?? $normalized;
+        // Some hamza folds can produce duplicated Alef (e.g., خاسئا -> خاساا).
+        $normalized = preg_replace('/\x{0627}{2,}/u', "\x{0627}", (string) $normalized) ?? $normalized;
+
+        // Final fallback keeps older normalizer behavior if strict path collapses.
+        if (trim((string) $normalized) === '') {
+            $legacy = trim((string) normalizedArabic($value));
+            if ($legacy !== '') {
+                return $legacy;
+            }
+        }
+
+        return trim((string) $normalized);
+    }
+
+    protected function compactArabicForSearch(string $value): string
+    {
+        $normalized = $this->normalizeArabicForSearch($value);
+        return preg_replace('/\s+/u', '', $normalized) ?? '';
+    }
+
+    protected function arabicPhraseContains(string $haystackNormalized, string $needleNormalized, ?string $compactNeedle = null): bool
+    {
+        if ($haystackNormalized === '' || $needleNormalized === '') {
+            return false;
+        }
+
+        if (str_contains($haystackNormalized, $needleNormalized)) {
+            return true;
+        }
+
+        $compactNeedle = $compactNeedle ?? $this->compactArabicForSearch($needleNormalized);
+        if ($compactNeedle === '') {
+            return false;
+        }
+
+        $compactHaystack = $this->compactArabicForSearch($haystackNormalized);
+        if ($compactHaystack !== '' && str_contains($compactHaystack, $compactNeedle)) {
+            return true;
+        }
+
+        // Hamza-agnostic key comparison for legacy indexed shapes.
+        $hamzaLooseHaystack = $this->hamzaLooseMatchKey($haystackNormalized);
+        $hamzaLooseNeedle = $this->hamzaLooseMatchKey($needleNormalized);
+        if ($hamzaLooseHaystack !== '' && $hamzaLooseNeedle !== '' && str_contains($hamzaLooseHaystack, $hamzaLooseNeedle)) {
+            return true;
+        }
+
+        // Backward-compatible loose path using legacy normalizer.
+        $looseHaystack = trim((string) normalizedArabic($haystackNormalized));
+        $looseNeedle = trim((string) normalizedArabic($needleNormalized));
+        if ($looseHaystack === '' || $looseNeedle === '') {
+            return false;
+        }
+
+        if (str_contains($looseHaystack, $looseNeedle)) {
+            return true;
+        }
+
+        $compactLooseHaystack = preg_replace('/\s+/u', '', $looseHaystack) ?? '';
+        $compactLooseNeedle = preg_replace('/\s+/u', '', $looseNeedle) ?? '';
+
+        return $compactLooseHaystack !== ''
+            && $compactLooseNeedle !== ''
+            && str_contains($compactLooseHaystack, $compactLooseNeedle);
+    }
+
+    protected function hamzaLooseMatchKey(string $value): string
+    {
+        $v = $this->normalizeArabicForSearch($value);
+        if ($v === '') {
+            return '';
+        }
+
+        // Remove hamza-bearing codepoints entirely for tolerant containment.
+        $v = str_replace(["\u{0621}", "\u{0624}", "\u{0626}"], '', $v);
+        $v = preg_replace('/\x{0627}{2,}/u', "\x{0627}", (string) $v);
+        $v = preg_replace('/\s+/u', '', (string) $v);
+
+        return trim((string) $v);
+    }
+
+    protected function extractArabicSearchTokens(string $normalizedSearch): array
+    {
+        $tokens = preg_split('/\s+/u', trim($normalizedSearch), -1, PREG_SPLIT_NO_EMPTY);
+        if (!is_array($tokens)) {
+            return [];
+        }
+
+        return array_values(array_filter(array_unique($tokens), function ($token) {
+            return mb_strlen($token, 'UTF-8') >= 2;
+        }));
     }
 }

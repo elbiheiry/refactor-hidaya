@@ -160,13 +160,10 @@ class ApiController extends BaseController
         //         ini_set( 'serialize_precision', -1 );
         header('Content-Type: application/json');
 
-        // PERFORMANCE FIX: Use authenticated user instead of querying database
-        // This was causing 1-2 second delay on every API call
-        if (request()->bearerToken() && Auth::check()) {
-            $user = Auth::user();
-            if ($user && $user->status != 1) {
-                $this->user_status = 'false';
-            }
+        // Avoid forcing a second auth guard resolution during response emission.
+        $user = request()->user();
+        if ($user && $user->status != 1) {
+            $this->user_status = 'false';
         }
 
         unset($_REQUEST['message_thumb']);

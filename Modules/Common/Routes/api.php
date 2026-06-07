@@ -17,6 +17,7 @@ Route::group(['middleware' => ['Apis']], function () {
     Route::post('pages/{slug}', [CommonController::class, 'getPages']);
     Route::post('faq', [CommonController::class, 'getFaq']);
     Route::get('group-image', [GroupController::class, 'getImage']);
+    Route::post('search', [CommonController::class, 'search']);
 });
 
 // Authenticated routes
@@ -40,6 +41,5 @@ Route::group(['middleware' => ['Apis', 'auth:api']], function () {
     Route::post('reciter-follower', [CommonController::class, 'reciter_follower']);
     Route::get('reciter-follower-list', [CommonController::class, 'reciter_follower_list']);
     Route::post('bookmark', [CommonController::class, 'bookmark']);
-    Route::post('search', [CommonController::class, 'search']);
     Route::post('contact-us', [CommonController::class, 'contactUs']);
 });
