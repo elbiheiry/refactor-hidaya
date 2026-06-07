@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Throwable;
 
 class IndexQuranVersesToElastic extends Command
 {
@@ -29,6 +30,10 @@ class IndexQuranVersesToElastic extends Command
 
         if ($host === '' || $index === '') {
             $this->error('Missing ELASTICSEARCH_HOST or ELASTICSEARCH_QURAN_VERSES_INDEX configuration.');
+            return self::FAILURE;
+        }
+
+        if (!$this->checkConnection($host)) {
             return self::FAILURE;
         }
 
@@ -72,9 +77,15 @@ class IndexQuranVersesToElastic extends Command
                     ], JSON_UNESCAPED_UNICODE) . "\n";
                 }
 
-                $response = Http::withBody($ndjson, 'application/x-ndjson')
-                    ->timeout(30)
-                    ->post("{$host}/_bulk");
+                try {
+                    $response = Http::withBody($ndjson, 'application/x-ndjson')
+                        ->timeout(30)
+                        ->post("{$host}/_bulk");
+                } catch (Throwable $e) {
+                    $failed += count($rows);
+                    $this->error('Bulk request connection failed: ' . $e->getMessage());
+                    return;
+                }
 
                 if (!$response->successful()) {
                     $failed += count($rows);
@@ -102,7 +113,11 @@ class IndexQuranVersesToElastic extends Command
             }, 'id');
 
         // Refresh once at the end so docs are immediately searchable.
-        Http::post("{$host}/{$index}/_refresh");
+        try {
+            Http::timeout(15)->post("{$host}/{$index}/_refresh");
+        } catch (Throwable $e) {
+            $this->warn('Index refresh request failed: ' . $e->getMessage());
+        }
 
         $this->newLine();
         $this->info("Done. Indexed: {$indexed}, Failed: {$failed}, Source rows: {$totalRows}");
@@ -114,33 +129,44 @@ class IndexQuranVersesToElastic extends Command
     {
         $this->warn("Reset enabled. Recreating index: {$index}");
 
-        // Ignore delete failures for missing index.
-        Http::timeout(15)->delete("{$host}/{$index}");
+        // Ignore delete failures for missing index, but surface connection failures.
+        try {
+            Http::timeout(15)->delete("{$host}/{$index}");
+        } catch (Throwable $e) {
+            $this->error('Failed to reach Elasticsearch for index delete: ' . $e->getMessage());
+            $this->line('Check ELASTICSEARCH_HOST and that Elasticsearch is listening on that address.');
+            return false;
+        }
 
-        $create = Http::timeout(15)->put("{$host}/{$index}", [
-            'settings' => [
-                'analysis' => [
-                    'analyzer' => [
-                        'arabic_custom' => [
-                            'type' => 'custom',
-                            'tokenizer' => 'standard',
-                            'filter' => ['lowercase', 'decimal_digit', 'arabic_normalization'],
+        try {
+            $create = Http::timeout(15)->put("{$host}/{$index}", [
+                'settings' => [
+                    'analysis' => [
+                        'analyzer' => [
+                            'arabic_custom' => [
+                                'type' => 'custom',
+                                'tokenizer' => 'standard',
+                                'filter' => ['lowercase', 'decimal_digit', 'arabic_normalization'],
+                            ],
                         ],
                     ],
                 ],
-            ],
-            'mappings' => [
-                'properties' => [
-                    'id' => ['type' => 'integer'],
-                    'chapter_id' => ['type' => 'integer'],
-                    'verse_number' => ['type' => 'integer'],
-                    'search_title' => [
-                        'type' => 'text',
-                        'analyzer' => 'arabic_custom',
+                'mappings' => [
+                    'properties' => [
+                        'id' => ['type' => 'integer'],
+                        'chapter_id' => ['type' => 'integer'],
+                        'verse_number' => ['type' => 'integer'],
+                        'search_title' => [
+                            'type' => 'text',
+                            'analyzer' => 'arabic_custom',
+                        ],
                     ],
                 ],
-            ],
-        ]);
+            ]);
+        } catch (Throwable $e) {
+            $this->error('Failed to reach Elasticsearch for index create: ' . $e->getMessage());
+            return false;
+        }
 
         if (!$create->successful()) {
             $this->error('Failed to create index: HTTP ' . $create->status());
@@ -149,5 +175,25 @@ class IndexQuranVersesToElastic extends Command
         }
 
         return true;
+    }
+
+    protected function checkConnection(string $host): bool
+    {
+        try {
+            $response = Http::timeout(8)->get($host);
+            if (!$response->successful()) {
+                $this->error('Elasticsearch health check failed: HTTP ' . $response->status());
+                $this->line('Host checked: ' . $host);
+                return false;
+            }
+
+            $this->info('Elasticsearch connection OK: ' . $host);
+            return true;
+        } catch (Throwable $e) {
+            $this->error('Cannot connect to Elasticsearch: ' . $e->getMessage());
+            $this->line('Host checked: ' . $host);
+            $this->line('If ES runs on another server, update ELASTICSEARCH_HOST in .env and run php artisan config:clear.');
+            return false;
+        }
     }
 }
