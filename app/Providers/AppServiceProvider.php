@@ -16,6 +16,8 @@ use Modules\Reciter\Entities\ReciterVerse;
 
 class AppServiceProvider extends ServiceProvider
 {
+    protected bool $isApiRequest = false;
+
     /**
      * Bootstrap any application services.
      *
@@ -64,6 +66,29 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register()
     {
+        $this->isApiRequest = $this->detectApiRequest();
+
+        if ($this->app->runningInConsole()) {
+            $this->app->register(\Laravel\Tinker\TinkerServiceProvider::class);
+        }
+
         Passport::ignoreMigrations();
+
+        if (!$this->isApiRequest || $this->app->runningInConsole()) {
+            $this->app->register(\Collective\Html\HtmlServiceProvider::class);
+            $this->app->register(\L5Swagger\L5SwaggerServiceProvider::class);
+
+            if ((bool) env('TELESCOPE_ENABLED', false)) {
+                $this->app->register(\App\Providers\TelescopeServiceProvider::class);
+            }
+        }
+    }
+
+    protected function detectApiRequest(): bool
+    {
+        $uri = (string) ($_SERVER['REQUEST_URI'] ?? '');
+        $path = ltrim(parse_url($uri, PHP_URL_PATH) ?? '', '/');
+
+        return str_starts_with($path, 'api/');
     }
 }

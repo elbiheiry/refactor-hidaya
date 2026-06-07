@@ -11,6 +11,26 @@ use Illuminate\Support\Str;
 
 class TenantResolverController extends ApiController
 {
+    public function tenants()
+    {
+        try {
+            $tenants = Tenant::query()
+                ->select(['id', 'name', 'url'])
+                ->orderBy('id')
+                ->get();
+
+            $this->status = 'true';
+            $this->message = 'Tenants retrieved successfully.';
+            $this->data = $tenants;
+        } catch (\Throwable $exception) {
+            $this->status = 'false';
+            $this->message = 'Something went wrong while retrieving tenants.';
+            $this->data = new \stdClass();
+        }
+
+        $this->response();
+    }
+
     /**
      * @OA\Get(
      *     path="/api/tenant/current",

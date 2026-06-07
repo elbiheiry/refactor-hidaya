@@ -332,7 +332,6 @@ class UserController extends ApiController
             'email' => 'required|email|unique:users,email,NULL,id,is_deleted,0',
             'phone_code' => 'required',
             'phone_number' => 'required|unique:users,phone_number,NULL,id,is_deleted,0',
-            'otp_code' => 'required',
             'device_type' => 'required',
             'device_id' => 'required',
             'password' => 'required|min:8',
@@ -341,78 +340,67 @@ class UserController extends ApiController
 
         $validator = Validator::make($request->all(), $rules, $message);
         if ($this->validate($validator)) {
-            $otp = UserOtp::where(['phone_code' => $request->phone_code, 'phone_number' => $request->phone_number, 'otp_code' => $input['otp_code']])->first();
-            if (isset($otp)) {
-                $input['status'] = 1;
-                $input['is_default_password'] = 0;
-                $input['password'] = Hash::make($input['password']);
 
-                if (!empty($request->file('profile_picture'))) {
-                    $extension = $request->file('profile_picture')->getClientOriginalExtension();
-                    if (in_array($extension, ['jpeg', 'jpg', 'JPG', 'JPEG', 'png', 'PNG', 'gif', 'GIF'])) {
-                        $fileNameExt = time() . rand();
-                        $fileName = $fileNameExt . '.' . $extension;
-                        $imagePath = 'users';
-                        $s = Storage::put($imagePath, $request->file('profile_picture'));
-                        $input['profile_picture'] = $s;
-                        //make thumb
-                        $thumb_path = 'users/thumb/' . $fileName;
-                        $image = Image::make($request->file('profile_picture')->getRealPath())->resize(100, 100);
-                        Storage::put($thumb_path, $image->stream());
-                        $input['thumb_image'] = $thumb_path;
-                    } else {
-                        $input['profile_picture'] = '';
-                        $input['thumb_image'] = '';
-                    }
+            if (!empty($request->file('profile_picture'))) {
+                $extension = $request->file('profile_picture')->getClientOriginalExtension();
+                if (in_array($extension, ['jpeg', 'jpg', 'JPG', 'JPEG', 'png', 'PNG', 'gif', 'GIF'])) {
+                    $fileNameExt = time() . rand();
+                    $fileName = $fileNameExt . '.' . $extension;
+                    $imagePath = 'users';
+                    $s = Storage::put($imagePath, $request->file('profile_picture'));
+                    $input['profile_picture'] = $s;
+                    //make thumb
+                    $thumb_path = 'users/thumb/' . $fileName;
+                    $image = Image::make($request->file('profile_picture')->getRealPath())->resize(100, 100);
+                    Storage::put($thumb_path, $image->stream());
+                    $input['thumb_image'] = $thumb_path;
                 } else {
                     $input['profile_picture'] = '';
                     $input['thumb_image'] = '';
                 }
-
-                $user = User::create($input);
-                $msg = trans('api_common.singup.user_add_success');
-                $otp->delete();
-
-                /* UserDevices */
-                if (!UserDevices::where('device_type', $input['device_type'])->where('user_id', $user->id)->exists()) {
-                    UserDevices::create([
-                        'user_id' => $user->id,
-                        'device_type' => $input['device_type'],
-                        'device_id' => $input['device_id']
-                    ]);
-                }
-                // $user->sendEmailVerificationNotification();
-                $token = $user->createToken(config('app.name'))->accessToken;
-                $user->is_plan_purchase = PlanPurchase::isPlanPurchase($user->id);
-                $this->status = "true";
-                $this->message = $msg;
-                $this->data = $user;
-                $this->token = $token;
             } else {
-                $this->status = "false";
-                $this->message = trans('api_user.forgot.invalid_otp');
-                $this->data = new \stdClass();
+                $input['profile_picture'] = '';
+                $input['thumb_image'] = '';
             }
+
+            $user = User::create($input);
+            $msg = trans('api_common.singup.user_add_success');
+
+            /* UserDevices */
+            if (!UserDevices::where('device_type', $input['device_type'])->where('user_id', $user->id)->exists()) {
+                UserDevices::create([
+                    'user_id' => $user->id,
+                    'device_type' => $input['device_type'],
+                    'device_id' => $input['device_id']
+                ]);
+            }
+            // $user->sendEmailVerificationNotification();
+            $token = $user->createToken(config('app.name'))->accessToken;
+            $user->is_plan_purchase = PlanPurchase::isPlanPurchase($user->id);
+            $this->status = "true";
+            $this->message = $msg;
+            $this->data = $user;
+            $this->token = $token;
         }
         $this->response();
     }
 
     /**
-     * Authenticate user with email and password
+     * Authenticate user with phone number and password
      *
      * @OA\Post(
      *     path="/api/login",
      *     tags={"Authentication"},
      *     summary="User login",
-     *     description="Authenticate user with email and password",
+     *     description="Authenticate user with phone number and password",
      *     @OA\RequestBody(
      *         required=true,
      *         @OA\JsonContent(
-     *             required={"email","password","device_type","device_id"},
-     *             @OA\Property(property="email", type="string", format="email", example="user@example.com"),
+     *             required={"phone_number","password"},
+     *             @OA\Property(property="phone_number", type="string", example="1234567890"),
      *             @OA\Property(property="password", type="string", format="password", example="password123", description="Minimum 8 characters"),
-     *             @OA\Property(property="device_type", type="string", enum={"ANDROID", "IOS"}, example="ANDROID"),
-     *             @OA\Property(property="device_id", type="string", example="device123")
+     *             @OA\Property(property="device_type", type="string", enum={"ANDROID", "IOS"}, example="ANDROID", nullable=true),
+     *             @OA\Property(property="device_id", type="string", example="device123", nullable=true)
      *         )
      *     ),
      *     @OA\Response(
@@ -446,14 +434,14 @@ class UserController extends ApiController
     public function login(Request $request)
     {
         $rules = [
-            'email' => 'required',
+            'phone_number' => 'required',
             'password' => 'required|min:8',
-            'device_type' => 'required',
-            'device_id' => 'required',
+            'device_type' => 'nullable',
+            'device_id' => 'nullable',
         ];
         $validator = Validator::make($request->all(), $rules);
         if ($this->validate($validator)) {
-            $user = User::where('email', $request->email)
+            $user = User::where('phone_number', $request->phone_number)
                 ->where('is_deleted', 0)
                 ->first();
             if (!$user) {
@@ -469,16 +457,18 @@ class UserController extends ApiController
                     $this->message = trans('api_user.user_status_block');
                 } else {
                     if (Hash::check($request->password, $user->password)) {
-                        $userDevice = UserDevices::where('device_type', $request->device_type)->where('user_id', $user->id)->first();
-                        if (!isset($userDevice)) {
-                            $userDevice = new UserDevices;
-                            $userDevice->user_id = $user->id;
-                            $userDevice->device_type = $request->device_type;
-                            $userDevice->device_id = $request->device_id;
-                        } else {
-                            $userDevice->device_id = $request->device_id;
+                        if (!empty($request->device_type) && !empty($request->device_id)) {
+                            $userDevice = UserDevices::where('device_type', $request->device_type)->where('user_id', $user->id)->first();
+                            if (!isset($userDevice)) {
+                                $userDevice = new UserDevices;
+                                $userDevice->user_id = $user->id;
+                                $userDevice->device_type = $request->device_type;
+                                $userDevice->device_id = $request->device_id;
+                            } else {
+                                $userDevice->device_id = $request->device_id;
+                            }
+                            $userDevice->save();
                         }
-                        $userDevice->save();
                         $user->is_plan_purchase = PlanPurchase::isPlanPurchase($user->id);
                         $token = $user->createToken(config('app.name'))->accessToken;
                         $this->status = "true";

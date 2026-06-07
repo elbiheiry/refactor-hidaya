@@ -6,6 +6,7 @@ use App\Models\Tenant;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 
 class SetTenant
 {
@@ -18,6 +19,28 @@ class SetTenant
      */
     public function handle(Request $request, Closure $next)
     {
+        // API requests are the hottest path. Handle them first to avoid unrelated
+        // web checks and to isolate tenant lookup timing.
+        if ($request->is('api/*')) {
+            $tenantId = $request->query('tenant_id')
+                ?? $request->header('X-Tenant-ID')
+                ?? $request->header('tenant_id')
+                ?? null;
+
+            if ($tenantId !== null && $tenantId !== '') {
+                $tenant = Cache::remember('tenant_by_id_' . $tenantId, now()->addMinutes(10), function () use ($tenantId) {
+                    return Tenant::find($tenantId);
+                });
+
+                if ($tenant) {
+                    $request->attributes->set('tenant', $tenant);
+                    app()->instance('tenant', $tenant);
+                }
+            }
+
+            return $next($request);
+        }
+
         $telescopePath = trim((string) config('telescope.path', 'telescope'), '/');
 
         // Livewire endpoints are outside the admin prefix; keep them reachable and
@@ -72,28 +95,6 @@ class SetTenant
             if ($request->is($routePattern)) {
                 return $next($request);
             }
-        }
-
-        // For API routes, try explicit tenant first, then fall back to the authenticated
-        // API user's tenant so tenant-scoped model queries remain isolated.
-        if ($request->is('api/*')) {
-            $apiUser = $request->user('api') ?? Auth::guard('api')->user();
-            $tenantId = $request->query('tenant_id')
-                ?? $request->header('X-Tenant-ID')
-                ?? $request->header('tenant_id')
-                ?? ($apiUser->tenant_id ?? null);
-
-            if ($tenantId) {
-                $tenant = Tenant::find($tenantId);
-                if ($tenant) {
-                    $request->attributes->set('tenant', $tenant);
-                    app()->instance('tenant', $tenant);
-                }
-            }
-
-            // For API requests without explicit tenant, do not force a default tenant.
-            // This avoids authenticating users against the wrong tenant scope.
-            return $next($request);
         }
 
         // For web routes, get tenant by domain

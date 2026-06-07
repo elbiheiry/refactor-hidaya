@@ -1,5 +1,7 @@
 <?php
 
+use Modules\User\Entities\User;
+
 return [
 
     /*
@@ -30,9 +32,17 @@ return [
     ],
 
     'stripe' => [
-        'model' => App\User::class,
+        'model' => User::class,
         'key' => env('STRIPE_KEY'),
         'secret' => env('STRIPE_SECRET'),
+    ],
+
+    'elasticsearch' => [
+        'enabled' => env('ELASTICSEARCH_ENABLED', false),
+        'host' => env('ELASTICSEARCH_HOST', ''),
+        'quran_verses_index' => env('ELASTICSEARCH_QURAN_VERSES_INDEX', 'verses'),
+        'timeout' => env('ELASTICSEARCH_TIMEOUT', 2),
+        'deep_php_fallback' => env('QURAN_DEEP_PHP_FALLBACK', true),
     ],
 
 ];
