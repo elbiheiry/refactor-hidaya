@@ -60,6 +60,9 @@ class DuaSubcategory extends Model implements HasAudio, TranslatableContract
     public function getIsFavouriteAttribute()
     {
         $user  = Auth::user();
+        if (!$user) {
+            return 0; // Guest users cannot have favorites
+        }
         $count = DuaSubcategoryFavourite::where(['user_id' => $user->id, 'dua_subcategory_id' => $this->id])->count() ?? 0;
         return $count;
     }
@@ -74,4 +77,3 @@ class DuaSubcategory extends Model implements HasAudio, TranslatableContract
         return $this->audio;
     }
 }
-

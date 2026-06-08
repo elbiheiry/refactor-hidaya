@@ -61,7 +61,11 @@ class AthkarSubcategory extends Model implements HasAudio, TranslatableContract
 
     public function getIsFavouriteAttribute()
     {
-        return AthkarSubcategoryFavourite::where(['user_id' => Auth::id(), 'athkar_subcategory_id' => $this->id])->count() ?? 0;
+        $userId = Auth::id();
+        if (!$userId) {
+            return 0; // Guest users cannot have favorites
+        }
+        return AthkarSubcategoryFavourite::where(['user_id' => $userId, 'athkar_subcategory_id' => $this->id])->count() ?? 0;
     }
 
     public function singer()

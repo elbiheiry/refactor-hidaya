@@ -57,7 +57,12 @@ class Reciter extends Model implements TranslatableContract
             return (int) $this->attributes['is_following'];
         }
 
-        return ReciterFollower::where('user_id', Auth::id())->where('reciter_id', $this->id)->count() ?? 0;
+        $userId = Auth::id();
+        if (!$userId) {
+            return 0; // Guest users cannot follow
+        }
+
+        return ReciterFollower::where('user_id', $userId)->where('reciter_id', $this->id)->count() ?? 0;
     }
 
     public function getNoOfFollowingAttribute()

@@ -123,8 +123,11 @@ class ReciterVerse extends Model implements HasAudio
 
     public function getIsFavouriteAttribute()
     {
-        $user_id = Auth::user()->id ?? 2;
-        $count = ReciterVerseFavourite::where(['user_id' => $user_id, 'reciter_verse_id' => $this->id])->count() ?? 0;
+        $user = Auth::user();
+        if (!$user) {
+            return 0; // Guest users cannot have favorites
+        }
+        $count = ReciterVerseFavourite::where(['user_id' => $user->id, 'reciter_verse_id' => $this->id])->count() ?? 0;
         return $count;
     }
 

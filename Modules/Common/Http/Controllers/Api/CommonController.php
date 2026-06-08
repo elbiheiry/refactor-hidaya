@@ -1643,7 +1643,8 @@ class CommonController extends ApiController
                     $locale,
                     $isArabic ? $search : trim((string) $request->keyword),
                     $searchTokens,
-                    $isArabic
+                    $isArabic,
+                    $subType
                 )->take(20)->values();
 
                 return [
@@ -1887,7 +1888,7 @@ class CommonController extends ApiController
                 return $empty;
             }
 
-            $result = $this->buildQuranResultFromVerseIds($verseIds, $locale);
+            $result = $this->buildQuranResultFromVerseIds($verseIds, $locale, (int) ($request->page ?? 1));
             Cache::put($cacheKey, $result, now()->addMinutes(10));
             return $result;
         } catch (\Throwable $e) {
@@ -1915,9 +1916,9 @@ class CommonController extends ApiController
         return $request;
     }
 
-    protected function buildQuranResultFromVerseIds(array $verseIds, string $locale)
+    protected function buildQuranResultFromVerseIds(array $verseIds, string $locale, int $page = 1)
     {
-        return $this->buildLeanQuranResultFromVerseIds($verseIds, $locale, 1);
+        return $this->buildLeanQuranResultFromVerseIds($verseIds, $locale, $page);
     }
 
     protected function buildLeanQuranResultFromVerseIds(array $verseIds, string $locale, int $page = 1)
@@ -1927,7 +1928,7 @@ class CommonController extends ApiController
             return Chapter::whereRaw('1=0')->paginate(5);
         }
 
-        $chapterRows = DB::table('chapters')
+        $chapterRowsAll = DB::table('chapters')
             ->leftJoin('chapter_translations as ct_locale', function ($join) use ($locale) {
                 $join->on('ct_locale.chapter_id', '=', 'chapters.id')
                     ->where('ct_locale.locale', '=', $locale);
@@ -1948,12 +1949,23 @@ class CommonController extends ApiController
                 DB::raw('COALESCE(ct_locale.title, ct_ar.title, "") as chapter_title'),
                 DB::raw('(SELECT COUNT(*) FROM verses v2 WHERE v2.chapter_id = chapters.id) as verses_count'),
             ])
-            ->forPage($page, 5)
             ->get();
 
+        $totalChapters = $chapterRowsAll->count();
+        if ($totalChapters === 0) {
+            return Chapter::whereRaw('1=0')->paginate(5);
+        }
+
+        $chapterRows = $chapterRowsAll->forPage($page, 5)->values();
         $chapterIds = $chapterRows->pluck('id')->map(fn($id) => (int) $id)->all();
         if (empty($chapterIds)) {
-            return Chapter::whereRaw('1=0')->paginate(5);
+            return new \Illuminate\Pagination\LengthAwarePaginator(
+                collect(),
+                $totalChapters,
+                5,
+                $page,
+                ['path' => request()->url(), 'pageName' => 'page']
+            );
         }
 
         $verseRows = DB::table('verses')
@@ -2016,7 +2028,7 @@ class CommonController extends ApiController
 
         return new \Illuminate\Pagination\LengthAwarePaginator(
             $items,
-            count($chapterIds),
+            $totalChapters,
             5,
             $page,
             ['path' => request()->url(), 'pageName' => 'page']
@@ -2162,7 +2174,7 @@ class CommonController extends ApiController
             return $this->phpNormalizedArabicVerseFallback($request, $locale, $search, $searchTokens);
         }
 
-        return $fallbackResult->through(function ($chapter) use ($locale, $search, $searchTokens, $isArabic, $request) {
+        return $fallbackResult->through(function ($chapter) use ($locale, $search, $searchTokens, $isArabic, $request, $subType) {
             $chapterTitle = $chapter->translations->firstWhere('locale', $locale)?->title
                 ?? $chapter->translations->firstWhere('locale', 'ar')?->title
                 ?? '';
@@ -2172,7 +2184,8 @@ class CommonController extends ApiController
                 $locale,
                 $isArabic ? $search : trim((string) $request->keyword),
                 $searchTokens,
-                $isArabic
+                $isArabic,
+                $subType
             )->values();
 
             return [
@@ -2257,7 +2270,8 @@ class CommonController extends ApiController
                     $locale,
                     $normalizedSearch,
                     $searchTokens,
-                    true
+                    true,
+                    'VERSE'
                 )->values();
 
                 return [
@@ -2273,10 +2287,11 @@ class CommonController extends ApiController
         return $result;
     }
 
-    protected function rankVersesForSearch($verses, string $locale, string $query, array $tokens, bool $isArabic)
+    protected function rankVersesForSearch($verses, string $locale, string $query, array $tokens, bool $isArabic, string $subType = 'VERSE')
     {
         $queryPrepared = $isArabic ? $this->normalizeArabicForSearch($query) : mb_strtolower(trim($query), 'UTF-8');
         $tokenLimit = array_slice($tokens, 0, 12);
+        $isVerseExactOnly = ($subType === 'VERSE');
 
         return collect($verses)
             ->map(function ($verse) use ($locale, $queryPrepared, $tokenLimit, $isArabic) {
@@ -2334,8 +2349,14 @@ class CommonController extends ApiController
                     'verse_number' => (int) ($verse->verse_number ?? 0),
                 ];
             })
-            ->filter(function ($item) use ($isArabic) {
-                // Exact phrase-only output for Quran search.
+            ->filter(function ($item) use ($isArabic, $isVerseExactOnly) {
+                // For VERSE search: return only exact phrase matches
+                if ($isVerseExactOnly) {
+                    // Only exact phrase match or exact title match (score >= 3000)
+                    return $item['score'] >= 3000;
+                }
+
+                // For TOPIC search: return both exact and looser matches, ranked by score
                 if ($isArabic) {
                     return $item['contains_phrase'];
                 }
