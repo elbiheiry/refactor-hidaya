@@ -15,9 +15,20 @@ class TenantResolverController extends ApiController
     {
         try {
             $tenants = Tenant::query()
-                ->select(['id', 'name', 'url'])
+                ->select(['id', 'name', 'phone_code', 'url', 'flag'])
+                ->where('status', 1)
                 ->orderBy('id')
-                ->get();
+                ->get()
+                ->map(function (Tenant $tenant) {
+                    return [
+                        'id' => $tenant->id,
+                        'name' => $tenant->name,
+                        'phone_code' => $tenant->phone_code,
+                        'url' => $tenant->url,
+                        'flag' => $tenant->flag_url,
+                    ];
+                })
+                ->values();
 
             $this->status = 'true';
             $this->message = 'Tenants retrieved successfully.';
@@ -85,10 +96,14 @@ class TenantResolverController extends ApiController
      *         )
      *     )
      * )
-     *
-     * @OA\Post(
-     *     path="/api/tenant/current",
-     *     operationId="postCurrentTenant",
+     *                     @OA\Property(property="name", type="string", example="Syria"),
+     *                     @OA\Property(property="country", type="string", example="Syria"),
+     *                     @OA\Property(property="phone_code", type="string", example="+963"),
+     *                     @OA\Property(property="short_code", type="string", example="sy"),
+     *                     @OA\Property(property="url", type="string", example="sy.hidaya.me"),
+     *                     @OA\Property(property="logo", type="string", nullable=true),
+     *                     @OA\Property(property="flag", type="string", nullable=true, example="Flag-Syria.png"),
+     *                     @OA\Property(property="flag_url", type="string", nullable=true, example="https://api.example.com/img/Flag-Syria.png")
      *     tags={"Location"},
      *     summary="Resolve current tenant",
      *     description="Resolves tenant from latitude/longitude first, then from IP address.",
@@ -262,14 +277,14 @@ class TenantResolverController extends ApiController
 
         $countryToTenant = config('tenant_geo.country_to_tenant', []);
         if ($countryCode && isset($countryToTenant[$countryCode])) {
-            $mapped = Tenant::whereRaw('LOWER(short_code) = ?', [strtolower($countryToTenant[$countryCode])])->first();
+            $mapped = Tenant::query()->where('status', 1)->whereRaw('LOWER(short_code) = ?', [strtolower($countryToTenant[$countryCode])])->first();
             if ($mapped) {
                 return $mapped;
             }
         }
 
         if ($countryCode) {
-            $byCode = Tenant::whereRaw('LOWER(short_code) = ?', [strtolower($countryCode)])->first();
+            $byCode = Tenant::query()->where('status', 1)->whereRaw('LOWER(short_code) = ?', [strtolower($countryCode)])->first();
             if ($byCode) {
                 return $byCode;
             }
@@ -279,9 +294,12 @@ class TenantResolverController extends ApiController
             $slug = Str::slug($countryName);
 
             $byName = Tenant::query()
-                ->whereRaw('LOWER(name) = ?', [strtolower($countryName)])
-                ->orWhereRaw('LOWER(short_code) = ?', [strtolower($countryName)])
-                ->orWhereRaw('LOWER(short_code) = ?', [str_replace('-', '', strtolower($slug))])
+                ->where('status', 1)
+                ->where(function ($query) use ($countryName, $slug) {
+                    $query->whereRaw('LOWER(name) = ?', [strtolower($countryName)])
+                        ->orWhereRaw('LOWER(short_code) = ?', [strtolower($countryName)])
+                        ->orWhereRaw('LOWER(short_code) = ?', [str_replace('-', '', strtolower($slug))]);
+                })
                 ->first();
 
             if ($byName) {
@@ -296,13 +314,13 @@ class TenantResolverController extends ApiController
     {
         $fallbackShortCode = config('tenant_geo.default_tenant_short_code');
         if ($fallbackShortCode) {
-            $tenant = Tenant::whereRaw('LOWER(short_code) = ?', [strtolower($fallbackShortCode)])->first();
+            $tenant = Tenant::query()->where('status', 1)->whereRaw('LOWER(short_code) = ?', [strtolower($fallbackShortCode)])->first();
             if ($tenant) {
                 return $tenant;
             }
         }
 
-        return Tenant::first();
+        return Tenant::query()->where('status', 1)->first();
     }
 
     private function formatTenant(Tenant $tenant): array
@@ -310,9 +328,11 @@ class TenantResolverController extends ApiController
         return [
             'id' => $tenant->id,
             'name' => $tenant->name,
+            'phone_code' => $tenant->phone_code,
             'short_code' => $tenant->short_code,
             'url' => $tenant->url,
             'logo' => $tenant->logo,
+            'flag' => $tenant->flag_url,
         ];
     }
 
