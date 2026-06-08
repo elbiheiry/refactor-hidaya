@@ -13,12 +13,17 @@ class Tenant extends Model
 
     protected $fillable = [
         'name',
+        'country',
+        'phone_code',
         'short_code',
         'url',
         'logo',
+        'flag',
+        'status',
     ];
 
     protected $casts = [
+        'status' => 'integer',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
     ];
@@ -28,7 +33,7 @@ class Tenant extends Model
      */
     public static function getByUrl($url)
     {
-        return static::where('url', $url)->first();
+        return static::where('url', $url)->where('status', 1)->first();
     }
 
     /**
@@ -36,6 +41,20 @@ class Tenant extends Model
      */
     public static function getByShortCode($shortCode)
     {
-        return static::where('short_code', $shortCode)->first();
+        return static::where('short_code', $shortCode)->where('status', 1)->first();
+    }
+
+    public function getFlagUrlAttribute(): ?string
+    {
+        $flag = trim((string) ($this->flag ?? ''));
+        if ($flag === '') {
+            return null;
+        }
+
+        if (str_starts_with($flag, 'http://') || str_starts_with($flag, 'https://')) {
+            return $flag;
+        }
+
+        return asset('img/' . ltrim($flag, '/'));
     }
 }

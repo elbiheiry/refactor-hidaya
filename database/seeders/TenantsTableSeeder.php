@@ -16,27 +16,48 @@ class TenantsTableSeeder extends Seeder
     {
         $tenants = [
             [
-                'name' => 'Support',
-                'short_code' => 'support',
-                'url' => 'support.hidaya.local',
+                'id' => 1,
+                'name' => 'South Africa',
+                'country' => 'South Africa',
+                'phone_code' => '+27',
+                'short_code' => 'za',
+                'url' => 'za.hidaya.me',
                 'logo' => null,
+                'flag' => 'south-africa-flag-icon.png',
+                'status' => 1,
             ],
             [
-                'name' => 'Saudi Arabia',
-                'short_code' => 'ksa',
-                'url' => 'ksa.hidaya.me',
+                'id' => 2,
+                'name' => 'Syria',
+                'country' => 'Syria',
+                'phone_code' => '+963',
+                'short_code' => 'sy',
+                'url' => 'sy.hidaya.me',
                 'logo' => null,
+                'flag' => 'Flag-Syria.png',
+                'status' => 1,
             ],
             [
+                'id' => 3,
                 'name' => 'Libya',
+                'country' => 'Libya',
+                'phone_code' => '+218',
                 'short_code' => 'libya',
                 'url' => 'libya.hidaya.me',
                 'logo' => null,
+                'flag' => null,
+                'status' => 1,
             ],
         ];
 
         foreach ($tenants as $tenant) {
-            Tenant::create($tenant);
+            $tenantId = (int) $tenant['id'];
+            unset($tenant['id']);
+
+            Tenant::updateOrCreate(
+                ['id' => $tenantId],
+                $tenant
+            );
         }
     }
 }

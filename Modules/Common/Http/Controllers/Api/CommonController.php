@@ -1435,24 +1435,15 @@ class CommonController extends ApiController
         // For Arabic VERSE exact search, rely on one deterministic normalized pipeline.
         // This avoids DB collation/orthography variance in mixed SQL conditions.
         if ($isArabic && !$isChapter && !$isTopic && empty($explicitTarget)) {
-            $pipelineCacheKey = 'quran_pipeline_exact_v1_' . $locale . '_' . md5($search . ($request->page ?? 1));
+            $pipelineCacheKey = 'quran_pipeline_exact_v3_' . $locale . '_' . md5($search . ($request->page ?? 1));
             if (Cache::has($pipelineCacheKey)) {
                 return Cache::get($pipelineCacheKey);
             }
 
-            $preferTokenFirst = count($searchTokens) >= 6 || mb_strlen($search, 'UTF-8') >= 40;
-
-            $elasticResult = null;
-            if ($preferTokenFirst) {
-            } else {
-                $elasticResult = $this->searchVersesFromElastic($request, $locale, $search);
-            }
-
-            if ($elasticResult !== null && $this->hasSearchResults($elasticResult)) {
-                return $elasticResult;
-            }
-
-            $fallbackResult = $this->phpNormalizedArabicExactVerseFallback($request, $locale, $search, $searchTokens, $preferTokenFirst);
+            // Deterministic exact-phrase pipeline for Arabic VERSE search.
+            // Do not short-circuit on ES-only hits because analyzers can miss valid
+            // substring phrases like "فذلك الذي" for query "ذلك الذي".
+            $fallbackResult = $this->phpNormalizedArabicExactVerseFallback($request, $locale, $search, $searchTokens, false);
             if ($this->hasSearchResults($fallbackResult)) {
                 return $fallbackResult;
             }
@@ -1633,7 +1624,7 @@ class CommonController extends ApiController
         }
 
         $result->setCollection(
-            $result->getCollection()->map(function ($chapter) use ($locale, $search, $searchTokens, $isArabic, $request) {
+            $result->getCollection()->map(function ($chapter) use ($locale, $search, $searchTokens, $isArabic, $request, $subType) {
                 $chapterTitle = $chapter->translations->firstWhere('locale', $locale)?->title
                     ?? $chapter->translations->firstWhere('locale', 'ar')?->title
                     ?? '';
@@ -1673,7 +1664,8 @@ class CommonController extends ApiController
     {
         $normalizedSearch = $this->normalizeArabicForSearch($normalizedSearch);
         $compactNormalizedSearch = $this->compactArabicForSearch($normalizedSearch);
-        $cacheKey = 'quran_php_norm_exact_v4_' . $locale . '_' . md5($normalizedSearch . ($request->page ?? 1));
+        $cacheKey = 'quran_php_norm_exact_v6_' . $locale . '_' . md5($normalizedSearch . ($request->page ?? 1));
+        $matchingVerseIds = [];
         // Avoid caching non-empty paginator objects (heavy serialization on Redis).
 
         if ($normalizedSearch === '') {
@@ -1682,91 +1674,37 @@ class CommonController extends ApiController
             return $empty;
         }
 
-        // Token SQL can be significantly faster for long Arabic phrases, so optionally run it first.
-        if (empty($matchingVerseIds) && !empty($searchTokens) && $preferTokenFirst) {
-            $tokens = collect($searchTokens)
-                ->map(function ($token) {
-                    return $this->normalizeArabicForSearch((string) $token);
-                })
-                ->filter(function ($token) {
-                    return mb_strlen($token) >= 2;
-                })
-                ->unique()
-                ->take(6)
-                ->values()
-                ->all();
-
-            if (!empty($tokens)) {
-                $matchingVerseIds = DB::table('verses')
-                    ->where('status', 1)
-                    ->where(function ($q) use ($tokens) {
-                        foreach ($tokens as $token) {
-                            $q->where('search_title', 'LIKE', '%' . $token . '%');
-                        }
-                    })
-                    ->limit(2000)
-                    ->pluck('id')
-                    ->map(fn($id) => (int) $id)
-                    ->all();
-            }
-        }
-
         // FULLTEXT phrase match on indexed search_title.
-        if (empty($matchingVerseIds)) {
-            $phraseQuery = '"' . str_replace('"', '', $normalizedSearch) . '"';
-            $matchingVerseIds = DB::table('verses')
-                ->where('status', 1)
-                ->whereRaw('MATCH(search_title) AGAINST(? IN BOOLEAN MODE)', [$phraseQuery])
-                ->limit(2000)
-                ->pluck('id')
-                ->map(fn($id) => (int) $id)
-                ->all();
+        $phraseQuery = '"' . str_replace('"', '', $normalizedSearch) . '"';
+        $fulltextVerseIds = DB::table('verses')
+            ->where('status', 1)
+            ->whereRaw('MATCH(search_title) AGAINST(? IN BOOLEAN MODE)', [$phraseQuery])
+            ->limit(2000)
+            ->pluck('id')
+            ->map(fn($id) => (int) $id)
+            ->all();
+
+        if (!empty($fulltextVerseIds)) {
+            $matchingVerseIds = array_values(array_unique(array_merge($matchingVerseIds, $fulltextVerseIds)));
         }
 
         // Secondary SQL path: LIKE containment (still DB-side).
-        if (empty($matchingVerseIds)) {
-            $matchingVerseIds = DB::table('verses')
-                ->where('status', 1)
-                ->where(function ($q) use ($normalizedSearch, $compactNormalizedSearch) {
-                    $q->where('search_title', 'LIKE', '%' . $normalizedSearch . '%');
+        $likeVerseIds = DB::table('verses')
+            ->where('status', 1)
+            ->where(function ($q) use ($normalizedSearch, $compactNormalizedSearch) {
+                $q->where('search_title', 'LIKE', '%' . $normalizedSearch . '%');
 
-                    if ($compactNormalizedSearch !== '') {
-                        $q->orWhereRaw('REPLACE(search_title, " ", "") LIKE ?', ['%' . $compactNormalizedSearch . '%']);
-                    }
-                })
-                ->limit(2000)
-                ->pluck('id')
-                ->map(fn($id) => (int) $id)
-                ->all();
-        }
+                if ($compactNormalizedSearch !== '') {
+                    $q->orWhereRaw('REPLACE(search_title, " ", "") LIKE ?', ['%' . $compactNormalizedSearch . '%']);
+                }
+            })
+            ->limit(2000)
+            ->pluck('id')
+            ->map(fn($id) => (int) $id)
+            ->all();
 
-        // In normal mode, token containment runs after fulltext/LIKE.
-        if (empty($matchingVerseIds) && !empty($searchTokens) && !$preferTokenFirst) {
-            $tokens = collect($searchTokens)
-                ->map(function ($token) {
-                    return $this->normalizeArabicForSearch((string) $token);
-                })
-                ->filter(function ($token) {
-                    return mb_strlen($token) >= 2;
-                })
-                ->unique()
-                ->take(6)
-                ->values()
-                ->all();
-
-            if (!empty($tokens)) {
-                $matchingVerseIds = DB::table('verses')
-                    ->where('status', 1)
-                    ->where(function ($q) use ($tokens) {
-                        foreach ($tokens as $token) {
-                            $q->where('search_title', 'LIKE', '%' . $token . '%');
-                        }
-                    })
-                    ->limit(2000)
-                    ->pluck('id')
-                    ->map(fn($id) => (int) $id)
-                    ->all();
-            }
+        if (!empty($likeVerseIds)) {
+            $matchingVerseIds = array_values(array_unique(array_merge($matchingVerseIds, $likeVerseIds)));
         }
 
         // Optional deep fallback: accurate but slower on large datasets.
@@ -1822,6 +1760,8 @@ class CommonController extends ApiController
         $host = rtrim((string) config('services.elasticsearch.host', env('ELASTICSEARCH_HOST', '')), '/');
         $index = (string) config('services.elasticsearch.quran_verses_index', env('ELASTICSEARCH_QURAN_VERSES_INDEX', 'verses'));
         $enabled = (bool) config('services.elasticsearch.enabled', env('ELASTICSEARCH_ENABLED', false));
+        $subType = $this->normalizeQuranSubType($request->input('sub_type'));
+        $isVerse = ($subType === 'VERSE');
 
         // Circuit breaker: if ES recently failed, skip network call briefly.
         $unavailableKey = 'quran_es_unavailable_v1';
@@ -1833,7 +1773,7 @@ class CommonController extends ApiController
             return null;
         }
 
-        $cacheKey = 'quran_es_exact_v1_' . $locale . '_' . md5($normalizedSearch . ($request->page ?? 1));
+        $cacheKey = 'quran_es_exact_v2_' . $locale . '_' . md5($subType . '_' . $normalizedSearch . '_' . ($request->page ?? 1));
         if (Cache::has($cacheKey)) {
             return Cache::get($cacheKey);
         }
@@ -1841,15 +1781,17 @@ class CommonController extends ApiController
         $payload = [
             'size' => 200,
             '_source' => ['id', 'chapter_id', 'verse_number'],
-            'query' => [
-                'bool' => [
-                    'should' => [
-                        ['match_phrase' => ['search_title' => $normalizedSearch]],
-                        ['match' => ['search_title' => ['query' => $normalizedSearch, 'operator' => 'and']]],
+            'query' => $isVerse
+                ? ['match_phrase' => ['search_title' => $normalizedSearch]]
+                : [
+                    'bool' => [
+                        'should' => [
+                            ['match_phrase' => ['search_title' => $normalizedSearch]],
+                            ['match' => ['search_title' => ['query' => $normalizedSearch, 'operator' => 'and']]],
+                        ],
+                        'minimum_should_match' => 1,
                     ],
-                    'minimum_should_match' => 1,
                 ],
-            ],
         ];
 
         try {
@@ -2075,6 +2017,7 @@ class CommonController extends ApiController
     {
         $isChapter = ($subType === 'CHAPTER');
         $isTopic = ($subType === 'TOPIC');
+        $isVerse = ($subType === 'VERSE');
 
         $verseLikeCondition = function ($q) use ($locale, $isArabic, $search, $rawPattern, $isTopic, $likePattern) {
             $q->where(function ($inner) use ($locale, $isArabic, $search, $rawPattern) {
@@ -2096,7 +2039,11 @@ class CommonController extends ApiController
             }
         };
 
-        $verseTokenCondition = function ($q) use ($searchTokens) {
+        $verseTokenCondition = function ($q) use ($searchTokens, $isVerse) {
+            if ($isVerse) {
+                return;
+            }
+
             if (empty($searchTokens)) {
                 return;
             }
