@@ -103,7 +103,7 @@ class VideoController extends Controller
 
     public function create(): View
     {
-        $tenants = Tenant::pluck('name', 'id')->toArray();
+        $tenants = Tenant::query()->where('status', 1)->pluck('name', 'id')->toArray();
         return view("video::create", [
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
             "langPath" => $this->langPath,
@@ -145,7 +145,7 @@ class VideoController extends Controller
 
     public function edit($id): View
     {
-        $tenants = Tenant::pluck('name', 'id')->toArray();
+        $tenants = Tenant::query()->where('status', 1)->pluck('name', 'id')->toArray();
         return view("video::edit", [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
             'sdata' => $this->Models::withoutGlobalScopes()->findOrFail(decrypt($id)),

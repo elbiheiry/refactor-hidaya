@@ -29,7 +29,7 @@ class SetTenant
 
             if ($tenantId !== null && $tenantId !== '') {
                 $tenant = Cache::remember('tenant_by_id_' . $tenantId, now()->addMinutes(10), function () use ($tenantId) {
-                    return Tenant::find($tenantId);
+                    return Tenant::query()->where('status', 1)->find($tenantId);
                 });
 
                 if ($tenant) {
@@ -49,7 +49,7 @@ class SetTenant
             $tenantId = session('admin_tenant_id');
 
             if (!$tenantId && Auth::guard('admin')->check()) {
-                $firstTenant = Tenant::first();
+                $firstTenant = Tenant::query()->where('status', 1)->first();
                 if ($firstTenant) {
                     $tenantId = $firstTenant->id;
                     session(['admin_tenant_id' => $tenantId]);
@@ -57,7 +57,7 @@ class SetTenant
             }
 
             if ($tenantId) {
-                $tenant = Tenant::find($tenantId);
+                $tenant = Tenant::query()->where('status', 1)->find($tenantId);
                 if ($tenant) {
                     $request->attributes->set('tenant', $tenant);
                     app()->instance('tenant', $tenant);

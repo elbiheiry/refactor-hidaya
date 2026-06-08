@@ -105,7 +105,7 @@ class DuaSubcategoryController extends Controller
             })
             ->sortBy(fn($v) => $v)
             ->toArray();
-        $tenants = Tenant::pluck('name', 'id')->toArray();
+        $tenants = Tenant::query()->where('status', 1)->pluck('name', 'id')->toArray();
         $data = [
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
             "langPath" => $this->langPath,
@@ -164,7 +164,7 @@ class DuaSubcategoryController extends Controller
             })
             ->sortBy(fn($v) => $v)
             ->toArray();
-        $tenants = Tenant::pluck('name', 'id')->toArray();
+        $tenants = Tenant::query()->where('status', 1)->pluck('name', 'id')->toArray();
         $data = [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
             'sdata' => $datas,

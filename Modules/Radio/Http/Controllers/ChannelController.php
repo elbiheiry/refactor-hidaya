@@ -126,7 +126,7 @@ class ChannelController extends Controller
         $id = decrypt($id);
 
         $datas = $this->Models::withoutGlobalScopes()->where('id', $id)->first();
-        $tenants = Tenant::pluck('name', 'id')->toArray();
+        $tenants = Tenant::query()->where('status', 1)->pluck('name', 'id')->toArray();
         $data = [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
             'sdata' => $datas,

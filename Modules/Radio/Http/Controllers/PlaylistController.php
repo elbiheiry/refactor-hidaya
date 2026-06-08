@@ -111,7 +111,7 @@ class PlaylistController extends Controller
 
     public function create($station_id): View
     {
-        $tenants = Tenant::pluck('name', 'id')->toArray();
+        $tenants = Tenant::query()->where('status', 1)->pluck('name', 'id')->toArray();
         return view("radio::playlist.create", [
             "page_title" => "Admin | Manage " . ucwords('playlist'),
             "langPath" => 'playlist',
@@ -182,7 +182,7 @@ class PlaylistController extends Controller
     public function edit($id): View
     {
         $playlist = $this->Models::withoutGlobalScopes()->with('audio.audio')->findOrFail(decrypt($id));
-        $tenants = Tenant::pluck('name', 'id')->toArray();
+        $tenants = Tenant::query()->where('status', 1)->pluck('name', 'id')->toArray();
 
         return view("radio::playlist.edit", [
             'page_title' => 'Admin | Edit  ' . ucwords('playlist'),

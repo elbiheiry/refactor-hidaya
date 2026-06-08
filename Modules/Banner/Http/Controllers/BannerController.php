@@ -106,7 +106,7 @@ class BannerController extends Controller
      */
     public function create(): View
     {
-        $tenants = Tenant::pluck('name', 'id')->toArray();
+        $tenants = Tenant::query()->where('status', 1)->pluck('name', 'id')->toArray();
         return view("banner::create", [
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
             "langPath" => $this->langPath,
@@ -195,7 +195,7 @@ class BannerController extends Controller
      */
     public function edit($id): View
     {
-        $tenants = Tenant::pluck('name', 'id')->toArray();
+        $tenants = Tenant::query()->where('status', 1)->pluck('name', 'id')->toArray();
         return view("banner::edit", [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
             'sdata' => $this->Models::withoutGlobalScopes()->findOrFail(decrypt($id)),

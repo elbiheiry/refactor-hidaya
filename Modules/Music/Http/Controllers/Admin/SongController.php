@@ -160,7 +160,7 @@ class SongController extends Controller
 
     public function create(): View
     {
-        $tenants = Tenant::pluck('name', 'id')->toArray();
+        $tenants = Tenant::query()->where('status', 1)->pluck('name', 'id')->toArray();
         $selectedTenantId = app()->bound('tenant') && app('tenant') ? app('tenant')->id : null;
         $selectedTenantIds = old('tenant_ids', $selectedTenantId ? [$selectedTenantId] : []);
 
@@ -220,7 +220,7 @@ class SongController extends Controller
 
     public function edit($id)
     {
-        $tenants = Tenant::pluck('name', 'id')->toArray();
+        $tenants = Tenant::query()->where('status', 1)->pluck('name', 'id')->toArray();
         $sdata = $this->Models::withoutGlobalScopes()->findOrfail(decrypt($id));
         $selectedTenantIds = [$sdata->tenant_id];
         $selectedAlbumId = (int) $sdata->music_album_id;

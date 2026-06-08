@@ -140,7 +140,7 @@ class AlbumBannerController extends Controller
     {
         $selectedTenantId = app('tenant')->id ?? null;
         $categories = $this->getAlbumsByTenant($selectedTenantId);
-        $tenants = Tenant::orderBy('name')->pluck('name', 'id')->toArray();
+        $tenants = Tenant::query()->where('status', 1)->orderBy('name')->pluck('name', 'id')->toArray();
 
         $data = [
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
@@ -228,7 +228,7 @@ class AlbumBannerController extends Controller
             ?? MusicAlbum::withoutGlobalScopes()->where('id', $datas->music_album_id)->value('tenant_id')
             ?? (app('tenant')->id ?? null);
         $categories = $this->getAlbumsByTenant($selectedTenantId);
-        $tenants = Tenant::orderBy('name')->pluck('name', 'id')->toArray();
+        $tenants = Tenant::query()->where('status', 1)->orderBy('name')->pluck('name', 'id')->toArray();
 
         $data = [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
