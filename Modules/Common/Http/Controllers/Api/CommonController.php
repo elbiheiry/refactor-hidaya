@@ -1887,7 +1887,7 @@ class CommonController extends ApiController
                 return $empty;
             }
 
-            $result = $this->buildQuranResultFromVerseIds($verseIds, $locale);
+            $result = $this->buildQuranResultFromVerseIds($verseIds, $locale, (int) ($request->page ?? 1));
             Cache::put($cacheKey, $result, now()->addMinutes(10));
             return $result;
         } catch (\Throwable $e) {
@@ -1915,9 +1915,9 @@ class CommonController extends ApiController
         return $request;
     }
 
-    protected function buildQuranResultFromVerseIds(array $verseIds, string $locale)
+    protected function buildQuranResultFromVerseIds(array $verseIds, string $locale, int $page = 1)
     {
-        return $this->buildLeanQuranResultFromVerseIds($verseIds, $locale, 1);
+        return $this->buildLeanQuranResultFromVerseIds($verseIds, $locale, $page);
     }
 
     protected function buildLeanQuranResultFromVerseIds(array $verseIds, string $locale, int $page = 1)
@@ -1927,7 +1927,7 @@ class CommonController extends ApiController
             return Chapter::whereRaw('1=0')->paginate(5);
         }
 
-        $chapterRows = DB::table('chapters')
+        $chapterRowsAll = DB::table('chapters')
             ->leftJoin('chapter_translations as ct_locale', function ($join) use ($locale) {
                 $join->on('ct_locale.chapter_id', '=', 'chapters.id')
                     ->where('ct_locale.locale', '=', $locale);
@@ -1948,12 +1948,23 @@ class CommonController extends ApiController
                 DB::raw('COALESCE(ct_locale.title, ct_ar.title, "") as chapter_title'),
                 DB::raw('(SELECT COUNT(*) FROM verses v2 WHERE v2.chapter_id = chapters.id) as verses_count'),
             ])
-            ->forPage($page, 5)
             ->get();
 
+        $totalChapters = $chapterRowsAll->count();
+        if ($totalChapters === 0) {
+            return Chapter::whereRaw('1=0')->paginate(5);
+        }
+
+        $chapterRows = $chapterRowsAll->forPage($page, 5)->values();
         $chapterIds = $chapterRows->pluck('id')->map(fn($id) => (int) $id)->all();
         if (empty($chapterIds)) {
-            return Chapter::whereRaw('1=0')->paginate(5);
+            return new \Illuminate\Pagination\LengthAwarePaginator(
+                collect(),
+                $totalChapters,
+                5,
+                $page,
+                ['path' => request()->url(), 'pageName' => 'page']
+            );
         }
 
         $verseRows = DB::table('verses')
@@ -2016,7 +2027,7 @@ class CommonController extends ApiController
 
         return new \Illuminate\Pagination\LengthAwarePaginator(
             $items,
-            count($chapterIds),
+            $totalChapters,
             5,
             $page,
             ['path' => request()->url(), 'pageName' => 'page']
