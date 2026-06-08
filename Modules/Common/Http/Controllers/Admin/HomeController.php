@@ -58,8 +58,8 @@ class HomeController extends Controller
             ->groupBy('tenant_id')
             ->pluck('total', 'tenant_id');
 
-        // Get all available tenants
-        $tenants = Tenant::orderBy('name')->get();
+        // Get only active tenants
+        $tenants = Tenant::query()->where('status', 1)->orderBy('name')->get();
         $tenantStats = $tenants->map(function ($tenant) use ($userCountsByTenant, $duaCountsByTenant, $anasheedCountsByTenant, $athkarCountsByTenant) {
             return [
                 'id' => $tenant->id,

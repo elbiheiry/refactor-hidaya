@@ -102,7 +102,7 @@ class AthkarSubcategoryController extends Controller
             $selectedTenantIds = [app('tenant')->id];
         }
 
-        $tenants = Tenant::pluck('name', 'id')->toArray();
+        $tenants = Tenant::query()->where('status', 1)->pluck('name', 'id')->toArray();
         return view("athkar::athkar_subcategory.create", [
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
             "langPath" => $this->langPath,
@@ -149,7 +149,7 @@ class AthkarSubcategoryController extends Controller
     {
         $record = $this->Models::withoutGlobalScopes()->findOrFail(decrypt($id));
         $selectedTenantId = $record->tenant_id;
-        $tenants = Tenant::pluck('name', 'id')->toArray();
+        $tenants = Tenant::query()->where('status', 1)->pluck('name', 'id')->toArray();
         return view("athkar::athkar_subcategory.edit", [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
             'sdata' => $record,

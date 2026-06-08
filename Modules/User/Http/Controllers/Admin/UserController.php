@@ -98,7 +98,7 @@ class UserController extends Controller
     {
         // $country = Country::all()->pluck('name', 'sortname')->toArray();
         $roles = Role::where('status', 1)->orderBy('display_name')->pluck('display_name', 'id')->toArray();
-        $tenants = Tenant::pluck('name', 'id')->toArray();
+        $tenants = Tenant::query()->where('status', 1)->pluck('name', 'id')->toArray();
         $data = [
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
             'pagePath' => $this->pageUrl,
@@ -156,7 +156,7 @@ class UserController extends Controller
         $id = decrypt($id);
 
         $datas = User::withoutGlobalScopes()->where('id', $id)->first();
-        $tenants = Tenant::pluck('name', 'id')->toArray();
+        $tenants = Tenant::query()->where('status', 1)->pluck('name', 'id')->toArray();
         $data = [
             'page_title' => 'Admin | Update  ' . ucwords($this->pageUrl),
             'sdata' => $datas,

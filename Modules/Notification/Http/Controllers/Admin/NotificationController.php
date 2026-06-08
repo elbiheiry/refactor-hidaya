@@ -21,7 +21,7 @@ class NotificationController extends Controller
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
             "langPath" => 'notification',
             'pagePath' => 'notification',
-            'tenants' => Tenant::pluck('name', 'id')->toArray(),
+            'tenants' => Tenant::query()->where('status', 1)->pluck('name', 'id')->toArray(),
         ];
         return view('notification::admin.notification.create', $data);
     }
