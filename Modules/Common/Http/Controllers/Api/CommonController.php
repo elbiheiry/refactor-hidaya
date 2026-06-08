@@ -1643,7 +1643,8 @@ class CommonController extends ApiController
                     $locale,
                     $isArabic ? $search : trim((string) $request->keyword),
                     $searchTokens,
-                    $isArabic
+                    $isArabic,
+                    $subType
                 )->take(20)->values();
 
                 return [
@@ -2173,7 +2174,7 @@ class CommonController extends ApiController
             return $this->phpNormalizedArabicVerseFallback($request, $locale, $search, $searchTokens);
         }
 
-        return $fallbackResult->through(function ($chapter) use ($locale, $search, $searchTokens, $isArabic, $request) {
+        return $fallbackResult->through(function ($chapter) use ($locale, $search, $searchTokens, $isArabic, $request, $subType) {
             $chapterTitle = $chapter->translations->firstWhere('locale', $locale)?->title
                 ?? $chapter->translations->firstWhere('locale', 'ar')?->title
                 ?? '';
@@ -2183,7 +2184,8 @@ class CommonController extends ApiController
                 $locale,
                 $isArabic ? $search : trim((string) $request->keyword),
                 $searchTokens,
-                $isArabic
+                $isArabic,
+                $subType
             )->values();
 
             return [
@@ -2268,7 +2270,8 @@ class CommonController extends ApiController
                     $locale,
                     $normalizedSearch,
                     $searchTokens,
-                    true
+                    true,
+                    'VERSE'
                 )->values();
 
                 return [
@@ -2284,10 +2287,11 @@ class CommonController extends ApiController
         return $result;
     }
 
-    protected function rankVersesForSearch($verses, string $locale, string $query, array $tokens, bool $isArabic)
+    protected function rankVersesForSearch($verses, string $locale, string $query, array $tokens, bool $isArabic, string $subType = 'VERSE')
     {
         $queryPrepared = $isArabic ? $this->normalizeArabicForSearch($query) : mb_strtolower(trim($query), 'UTF-8');
         $tokenLimit = array_slice($tokens, 0, 12);
+        $isVerseExactOnly = ($subType === 'VERSE');
 
         return collect($verses)
             ->map(function ($verse) use ($locale, $queryPrepared, $tokenLimit, $isArabic) {
@@ -2345,8 +2349,14 @@ class CommonController extends ApiController
                     'verse_number' => (int) ($verse->verse_number ?? 0),
                 ];
             })
-            ->filter(function ($item) use ($isArabic) {
-                // Exact phrase-only output for Quran search.
+            ->filter(function ($item) use ($isArabic, $isVerseExactOnly) {
+                // For VERSE search: return only exact phrase matches
+                if ($isVerseExactOnly) {
+                    // Only exact phrase match or exact title match (score >= 3000)
+                    return $item['score'] >= 3000;
+                }
+
+                // For TOPIC search: return both exact and looser matches, ranked by score
                 if ($isArabic) {
                     return $item['contains_phrase'];
                 }
