@@ -2455,7 +2455,7 @@ class CommonController extends ApiController
         $normalized = preg_replace('/[^\p{L}\p{N}\s]+/u', '', (string) $normalized) ?? $normalized;
         $normalized = preg_replace('/\s+/u', ' ', (string) $normalized) ?? $normalized;
         // Some hamza folds can produce duplicated Alef (e.g., خاسئا -> خاساا).
-        $normalized = preg_replace('/\x{0627}{2,}/u', "\x{0627}", (string) $normalized) ?? $normalized;
+        $normalized = preg_replace('/\x{0627}{2,}/u', 'ا', (string) $normalized) ?? $normalized;
 
         // Final fallback keeps older normalizer behavior if strict path collapses.
         if (trim((string) $normalized) === '') {
