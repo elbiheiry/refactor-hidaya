@@ -4,10 +4,45 @@ return [
     'signup' => [
         'success' => 'User has been registered successfully.',
     ],
+    'complete_profile' => [
+        'success' => 'Profile completed successfully.',
+        'validation' => [
+            'name_required' => 'The name field is required.',
+            'email_required' => 'The email field is required when tenant id is 1.',
+            'email_invalid' => 'The email must be a valid email address.',
+            'email_unique' => 'The email address is already registered. Kindly try with another Email.',
+        ],
+    ],
     'guest_login' => [
         'error' => 'Your 30 days trial period expire please signup to enjoy services.',
         'success' => 'Guest login sucessfully.',
         "no_user" => 'User wasn\'t found'
+    ],
+    'forgot' => [
+        'success' => 'Reset link has been sent successfully.',
+        'reset_link_sent_email' => 'Reset link has been sent to your registered email address.',
+        'reset_link_sent_sms' => 'Reset link has been sent to your registered phone number.',
+        'reset_link_failed' => 'Unable to send reset link. Please try again.',
+        'reset_link_message_sms' => 'Hidaya password reset link: :link',
+        'error' => 'Invalid email address.',
+        'invalid_otp' => 'Invalid OTP.',
+        'otp_success' => 'Code Verified Successfully.',
+        'validation' => [
+            'email_required' => 'The email field is required.',
+            'email_invalid' => 'The email must be a valid email address.',
+            'phone_code_required' => 'The phone code field is required.',
+            'phone_number_required' => 'The phone number field is required.',
+            'user_not_found' => 'No registered user was found for the provided credentials.',
+        ],
+    ],
+    'send_otp' => [
+        'validation' => [
+            'email_required' => 'The email field is required.',
+            'email_invalid' => 'The email must be a valid email address.',
+            'phone_code_required' => 'The phone code field is required.',
+            'phone_number_required' => 'The phone number field is required.',
+            'user_not_found' => 'No registered user was found for the provided credentials.',
+        ],
     ],
     'get_profile' => [
         'success' => 'User profile get successfully.',
@@ -38,19 +73,6 @@ return [
     'login' => [
         'error' => 'Login credentials are invalid.',
         'success' => 'User login sucessfully.'
-    ],
-    'logout' => [
-        'success' => 'Logout sucessfully.'
-    ],
-    'updateProfile' => [
-        'success' => 'Profile updated successfully.',
-        'category_update' => 'Category updated successfully'
-    ],
-    'forgot' => [
-        'success' => 'Reset password link has been sent to your registered email address.',
-        'error' => 'Invalid email address.',
-        'invalid_otp' => 'Invalid OTP.',
-        'otp_success' => 'Code Verified Successfully.'
     ],
     'check_user_status' => [
         'inactive_block' => 'You are not authorized user.Please contact administrator.',

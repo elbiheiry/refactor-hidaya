@@ -27,6 +27,12 @@ return [
     'dob' => 'Date of Birth',
     'comment_record_delete' => 'comment delete successfully.',
     'comment_update' => 'comment update successfully.',
+    'contacts' => [
+        'success' => 'Contacts synced successfully.',
+    ],
+    'resturant' => [
+        'somewrong' => 'Something went wrong.',
+    ],
     'singup' => [
         'user_add_success' => 'User Registered successfully.',
     ],
