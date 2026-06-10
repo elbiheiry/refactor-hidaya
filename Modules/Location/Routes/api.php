@@ -16,5 +16,6 @@ use Modules\Location\Http\Controllers\Api\TenantResolverController;
 
 Route::group(['middleware' => ['Apis']], function () {
     Route::get('tenants', [TenantResolverController::class, 'tenants']);
+    Route::get('apple-version', [TenantResolverController::class, 'appleVersion']);
     Route::match(['get', 'post'], 'tenant/current', [TenantResolverController::class, 'currentTenant']);
 });
