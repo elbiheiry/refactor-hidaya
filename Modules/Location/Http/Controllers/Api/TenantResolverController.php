@@ -15,7 +15,7 @@ class TenantResolverController extends ApiController
     {
         try {
             $tenants = Tenant::query()
-                ->select(['id', 'name', 'phone_code', 'url', 'flag'])
+                ->select(['id', 'name', 'phone_code', 'short_code', 'url', 'flag'])
                 ->where('status', 1)
                 ->orderBy('id')
                 ->get()
@@ -24,6 +24,7 @@ class TenantResolverController extends ApiController
                         'id' => $tenant->id,
                         'name' => $tenant->name,
                         'phone_code' => $tenant->phone_code,
+                        'short_code' => $tenant->short_code,
                         'url' => $tenant->url,
                         'flag' => $tenant->flag_url,
                     ];
@@ -36,6 +37,45 @@ class TenantResolverController extends ApiController
         } catch (\Throwable $exception) {
             $this->status = 'false';
             $this->message = 'Something went wrong while retrieving tenants.';
+            $this->data = new \stdClass();
+        }
+
+        $this->response();
+    }
+
+    /**
+     * Retrieve Apple (iOS) app version.
+     *
+     * @OA\Get(
+     *     path="/api/apple-version",
+     *     operationId="getAppleVersion",
+     *     tags={"Location"},
+     *     summary="Get Apple app version",
+     *     description="Returns configured iOS version used by the app for force-update checks.",
+     *     @OA\Response(
+     *         response=200,
+     *         description="Apple version retrieved successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Apple version retrieved successfully."),
+     *             @OA\Property(property="data", type="object",
+     *                 @OA\Property(property="apple_version", type="string", example="9.5")
+     *             )
+     *         )
+     *     )
+     * )
+     */
+    public function appleVersion()
+    {
+        try {
+            $this->status = 'true';
+            $this->message = 'Apple version retrieved successfully.';
+            $this->data = [
+                'apple_version' => (string) 1.0,
+            ];
+        } catch (\Throwable $exception) {
+            $this->status = 'false';
+            $this->message = 'Something went wrong while retrieving apple version.';
             $this->data = new \stdClass();
         }
 
