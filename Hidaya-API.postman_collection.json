@@ -218,7 +218,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/add-group",
+                    "name": "Add group",
                     "response": [
 
                     ]
@@ -263,7 +263,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/add-members",
+                    "name": "Add group members",
                     "response": [
 
                     ]
@@ -468,7 +468,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/delete-group",
+                    "name": "Delete group",
                     "response": [
 
                     ]
@@ -513,7 +513,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/delete-member",
+                    "name": "Delete group member",
                     "response": [
 
                     ]
@@ -558,7 +558,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/edit-group",
+                    "name": "Edit group",
                     "response": [
 
                     ]
@@ -643,7 +643,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/group-detail",
+                    "name": "Get group details",
                     "response": [
 
                     ]
@@ -668,7 +668,7 @@
                             "value": "application/json"
                         }]
                     },
-                    "name": "GET api/group-image",
+                    "name": "Get group image",
                     "response": [
 
                     ]
@@ -713,7 +713,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/group-request-accept-decline",
+                    "name": "Respond to group request",
                     "response": [
 
                     ]
@@ -758,7 +758,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/my-group",
+                    "name": "Get my groups",
                     "response": [
 
                     ]
@@ -1005,7 +1005,7 @@
                             }
                         ]
                     },
-                    "name": "PATCH api/search-group",
+                    "name": "Update group search",
                     "response": [
 
                     ]
@@ -1036,7 +1036,7 @@
                             }
                         ]
                     },
-                    "name": "DELETE api/search-group",
+                    "name": "Delete group search",
                     "response": [
 
                     ]
@@ -1067,7 +1067,7 @@
                             }
                         ]
                     },
-                    "name": "OPTIONS api/search-group",
+                    "name": "Options for group search",
                     "response": [
 
                     ]
@@ -1098,7 +1098,7 @@
                             }
                         ]
                     },
-                    "name": "GET api/search-group",
+                    "name": "Get group search",
                     "response": [
 
                     ]
@@ -1143,7 +1143,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/search-group",
+                    "name": "Create group search",
                     "response": [
 
                     ]
@@ -1188,7 +1188,7 @@
                             }
                         ]
                     },
-                    "name": "PUT api/search-group",
+                    "name": "Replace group search",
                     "response": [
 
                     ]
@@ -1484,7 +1484,7 @@
                             "value": "application/json"
                         }]
                     },
-                    "name": "GET api/tenants",
+                    "name": "Get tenants",
                     "response": [
 
                     ]
@@ -1519,7 +1519,7 @@
                             }
                         ]
                     },
-                    "name": "GET api/album-banners",
+                    "name": "Get album banners",
                     "response": [
 
                     ]
@@ -1564,7 +1564,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/music_album",
+                    "name": "Create music album",
                     "response": [
 
                     ]
@@ -1640,7 +1640,7 @@
                             }
                         ]
                     },
-                    "name": "GET api/song-favourite-list",
+                    "name": "Get song favourite list",
                     "response": [
 
                     ]
@@ -1734,7 +1734,7 @@
                             }
                         ]
                     },
-                    "name": "PATCH api/chat-notification",
+                    "name": "Update chat notification",
                     "response": [
 
                     ]
@@ -1765,7 +1765,7 @@
                             }
                         ]
                     },
-                    "name": "DELETE api/chat-notification",
+                    "name": "Delete chat notification",
                     "response": [
 
                     ]
@@ -1796,7 +1796,7 @@
                             }
                         ]
                     },
-                    "name": "OPTIONS api/chat-notification",
+                    "name": "Options for chat notification",
                     "response": [
 
                     ]
@@ -1827,7 +1827,7 @@
                             }
                         ]
                     },
-                    "name": "GET api/chat-notification",
+                    "name": "Get chat notification",
                     "response": [
 
                     ]
@@ -1872,7 +1872,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/chat-notification",
+                    "name": "Create chat notification",
                     "response": [
 
                     ]
@@ -1917,7 +1917,7 @@
                             }
                         ]
                     },
-                    "name": "PUT api/chat-notification",
+                    "name": "Replace chat notification",
                     "response": [
 
                     ]
@@ -1962,7 +1962,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/notification_permissions",
+                    "name": "Update notification permissions",
                     "response": [
 
                     ]
@@ -2007,7 +2007,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/notifications",
+                    "name": "Get notifications",
                     "response": [
 
                     ]
@@ -2052,7 +2052,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/remove-notification",
+                    "name": "Remove notification",
                     "response": [
 
                     ]
@@ -2087,7 +2087,7 @@
                             }
                         ]
                     },
-                    "name": "GET api/admin",
+                    "name": "Get admin info",
                     "response": [
 
                     ]
@@ -2118,7 +2118,7 @@
                             }
                         ]
                     },
-                    "name": "GET api/banner",
+                    "name": "Get banners",
                     "response": [
 
                     ]
@@ -2149,7 +2149,7 @@
                             }
                         ]
                     },
-                    "name": "GET api/cms",
+                    "name": "Get CMS pages",
                     "response": [
 
                     ]
@@ -2174,7 +2174,7 @@
                             "value": "application/json"
                         }]
                     },
-                    "name": "GET api/documentation",
+                    "name": "Get API documentation",
                     "response": [
 
                     ]
@@ -2205,7 +2205,7 @@
                             }
                         ]
                     },
-                    "name": "GET api/faq",
+                    "name": "Get FAQs",
                     "response": [
 
                     ]
@@ -2230,7 +2230,7 @@
                             "value": "application/json"
                         }]
                     },
-                    "name": "GET api/oauth2-callback",
+                    "name": "OAuth2 callback",
                     "response": [
 
                     ]
@@ -2463,7 +2463,7 @@
                             }
                         ]
                     },
-                    "name": "PATCH api/chapters",
+                    "name": "Update Quran chapter",
                     "response": [
 
                     ]
@@ -2494,7 +2494,7 @@
                             }
                         ]
                     },
-                    "name": "DELETE api/chapters",
+                    "name": "Delete Quran chapter",
                     "response": [
 
                     ]
@@ -2525,7 +2525,7 @@
                             }
                         ]
                     },
-                    "name": "OPTIONS api/chapters",
+                    "name": "Options for Quran chapters",
                     "response": [
 
                     ]
@@ -2601,7 +2601,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/chapters",
+                    "name": "Create Quran chapter",
                     "response": [
 
                     ]
@@ -2646,7 +2646,7 @@
                             }
                         ]
                     },
-                    "name": "PUT api/chapters",
+                    "name": "Replace Quran chapter",
                     "response": [
 
                     ]
@@ -2888,7 +2888,7 @@
                             }
                         ]
                     },
-                    "name": "OPTIONS api/reciter-chapter-favourite-list",
+                    "name": "Options for reciter chapter favourites",
                     "response": [
 
                     ]
@@ -2964,7 +2964,7 @@
                             }
                         ]
                     },
-                    "name": "PUT api/reciter-chapter-favourite-list",
+                    "name": "Replace reciter chapter favourite",
                     "response": [
 
                     ]
@@ -3009,7 +3009,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/reciter-chapter-favourite-list",
+                    "name": "Create reciter chapter favourite",
                     "response": [
 
                     ]
@@ -3040,7 +3040,7 @@
                             }
                         ]
                     },
-                    "name": "DELETE api/reciter-chapter-favourite-list",
+                    "name": "Delete reciter chapter favourite",
                     "response": [
 
                     ]
@@ -3085,7 +3085,7 @@
                             }
                         ]
                     },
-                    "name": "PATCH api/reciter-chapter-favourite-list",
+                    "name": "Update reciter chapter favourite",
                     "response": [
 
                     ]
@@ -3175,7 +3175,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/reciter-verse-favourite-list",
+                    "name": "Create reciter verse favourite",
                     "response": [
 
                     ]
@@ -3237,7 +3237,7 @@
                             }
                         ]
                     },
-                    "name": "OPTIONS api/reciter-verse-favourite-list",
+                    "name": "Options for reciter verse favourites",
                     "response": [
 
                     ]
@@ -3282,7 +3282,7 @@
                             }
                         ]
                     },
-                    "name": "PUT api/reciter-verse-favourite-list",
+                    "name": "Replace reciter verse favourite",
                     "response": [
 
                     ]
@@ -3327,7 +3327,7 @@
                             }
                         ]
                     },
-                    "name": "PATCH api/reciter-verse-favourite-list",
+                    "name": "Update reciter verse favourite",
                     "response": [
 
                     ]
@@ -3358,7 +3358,7 @@
                             }
                         ]
                     },
-                    "name": "DELETE api/reciter-verse-favourite-list",
+                    "name": "Delete reciter verse favourite",
                     "response": [
 
                     ]
@@ -3618,7 +3618,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/add-stream",
+                    "name": "Add stream",
                     "response": [
 
                     ]
@@ -3663,7 +3663,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/current-timeslot",
+                    "name": "Get current timeslot",
                     "response": [
 
                     ]
@@ -3708,7 +3708,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/get-playlist-songs",
+                    "name": "Get playlist songs",
                     "response": [
 
                     ]
@@ -3753,7 +3753,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/get-station-detail",
+                    "name": "Get station details",
                     "response": [
 
                     ]
@@ -3798,7 +3798,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/get-stream",
+                    "name": "Get stream",
                     "response": [
 
                     ]
@@ -3847,7 +3847,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/add-reel",
+                    "name": "Create reel",
                     "response": [
 
                     ]
@@ -3892,7 +3892,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/add-reel-comment",
+                    "name": "Add reel comment",
                     "response": [
 
                     ]
@@ -3937,7 +3937,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/delete-reel",
+                    "name": "Delete reel",
                     "response": [
 
                     ]
@@ -3982,7 +3982,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/delete-reel-comment",
+                    "name": "Delete reel comment",
                     "response": [
 
                     ]
@@ -4027,7 +4027,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/get-reel-comment",
+                    "name": "Get reel comments",
                     "response": [
 
                     ]
@@ -4072,7 +4072,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/like-dislike-reel",
+                    "name": "Like or dislike reel",
                     "response": [
 
                     ]
@@ -4103,7 +4103,7 @@
                             }
                         ]
                     },
-                    "name": "GET api/reel-details",
+                    "name": "Get reel details",
                     "response": [
 
                     ]
@@ -4148,7 +4148,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/reels",
+                    "name": "Get reels",
                     "response": [
 
                     ]
@@ -4179,7 +4179,7 @@
                             }
                         ]
                     },
-                    "name": "GET api/reels",
+                    "name": "List reels",
                     "response": [
 
                     ]
@@ -4224,7 +4224,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/report-reel",
+                    "name": "Report reel",
                     "response": [
 
                     ]
@@ -4269,7 +4269,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/report-reel-comment",
+                    "name": "Report reel comment",
                     "response": [
 
                     ]
@@ -4314,7 +4314,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/view-reel",
+                    "name": "View reel",
                     "response": [
 
                     ]
@@ -4358,7 +4358,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/anti-fraud",
+                    "name": "Check anti-fraud",
                     "response": [
 
                     ]
@@ -4383,7 +4383,7 @@
                             "value": "application/json"
                         }]
                     },
-                    "name": "GET api/callback",
+                    "name": "Get callback",
                     "response": [
 
                     ]
@@ -4424,7 +4424,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/checkout/auth-login",
+                    "name": "Checkout auth login",
                     "response": [
 
                     ]
@@ -4465,7 +4465,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/checkout/confirm-login",
+                    "name": "Confirm checkout login",
                     "response": [
 
                     ]
@@ -4507,7 +4507,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/checkout/dcb-t3/callback",
+                    "name": "DCB T3 callback",
                     "response": [
 
                     ]
@@ -4549,7 +4549,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/checkout/dcb-t3/generate-access-token",
+                    "name": "Generate DCB T3 access token",
                     "response": [
 
                     ]
@@ -4591,7 +4591,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/checkout/dcb-t3/product-offering-qualification",
+                    "name": "DCB T3 product offering qualification",
                     "response": [
 
                     ]
@@ -4633,7 +4633,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/checkout/dcb-t3/product-offering-qualification-offline",
+                    "name": "DCB T3 product offering qualification offline",
                     "response": [
 
                     ]
@@ -4675,7 +4675,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/checkout/dcb-t3/service-eligibility",
+                    "name": "DCB T3 service eligibility",
                     "response": [
 
                     ]
@@ -4716,7 +4716,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/checkout/login",
+                    "name": "Checkout login",
                     "response": [
 
                     ]
@@ -4757,7 +4757,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/checkout/logout-user-on-unsubscribe",
+                    "name": "Logout user on unsubscribe",
                     "response": [
 
                     ]
@@ -4798,7 +4798,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/checkout/protectedScript",
+                    "name": "Protected script",
                     "response": [
 
                     ]
@@ -4839,7 +4839,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/checkout/send-sms-template",
+                    "name": "Send SMS template",
                     "response": [
 
                     ]
@@ -4880,7 +4880,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/checkout/send-sms-template-to-all-users",
+                    "name": "Send SMS template to all users",
                     "response": [
 
                     ]
@@ -4906,7 +4906,7 @@
                             "value": "application/json"
                         }]
                     },
-                    "name": "GET api/checkout/subscriber-details",
+                    "name": "Get subscriber details",
                     "response": [
 
                     ]
@@ -4947,7 +4947,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/checkout/subscription-activation",
+                    "name": "Start subscription activation",
                     "response": [
 
                     ]
@@ -4988,7 +4988,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/checkout/subscription-activation-confirm",
+                    "name": "Confirm subscription activation",
                     "response": [
 
                     ]
@@ -5030,7 +5030,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/checkout/syriatel/charge-customer",
+                    "name": "Syriatel charge customer",
                     "response": [
 
                     ]
@@ -5072,7 +5072,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/checkout/syriatel/send-mt",
+                    "name": "Syriatel send MT",
                     "response": [
 
                     ]
@@ -5114,7 +5114,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/checkout/syriatel/send-news",
+                    "name": "Syriatel send news",
                     "response": [
 
                     ]
@@ -5156,7 +5156,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/checkout/syriatel/service-action",
+                    "name": "Syriatel service action",
                     "response": [
 
                     ]
@@ -5197,7 +5197,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/checkout/unsubscribe",
+                    "name": "Unsubscribe",
                     "response": [
 
                     ]
@@ -5238,7 +5238,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/checkout/unsubscribe-confirm",
+                    "name": "Confirm unsubscribe",
                     "response": [
 
                     ]
@@ -5264,7 +5264,7 @@
                             "value": "application/json"
                         }]
                     },
-                    "name": "GET api/checkout/upgrade",
+                    "name": "Get upgrade",
                     "response": [
 
                     ]
@@ -5290,7 +5290,7 @@
                             "value": "application/json"
                         }]
                     },
-                    "name": "GET api/checkout/upgrade-confirm",
+                    "name": "Confirm upgrade",
                     "response": [
 
                     ]
@@ -5315,7 +5315,7 @@
                             "value": "application/json"
                         }]
                     },
-                    "name": "GET api/get-ip",
+                    "name": "Get IP",
                     "response": [
 
                     ]
@@ -5355,7 +5355,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/pin-approve",
+                    "name": "Approve PIN",
                     "response": [
 
                     ]
@@ -5395,7 +5395,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/pin-request",
+                    "name": "Request PIN",
                     "response": [
 
                     ]
@@ -5440,7 +5440,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/plans-cancel",
+                    "name": "Cancel plan",
                     "response": [
 
                     ]
@@ -5485,7 +5485,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/plans-history",
+                    "name": "Get plans history",
                     "response": [
 
                     ]
@@ -5530,7 +5530,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/plans-initiate",
+                    "name": "Initiate plan",
                     "response": [
 
                     ]
@@ -5575,7 +5575,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/plans-list",
+                    "name": "List plans",
                     "response": [
 
                     ]
@@ -5620,7 +5620,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/plans-purchase",
+                    "name": "Purchase plan",
                     "response": [
 
                     ]
@@ -5660,7 +5660,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/send-sms",
+                    "name": "Send SMS",
                     "response": [
 
                     ]
@@ -5700,7 +5700,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/send-sms-test",
+                    "name": "Send SMS test",
                     "response": [
 
                     ]
@@ -5745,7 +5745,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/stop-paln",
+                    "name": "Stop plan",
                     "response": [
 
                     ]
@@ -5785,7 +5785,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/sync-user",
+                    "name": "Sync user",
                     "response": [
 
                     ]
@@ -5825,7 +5825,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/unsubscribe-url",
+                    "name": "Get unsubscribe URL",
                     "response": [
 
                     ]
@@ -6080,7 +6080,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/check_user_block",
+                    "name": "Check user block",
                     "response": [
 
                     ]
@@ -6255,7 +6255,7 @@
                             }
                         ]
                     },
-                    "name": "PATCH api/get_profile",
+                    "name": "Update profile (patch)",
                     "response": [
 
                     ]
@@ -6286,7 +6286,7 @@
                             }
                         ]
                     },
-                    "name": "DELETE api/get_profile",
+                    "name": "Delete profile",
                     "response": [
 
                     ]
@@ -6317,7 +6317,7 @@
                             }
                         ]
                     },
-                    "name": "OPTIONS api/get_profile",
+                    "name": "Options for profile",
                     "response": [
 
                     ]
@@ -6393,7 +6393,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/get_profile",
+                    "name": "Get profile",
                     "response": [
 
                     ]
@@ -6438,7 +6438,7 @@
                             }
                         ]
                     },
-                    "name": "PUT api/get_profile",
+                    "name": "Replace profile",
                     "response": [
 
                     ]
@@ -6964,7 +6964,7 @@
                             "value": "application/json"
                         }]
                     },
-                    "name": "GET api/send-message",
+                    "name": "Send test message",
                     "response": [
 
                     ]
@@ -7009,7 +7009,7 @@
                             }
                         ]
                     },
-                    "name": "PATCH api/send-verification-link",
+                    "name": "Update verification link request",
                     "response": [
 
                     ]
@@ -7040,7 +7040,7 @@
                             }
                         ]
                     },
-                    "name": "DELETE api/send-verification-link",
+                    "name": "Delete verification link request",
                     "response": [
 
                     ]
@@ -7071,7 +7071,7 @@
                             }
                         ]
                     },
-                    "name": "OPTIONS api/send-verification-link",
+                    "name": "Options for verification link",
                     "response": [
 
                     ]
@@ -7102,7 +7102,7 @@
                             }
                         ]
                     },
-                    "name": "GET api/send-verification-link",
+                    "name": "Send verification link",
                     "response": [
 
                     ]
@@ -7192,7 +7192,7 @@
                             }
                         ]
                     },
-                    "name": "PUT api/send-verification-link",
+                    "name": "Replace verification link request",
                     "response": [
 
                     ]
@@ -7237,7 +7237,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/set-station",
+                    "name": "Set station",
                     "response": [
 
                     ]
@@ -7528,7 +7528,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/upload-audio",
+                    "name": "Upload audio",
                     "response": [
 
                     ]
@@ -7613,7 +7613,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/user-block",
+                    "name": "Block user",
                     "response": [
 
                     ]
@@ -7718,7 +7718,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/user-online-offline",
+                    "name": "Set user online/offline",
                     "response": [
 
                     ]
@@ -7758,7 +7758,7 @@
                             }
                         ]
                     },
-                    "name": "POST api/user-report",
+                    "name": "Report user",
                     "response": [
 
                     ]

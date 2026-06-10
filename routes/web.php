@@ -197,7 +197,9 @@ Route::get('logout', function () {
 });
 
 Route::group(array('namespace' => 'Frontend'), function () {
-    Route::get('/', 'FrontendController@index')->name('index');
+    Route::get('/', function () {
+        return redirect()->route('admin.login');
+    })->name('index');
     Route::get('activity/details', 'FrontendController@activityDetails')->name('activity.details');
 });
 

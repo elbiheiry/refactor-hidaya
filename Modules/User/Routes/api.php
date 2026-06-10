@@ -36,6 +36,7 @@ Route::group(['middleware' => ['Apis', 'auth:api']], function () {
 
     // User Profile
     Route::post('logout', [UserController::class, 'logout']);
+    Route::post('completeProfile', [UserController::class, 'completeProfile']);
     Route::any('get_profile', [UserController::class, 'getProfile']);
     Route::any('send-verification-link', [UserController::class, 'sendVerificationLink']);
     Route::post('change_password', [UserController::class, 'changePassword']);

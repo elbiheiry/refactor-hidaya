@@ -26,6 +26,12 @@ return [
     'dob' => 'تاريخ الميلاد',
     'comment_record_delete' => 'تم حذف التعليق بنجاح.',
     'comment_update' => 'تم تحديث التعليق بنجاح.',
+    'contacts' => [
+        'success' => 'تمت مزامنة جهات الاتصال بنجاح.',
+    ],
+    'resturant' => [
+        'somewrong' => 'حدث خطأ ما.',
+    ],
     'singup' => [
         'user_add_success' => 'تم تسجيل المستخدم بنجاح.',
     ],

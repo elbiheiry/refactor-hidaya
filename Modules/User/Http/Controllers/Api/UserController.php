@@ -21,6 +21,7 @@ use Modules\Common\Entities\{
     Message,
 };
 use Modules\Subscription\Entities\PlanPurchase;
+use Modules\Subscription\Services\Syriatel;
 use Modules\Music\Entities\MusicAlbum;
 use Modules\Notification\Entities\Notification;
 use Modules\Notification\Lib\PushNotification;
@@ -67,28 +68,29 @@ class UserController extends ApiController
      *             @OA\Property(property="phone_code", type="string", example="+1", description="Country phone code"),
      *             @OA\Property(property="username", type="string", example="johndoe", description="Optional username")
      *         )
-     *     ),
-     *     @OA\Response(
+    /**
+     * Send password reset link to user's email or phone depending on tenant
      *         response=200,
      *         description="OTP sent successfully",
      *         @OA\JsonContent(
      *             @OA\Property(property="status", type="string", example="true"),
-     *             @OA\Property(property="message", type="string", example="OTP sent successfully"),
-     *             @OA\Property(property="data", type="object",
+     *     summary="Forgot password",
+     *     description="Send a password reset link by email for tenant 1 or by Syriatel SMS for tenant 2",
      *                 @OA\Property(property="id", type="integer", example=1),
      *                 @OA\Property(property="phone_code", type="string", example="+1"),
      *                 @OA\Property(property="phone_number", type="string", example="1234567890"),
-     *                 @OA\Property(property="email", type="string", example="user@example.com"),
-     *                 @OA\Property(property="otp_code", type="string", example="123456")
+     *             @OA\Property(property="email", type="string", format="email", example="user@example.com", description="Required for tenant 1"),
+     *             @OA\Property(property="phone_code", type="string", example="+963", description="Required for tenant 2"),
+     *             @OA\Property(property="phone_number", type="string", example="963912345678", description="Required for tenant 2"),
      *             )
      *         )
      *     ),
      *     @OA\Response(
      *         response=422,
-     *         description="Validation error",
+     *         description="Reset link sent successfully",
      *         @OA\JsonContent(
      *             @OA\Property(property="status", type="string", example="false"),
-     *             @OA\Property(property="message", type="string", example="The Phone Number entered is already registered.")
+     *             @OA\Property(property="message", type="string", example="Reset link has been sent successfully."),
      *         )
      *     )
      * )
@@ -265,22 +267,20 @@ class UserController extends ApiController
     }
 
     /**
-     * Register a new user with email and phone number
+     * Register a new user with phone number
      *
      * @OA\Post(
      *     path="/api/signup",
      *     tags={"Authentication"},
      *     summary="User registration",
-     *     description="Register a new user account with email, phone number, and OTP verification",
+     *     description="Register a new user account with phone number and OTP verification",
      *     @OA\RequestBody(
      *         required=true,
      *         @OA\JsonContent(
-     *             required={"email","phone_code","phone_number","otp_code","password","device_type","device_id"},
+     *             required={"phone_code","phone_number","password","device_type","device_id"},
      *             @OA\Property(property="name", type="string", example="John Doe", description="User's full name"),
-     *             @OA\Property(property="email", type="string", format="email", example="user@example.com"),
      *             @OA\Property(property="phone_code", type="string", example="+1"),
      *             @OA\Property(property="phone_number", type="string", example="1234567890"),
-     *             @OA\Property(property="otp_code", type="string", example="123456", description="OTP received from userCheck"),
      *             @OA\Property(property="password", type="string", format="password", example="password123", description="Minimum 8 characters"),
      *             @OA\Property(property="device_type", type="string", enum={"ANDROID", "IOS"}, example="ANDROID"),
      *             @OA\Property(property="device_id", type="string", example="device123"),
@@ -323,13 +323,11 @@ class UserController extends ApiController
 
         $input = $request->all();
         $message = [
-            'email.unique' => 'The email address is already registered. Kindly try with another Email.',
             'phone_number.unique' => 'Your phone number entered is already registered.',
             //'password.regex' => 'Password Complexity not met. It should have: Atleast One number.One Special Character. Both upper case and lower-case letters.'
         ];
         $rules = [
             //'name' => 'required',
-            'email' => 'required|email|unique:users,email,NULL,id,is_deleted,0',
             'phone_code' => 'required',
             'phone_number' => 'required|unique:users,phone_number,NULL,id,is_deleted,0',
             'device_type' => 'required',
@@ -381,6 +379,83 @@ class UserController extends ApiController
             $this->message = $msg;
             $this->data = $user;
             $this->token = $token;
+        }
+        $this->response();
+    }
+
+    /**
+     * Complete user profile with email and name
+     *
+     * @OA\Post(
+     *     path="/api/completeProfile",
+     *     tags={"Authentication"},
+     *     summary="Complete user profile",
+     *     description="Complete user profile by adding email and name. Email is required only if tenant_id = 1",
+     *     security={{"bearerAuth":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"name"},
+     *             @OA\Property(property="name", type="string", example="John Doe", description="User's full name"),
+     *             @OA\Property(property="email", type="string", format="email", example="user@example.com", description="User's email (required only if tenant_id = 1)")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200,
+     *         description="Profile completed successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="true"),
+     *             @OA\Property(property="message", type="string", example="Profile completed successfully"),
+     *             @OA\Property(property="data", type="object",
+     *                 @OA\Property(property="id", type="integer", example=1),
+     *                 @OA\Property(property="name", type="string", example="John Doe"),
+     *                 @OA\Property(property="email", type="string", example="user@example.com")
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=422,
+     *         description="Validation error",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="status", type="string", example="false"),
+     *             @OA\Property(property="message", type="string", example="The given data was invalid.")
+     *         )
+     *     )
+     * )
+     *
+     * @param Request $request
+     * @return void
+     */
+    public function completeProfile(Request $request)
+    {
+        $user = Auth::user();
+
+        $message = [
+            'name.required' => trans('validation.required', ['attribute' => 'name']),
+            'email.required' => trans('validation.required', ['attribute' => 'email']),
+            'email.email' => trans('validation.email', ['attribute' => 'email']),
+            'email.unique' => trans('validation.unique', ['attribute' => 'email']),
+        ];
+
+        // Check if tenant_id is 1
+        $emailRequired = $user->tenant_id == 1;
+
+        $rules = [
+            'name' => 'required|string',
+            'email' => $emailRequired ? 'required|email|unique:users,email,NULL,id,is_deleted,0' : 'nullable|email|unique:users,email,NULL,id,is_deleted,0',
+        ];
+
+        $validator = Validator::make($request->all(), $rules, $message);
+        if ($this->validate($validator)) {
+            $user->name = $request->name;
+            if (!empty($request->email)) {
+                $user->email = $request->email;
+            }
+            $user->save();
+
+            $this->status = "true";
+            $this->message = trans('api_user.get_profile.update_success');
+            $this->data = $user;
         }
         $this->response();
     }
@@ -700,18 +775,19 @@ class UserController extends ApiController
     }
 
     /**
-     * Send OTP to user's email and phone for password reset
+     * Send password reset link to user's email or phone depending on tenant
      *
      * @OA\Post(
      *     path="/api/forgot",
      *     tags={"Authentication"},
      *     summary="Forgot password",
-     *     description="Send OTP to user's email and phone for password reset",
+     *     description="Send a password reset link by email for tenant 1 or by Syriatel SMS for tenant 2",
      *     @OA\RequestBody(
      *         required=true,
      *         @OA\JsonContent(
-     *             required={"email"},
-     *             @OA\Property(property="email", type="string", format="email", example="user@example.com")
+     *             @OA\Property(property="email", type="string", format="email", example="user@example.com", description="Required for tenant 1"),
+     *             @OA\Property(property="phone_code", type="string", example="+963", description="Required for tenant 2"),
+     *             @OA\Property(property="phone_number", type="string", example="963912345678", description="Required for tenant 2")
      *         )
      *     ),
      *     @OA\Response(
@@ -744,53 +820,83 @@ class UserController extends ApiController
      */
     public function sendOtp(Request $request)
     {
-        $messsages = array(
-            'email.required' => 'The email field is required.',
-        );
-        $validator = Validator::make($request->all(), [
-            'email' => 'required',
-        ], $messsages);
-        if ($this->validate($validator)) {
+        $messages = [];
+        $rules = [];
 
-            $credentials = ['email' => $request->email, 'is_deleted' => 0, 'social_type' => 'NONE'];
-            $user = User::where($credentials)->first();
-            if ($user) {
-                // $this->broker()->sendResetLink(
-                //     $request->only('email')
-                // );
-                /* $temp_passord = generateRandomString(8);
-                  EmailProvider::sendMail('user-resetpassword-mail', [
-                  'name' => $user->name,
-                  'email' => $user->email,
-                  'password' => $temp_passord,
-                  ]
-                  ); */
-                //$otp_code = rand(1111,9999);
-                $otp_code = generateOtp();
-                $user->is_default_password = 1;
-                $user->save();
-                $otp = UserOtp::where('user_id', $user->id)->first();
-                if (isset($otp)) {
-                    $otp->otp_code = $otp_code;
-                } else {
-                    $otp = new UserOtp;
-                    $otp->user_id = $user->id;
-                    $otp->otp_code = $otp_code;
-                    $otp->phone_code = $user->phone_code;
-                    $otp->phone_number = $user->phone_number;
-                    $otp->email = !empty($user['email']) ? $user['email'] : '';
-                }
-                $otp->save();
-                // sendInfobipMessage('Hidaya: Your OTP for verification is ' . $otp_code, $user->phone_code, $user->phone_number);
-                // app(Infobip::class)->whatsappOtp($otp_code, $user->phone_code . $user->phone_number);
-                //sendOtp($user->phone_number, $user->phone_code, 'signup', $temp_passord);
-                $this->status = "true";
-                $this->message = trans('api_user.forgot.success');
-                $this->data = $otp;
+        if ($request->filled('email')) {
+            $rules['email'] = 'required|email';
+            $messages['email.required'] = trans('api_user.send_otp.validation.email_required');
+            $messages['email.email'] = trans('api_user.send_otp.validation.email_invalid');
+        } else {
+            $rules['phone_code'] = 'required';
+            $rules['phone_number'] = 'required';
+            $messages['phone_code.required'] = trans('api_user.send_otp.validation.phone_code_required');
+            $messages['phone_number.required'] = trans('api_user.send_otp.validation.phone_number_required');
+        }
+
+        $validator = Validator::make($request->all(), $rules, $messages);
+
+        if ($this->validate($validator)) {
+            $userQuery = User::query()->where('is_deleted', 0)->where('social_type', 'NONE');
+
+            if ($request->filled('email')) {
+                $userQuery->where('email', $request->email);
             } else {
-                $this->message = trans('api_user.forgot.error');
+                $userQuery->where('phone_code', $request->phone_code)
+                    ->where('phone_number', $request->phone_number);
+            }
+
+            $user = $userQuery->first();
+
+            if (! $user) {
+                $this->message = trans('api_user.send_otp.validation.user_not_found');
+                $this->response();
+            }
+
+            try {
+                if ((int) $user->tenant_id === 2) {
+                    $resetToken = \Illuminate\Support\Str::random(64);
+                    DB::table('password_resets')->updateOrInsert(
+                        ['email' => $user->email],
+                        [
+                            'email' => $user->email,
+                            'token' => Hash::make($resetToken),
+                            'created_at' => now(),
+                        ]
+                    );
+
+                    $resetUrl = url('/password/reset/' . $resetToken);
+                    $phoneCode = ltrim((string) $user->phone_code, '+');
+                    $phoneNumber = ltrim(preg_replace('/\D+/', '', (string) $user->phone_number), '0');
+                    $dest = $phoneCode . $phoneNumber;
+
+                    app(Syriatel::class)->sendMt(new Request([
+                        'dest' => $dest,
+                        'msg' => trans('api_user.forgot.reset_link_message_sms', ['link' => $resetUrl]),
+                        'orig' => config('syriatel.mt_orig'),
+                    ]));
+
+                    $this->message = trans('api_user.forgot.reset_link_sent_sms');
+                } else {
+                    $response = Password::broker()->sendResetLink([
+                        'email' => $user->email,
+                    ]);
+
+                    if ($response !== Password::RESET_LINK_SENT) {
+                        $this->message = trans('api_user.forgot.reset_link_failed');
+                        $this->response();
+                    }
+
+                    $this->message = trans('api_user.forgot.reset_link_sent_email');
+                }
+
+                $this->status = 'true';
+                $this->data = new \stdClass();
+            } catch (\Throwable $throwable) {
+                $this->message = trans('api_user.forgot.reset_link_failed');
             }
         }
+
         $this->response();
     }
 
