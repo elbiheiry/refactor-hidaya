@@ -19,6 +19,8 @@ return [
     'record_update_success' => 'تم تحديث السجل بنجاح.',
     'record_delete_failed' => 'فشل في حذف السجل.',
     'record_delete_success' => 'تم حذف السجل بنجاح.',
+    'chapter_update_title' => 'تم تحديث السورة',
+    'chapter_update_description' => 'تم تحديث ملفات سورة ":chapter". يرجى إعادة التحميل',
     'country' => 'البلد',
     'document' => 'المستند',
     'for' => 'لـ',
