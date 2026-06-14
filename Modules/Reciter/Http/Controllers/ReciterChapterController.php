@@ -4,11 +4,14 @@ namespace Modules\Reciter\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Lib\VIDEOSTREAM;
+use Modules\Notification\Entities\Notification;
+use Modules\Notification\Lib\PushNotification;
 use Modules\Quran\Entities\Chapter;
 use Modules\Quran\Entities\Verse;
 use Modules\Reciter\Entities\Reciter;
 use Modules\Reciter\Entities\ReciterChapter;
 use Modules\Reciter\Http\Requests\ReciterChapterRequest;
+use Modules\User\Entities\User;
 use Illuminate\Http\Request;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\{Auth, File, Storage};
@@ -291,6 +294,29 @@ class ReciterChapterController extends Controller
                 }
             }
             $data->update($input);
+            $data->refresh()->load('chapter');
+
+            $notificationData = json_encode([
+                'chapter_id' => $data->chapter_id,
+                'reciter_chapter_id' => $data->id,
+                'reciter_id' => $data->reciter_id,
+            ]);
+            $message = $this->getChapterUpdateNotificationMessage($data);
+            $users = User::pluck('id')->toArray();
+
+            foreach ($users as $user) {
+                $notification = new Notification();
+                $notification->user_id = $user;
+                $notification->sender_id = 1;
+                $notification->type = 'CHAPTER_UPDATE';
+                $notification->title = $message['title'];
+                $notification->message = $message['description'];
+                $notification->data = $notificationData;
+                $notification->save();
+            }
+
+            PushNotification::NotifyAll($users, $message, $notificationData, 'CHAPTER_UPDATE');
+
             session()->flash('alert-success', trans("admin_lang.record_update_success"));
             return redirectRoute($this->pageUrl . '.index');
         } catch (ModelNotFoundException $e) {
@@ -337,5 +363,17 @@ class ReciterChapterController extends Controller
         } catch (ModelNotFoundException $e) {
             return response(['label' => trans('admin_lang.error'), 'msg' => trans('admin_lang.something_went_wrong'), 'status' => 'failed']);
         }
+    }
+
+    private function getChapterUpdateNotificationMessage(ReciterChapter $data): array
+    {
+        $chapterName = $data->chapter
+            ? ($data->chapter->translate('en')?->title ?? 'Chapter')
+            : 'Chapter';
+
+        return [
+            'title' => 'Chapter Updated',
+            'description' => 'The files for Surah "' . $chapterName . '" have been updated. Please reload',
+        ];
     }
 }

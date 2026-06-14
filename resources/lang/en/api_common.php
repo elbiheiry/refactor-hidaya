@@ -20,6 +20,8 @@ return [
     'record_delete_failed' => 'Record delete failed.',
     'record_delete_success' => 'Record Delete successfully.',
     'record_delete_success' => 'Record Delete successfully.',
+    'chapter_update_title' => 'Chapter Updated',
+    'chapter_update_description' => 'The files for Surah ":chapter" have been updated. Please reload',
     'country' => 'Country',
     'document' => 'Document',
     'for' => 'for',
