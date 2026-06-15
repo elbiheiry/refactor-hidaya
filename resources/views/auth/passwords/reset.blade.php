@@ -12,23 +12,16 @@
         @endif
 
         <h3 class="text-center">Reset Passwords</h3>
-        <form class="form-horizontal" method="POST" action="{{ route('password.request') }}">
+        <form class="form-horizontal" method="POST" action="{{ route('password.update') }}">
             {{ csrf_field() }}
 
             <input type="hidden" name="token" value="{{ $token }}">
 
-            <div class="form-group{{ $errors->has('email') ? ' has-error' : '' }}" style="display:none">
-                <label for="email" class="">E-Mail Address</label>
-                <div class="col-md-6">
-                    <input id="email" type="email" class="form-control" name="email" value="{{ $email }}" required>
-
-                    @if ($errors->has('email'))
-                    <span class="help-block">
-                        <strong>{{ $errors->first('email') }}</strong>
-                    </span>
-                    @endif
-                </div>
+            <div class="form-group form-floating-label">
+                <input id="phone_number" type="text" class="form-control input-border-bottom" name="phone_number" value="{{ $phone_number }}" readonly>
+                <label for="phone_number" class="placeholder">Phone Number</label>
             </div>
+
             <div class="login-form">
 
                 <div class="form-group form-floating-label {{ $errors->has('password') ? ' has-error' : '' }}">
@@ -56,8 +49,9 @@
             <div class="form-action mb-3">
                 <button type="submit" class="btn btn-primary btn-rounded btn-login">Password Reset</button>
             </div>
+        </form>
     </div>
-</form>
+    
 </div>
 
 @endsection

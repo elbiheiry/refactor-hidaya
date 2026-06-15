@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Foundation\Auth\SendsPasswordResetEmails;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Modules\User\Entities\User;
-use Illuminate\Support\Facades\Password;
 
 
 class ForgotPasswordController extends Controller
@@ -21,8 +23,6 @@ class ForgotPasswordController extends Controller
     | your application to your users. Feel free to explore this trait.
     |
     */
-
-    use SendsPasswordResetEmails;
 
     /**
      * Create a new controller instance.
@@ -41,12 +41,12 @@ class ForgotPasswordController extends Controller
      */
     public function showLinkRequestForm(Request $request)
     {
-        $email = '';
-        if ($request->has('em')) {
-            $email =  decrypt($request->get('em'));
+        $phone_number = '';
+        if ($request->has('pn')) {
+            $phone_number = decrypt($request->get('pn'));
         }
 
-        return view('auth.passwords.email', ['email' => $email]);
+        return view('auth.passwords.email', ['phone_number' => $phone_number]);
     }
 
     /**
@@ -57,22 +57,37 @@ class ForgotPasswordController extends Controller
      */
     public function sendResetLinkEmail(Request $request)
     {
-        $this->validateEmail($request);
+        $request->validate([
+            'phone_number' => 'required',
+        ]);
 
-        // We will send the password reset link to this user. Once we have attempted
-        // to send the link, we will examine the response then see the message we
-        // need to show to the user. Finally, we'll send out a proper response.
-        $user_check = User::where('email', $request->email)->first();
+        $user_check = User::where('phone_number', $request->phone_number)->first();
         if ($user_check && ($user_check->status == "2" || $user_check->status == "3")) {
             return back()->with('error', 'Your account is not activated. Please contact to Admin.');
-        } else {
-            $response = $this->broker()->sendResetLink(
-                $request->only('email')
-            );
-
-            return $response == Password::RESET_LINK_SENT
-                ? $this->sendResetLinkResponse($request, $response)
-                : $this->sendResetLinkFailedResponse($request, $response);
         }
+
+        if (! $user_check) {
+            return back()->with('error', 'The phone number entered is not registered.');
+        }
+
+        $resetToken = Str::random(64);
+
+        DB::table('password_resets')->updateOrInsert(
+            ['phone_number' => $user_check->phone_number],
+            [
+                'phone_number' => $user_check->phone_number,
+                'email' => $user_check->email ?? '',
+                'token' => Hash::make($resetToken),
+                'created_at' => now(),
+            ]
+        );
+
+        $resetUrl = route('password.reset', ['token' => $resetToken, 'phone_number' => $user_check->phone_number]);
+
+        Mail::raw('Reset your password using this link: ' . $resetUrl, function ($message) use ($user_check) {
+            $message->to($user_check->email)->subject('Password Reset Link');
+        });
+
+        return back()->with('status', 'Password reset link has been sent.');
     }
 }

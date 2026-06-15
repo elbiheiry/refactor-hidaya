@@ -1315,16 +1315,27 @@ class CommonController extends ApiController
 
                     case 'RECITER':
                         $reciterTransformer = new ReciterTransformer();
-                        $reciterCacheKey = 'search_reciter_' . $locale . '_' . md5($request->keyword . ($request->page ?? 1));
-                        $data = Cache::remember($reciterCacheKey, now()->addHours(4), function () use ($request, $reciterTransformer) {
-                            $q = Reciter::select(['id', 'image'])->with('translations')->where('status', 1);
-                            if ($request->keyword) {
-                                $q->whereTranslationLike('title', '%' . $request->keyword . '%');
-                            }
-                            $result = $q->orderBy('id', 'ASC')->paginate(10);
-                            $result->getCollection()->transform(fn($reciter) => $reciterTransformer->transformReciter($reciter));
-                            return $result;
-                        });
+                        $userId = (int) (Auth::id() ?? 0);
+                        $q = Reciter::query()
+                            ->select(['id', 'image'])
+                            ->with('translations')
+                            ->withCount('followers as no_of_following')
+                            ->where('status', 1);
+
+                        if ($userId > 0) {
+                            $q->withCount(['followers as is_following' => function ($query) use ($userId) {
+                                $query->where('user_id', $userId);
+                            }]);
+                        } else {
+                            $q->selectRaw('0 as is_following');
+                        }
+
+                        if ($request->keyword) {
+                            $q->whereTranslationLike('title', '%' . $request->keyword . '%');
+                        }
+
+                        $data = $q->orderBy('id', 'ASC')->paginate(10);
+                        $data->getCollection()->transform(fn($reciter) => $reciterTransformer->transformReciter($reciter));
                         break;
 
                     case 'ANASHEED':

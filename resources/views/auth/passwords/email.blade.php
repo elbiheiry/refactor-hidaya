@@ -20,10 +20,10 @@
         <form class="" method="POST" action="{{ route('password.email') }}">
             {{ csrf_field() }}
             <div class="login-form">
-                <div class="form-group form-floating-label {{ $errors->has('email') ? ' has-error' : '' }}">
-                    <label for="username" class="">Email Address</label>
-                    <input id="email" type="text" class="form-control input-border-bottom" name="email"  value="{{ old('email') }}" required autofocus>
-                    @if ($errors->has('email'))<span class="help-block"><strong>{{ $errors->first('email') }}</strong></span>@endif
+                <div class="form-group form-floating-label {{ $errors->has('phone_number') ? ' has-error' : '' }}">
+                    <label for="phone_number" class="">Phone Number</label>
+                    <input id="phone_number" type="text" class="form-control input-border-bottom" name="phone_number" value="{{ old('phone_number', $phone_number ?? '') }}" required autofocus>
+                    @if ($errors->has('phone_number'))<span class="help-block"><strong>{{ $errors->first('phone_number') }}</strong></span>@endif
                 </div>
 
 
