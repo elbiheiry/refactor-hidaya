@@ -857,15 +857,16 @@ class UserController extends ApiController
                 if ((int) $user->tenant_id === 2) {
                     $resetToken = \Illuminate\Support\Str::random(64);
                     DB::table('password_resets')->updateOrInsert(
-                        ['email' => $user->email],
+                        ['phone_number' => $user->phone_number],
                         [
-                            'email' => $user->email,
+                            'phone_number' => $user->phone_number,
+                            'email' => $user->email ?? '',
                             'token' => Hash::make($resetToken),
                             'created_at' => now(),
                         ]
                     );
 
-                    $resetUrl = url('/password/reset/' . $resetToken);
+                    $resetUrl = route('password.reset', ['token' => $resetToken, 'phone_number' => $user->phone_number]);
                     $phoneCode = ltrim((string) $user->phone_code, '+');
                     $phoneNumber = ltrim(preg_replace('/\D+/', '', (string) $user->phone_number), '0');
                     $dest = $phoneCode . $phoneNumber;
