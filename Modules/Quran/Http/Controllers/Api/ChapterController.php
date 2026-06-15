@@ -764,7 +764,7 @@ class ChapterController extends ApiController
                     $j->on('ct.chapter_id', '=', 'chapters.id')->where('ct.locale', '=', $locale);
                 })
                 ->leftJoin('reciter_translations as rt', function ($j) use ($locale) {
-                    $j->on('rt.reciter_id', '=', 'reciters.id')->where('rt.locale', '=', $locale);
+                    $j->on('rt.reciter_id', '=', 'reciter_verse_favourites.reciter_id')->where('rt.locale', '=', $locale);
                 })
                 ->where('reciter_verse_favourites.user_id', $user_id)
                 ->groupBy('reciter_verse_favourites.chapter_id', 'reciter_verse_favourites.reciter_id')
