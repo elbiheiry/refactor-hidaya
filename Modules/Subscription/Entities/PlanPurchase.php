@@ -78,7 +78,7 @@ class PlanPurchase extends Model
         }
 
         if ($guest) {
-            if (Carbon::parse($guest->created_at)->diffInDays(now()) <= 30) return 1;
+            if (Carbon::parse($guest->created_at)->diffInDays(now()) <= 5) return 1;
 
             if ($guest->is_skipped) {
                 return 0;

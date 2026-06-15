@@ -621,14 +621,17 @@ class UserController extends ApiController
                 $guestLogin = new GuestLogin;
                 $guestLogin->device_unique_id = $request->device_unique_id;
                 $guestLogin->save();
-            } elseif (strtotime($guestLogin->created_at) < strtotime('-30 days') && !$guestLogin->is_skipped) {
+            } elseif (strtotime($guestLogin->created_at) < strtotime('-5 days') && !$guestLogin->is_skipped) {
                 $this->status = "false";
                 $this->message = trans('api_user.guest_login.error');
                 $this->response();
             }
             $user->is_plan_purchase = $guestLogin->is_skipped ? 0 : 1;
             $user->is_guest = 1;
-            $token = $user->createToken(config('app.name'))->accessToken;
+            $tokenResult = $user->createToken(config('app.name'));
+            $tokenResult->token->expires_at = now()->addDays(5);
+            $tokenResult->token->save();
+            $token = $tokenResult->accessToken;
             $this->status = "true";
             $this->message = trans('api_user.guest_login.success');
             $this->data = $user;
