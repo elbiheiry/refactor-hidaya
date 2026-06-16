@@ -92,6 +92,7 @@ class SetTenant
             'password/reset',
             'password/reset/*',
             'password/email',
+            'password-changed',
         ];
 
         foreach ($tenantBypassRoutes as $routePattern) {
