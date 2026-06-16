@@ -67,7 +67,9 @@ class ResetPasswordController extends Controller
     {
 
         $phone_number = '';
-        if ($request->has('pn')) {
+        if ($request->filled('phone_number')) {
+            $phone_number = (string) $request->get('phone_number');
+        } elseif ($request->has('pn')) {
             $phone_number = decrypt($request->get('pn'));
         }
 
