@@ -11,6 +11,18 @@
         </div>
         @endif
 
+        @if (session('error'))
+        <div class="alert alert-danger">
+            {{ session('error') }}
+        </div>
+        @endif
+
+        @if ($errors->any())
+        <div class="alert alert-danger">
+            {{ $errors->first() }}
+        </div>
+        @endif
+
         <h3 class="text-center">Reset Passwords</h3>
         <form class="form-horizontal" method="POST" action="{{ route('password.update') }}">
             {{ csrf_field() }}
