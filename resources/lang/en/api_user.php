@@ -14,7 +14,7 @@ return [
         ],
     ],
     'guest_login' => [
-        'error' => 'Your 30 days trial period expire please signup to enjoy services.',
+        'error' => 'Your 5 days trial period expire please signup to enjoy services.',
         'success' => 'Guest login sucessfully.',
         "no_user" => 'User wasn\'t found'
     ],
