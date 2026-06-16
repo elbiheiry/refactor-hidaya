@@ -113,13 +113,7 @@ class ResetPasswordController extends Controller
 
     public function reset(Request $request)
     {
-        $request->validate([
-            'token'                 => 'required',
-            'phone_number' => 'required',
-            'password' => 'required_with:password_confirmation|same:password_confirmation|min:8',
-            'password_confirmation' => 'required|min:8'
-
-        ]);
+        $request->validate($this->rules(), $this->messages());
         $updatePassword = DB::table('password_resets')
             ->where([
                 'phone_number' => $request->phone_number,
@@ -132,8 +126,9 @@ class ResetPasswordController extends Controller
                 $user = User::where('phone_number', $request->phone_number)->where('is_deleted', 0)->where('social_type', 'NONE')->update(['password' => Hash::make($request->password)]);
                 DB::table('password_resets')->where(['phone_number' => $request->phone_number])->delete();
                 return redirect('/password-changed');
-                return redirect('/login')->with('message', 'Your password has been changed!');
             }
+
+            return back()->withInput()->with('error', 'Invalid token!');
         }
     }
 }
