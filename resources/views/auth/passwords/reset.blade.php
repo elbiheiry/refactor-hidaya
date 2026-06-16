@@ -28,6 +28,7 @@
             {{ csrf_field() }}
 
             <input type="hidden" name="token" value="{{ $token }}">
+            <input type="hidden" name="email" value="{{ $email ?? request('email') }}">
 
             <div class="form-group form-floating-label">
                 <input id="phone_number" type="text" class="form-control input-border-bottom" name="phone_number" value="{{ $phone_number }}" readonly>
