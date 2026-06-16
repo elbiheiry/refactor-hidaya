@@ -84,7 +84,10 @@ class ForgotPasswordController extends Controller
 
         $resetUrl = route('password.reset', ['token' => $resetToken, 'phone_number' => $user_check->phone_number]);
 
-        Mail::raw('Reset your password using this link: ' . $resetUrl, function ($message) use ($user_check) {
+        Mail::send('emails.password_reset_link', [
+            'user' => $user_check,
+            'resetUrl' => $resetUrl,
+        ], function ($message) use ($user_check) {
             $message->to($user_check->email)->subject('Password Reset Link');
         });
 

@@ -67,6 +67,7 @@ class ResetPasswordController extends Controller
     {
 
         $phone_number = '';
+        $email = (string) $request->get('email', '');
         if ($request->filled('phone_number')) {
             $phone_number = (string) $request->get('phone_number');
         } elseif ($request->has('pn')) {
@@ -89,6 +90,7 @@ class ResetPasswordController extends Controller
 
         return view('auth.passwords.reset', compact('phone_number'))->with([
             'token' => $token,
+            'email' => $email,
             'phone_number' => $phone_number,
         ]);
     }
@@ -97,7 +99,8 @@ class ResetPasswordController extends Controller
     {
         return [
             'token'                 => 'required',
-            'phone_number'          => 'required',
+            'phone_number'          => 'required_without:email',
+            'email'                 => 'nullable|email',
             'password'               => 'required_with:password_confirmation|same:password_confirmation|string|min:8|regex:/^(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])(?=.*?[#?!@$%^&*-]).{6,}$/',
             'password_confirmation'  => 'required|string|min:8|regex:/^(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])(?=.*?[#?!@$%^&*-]).{6,}$/',
         ];
@@ -114,21 +117,63 @@ class ResetPasswordController extends Controller
     public function reset(Request $request)
     {
         $request->validate($this->rules(), $this->messages());
-        $updatePassword = DB::table('password_resets')
-            ->where([
-                'phone_number' => $request->phone_number,
-                //'token' => $request->token
-            ])->first();
-        if (!$updatePassword) {
-            return back()->withInput()->with('error', 'Invalid token!');
-        } else {
-            if (Hash::check($request->token, $updatePassword->token, [])) {
-                $user = User::where('phone_number', $request->phone_number)->where('is_deleted', 0)->where('social_type', 'NONE')->update(['password' => Hash::make($request->password)]);
-                DB::table('password_resets')->where(['phone_number' => $request->phone_number])->delete();
-                return redirect('/password-changed');
-            }
+        $phoneNumber = (string) $request->get('phone_number', '');
+        $email = (string) $request->get('email', '');
 
+        $resetRows = DB::table('password_resets')
+            ->where(function ($query) use ($phoneNumber, $email) {
+                if (!empty($phoneNumber)) {
+                    $query->orWhere('phone_number', $phoneNumber);
+                }
+
+                if (!empty($email)) {
+                    $query->orWhere('email', $email);
+                }
+            })
+            ->orderByDesc('created_at')
+            ->get();
+
+        $matchedReset = null;
+        foreach ($resetRows as $row) {
+            if (Hash::check($request->token, $row->token, [])) {
+                $matchedReset = $row;
+                break;
+            }
+        }
+
+        if (!$matchedReset) {
             return back()->withInput()->with('error', 'Invalid token!');
         }
+
+        $userQuery = User::query()->where('is_deleted', 0)->where('social_type', 'NONE');
+
+        if (!empty($matchedReset->phone_number)) {
+            $userQuery->where('phone_number', $matchedReset->phone_number);
+        } elseif (!empty($matchedReset->email)) {
+            $userQuery->where('email', $matchedReset->email);
+        } elseif (!empty($phoneNumber)) {
+            $userQuery->where('phone_number', $phoneNumber);
+        } elseif (!empty($email)) {
+            $userQuery->where('email', $email);
+        }
+
+        $user = $userQuery->first();
+
+        if (!$user) {
+            return back()->withInput()->with('error', 'User not found for this reset link.');
+        }
+
+        $user->password = Hash::make($request->password);
+        $user->save();
+
+        if (!empty($matchedReset->phone_number)) {
+            DB::table('password_resets')->where('phone_number', $matchedReset->phone_number)->delete();
+        }
+
+        if (!empty($matchedReset->email)) {
+            DB::table('password_resets')->where('email', $matchedReset->email)->delete();
+        }
+
+        return redirect('/password-changed');
     }
 }
