@@ -89,6 +89,9 @@ class SetTenant
             '.well-known/apple-app-site-association',
             '.well-known/assetlinks.json',
             'app-ads.txt',
+            'password/reset',
+            'password/reset/*',
+            'password/email',
         ];
 
         foreach ($tenantBypassRoutes as $routePattern) {
