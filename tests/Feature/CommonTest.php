@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Support\Facades\Cache;
+use Modules\Quran\Entities\Chapter;
+use Modules\Quran\Entities\Verse;
 use Tests\TestCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -206,5 +209,73 @@ class CommonTest extends TestCase
         $response = $this->postJson('/api/search', [], $this->getAuthHeaders());
 
         $response->assertStatus(422);
+    }
+
+    /**
+     * Test Quran VERSE search returns only exact phrase matches for Arabic keywords.
+     */
+    public function test_quran_verse_search_returns_only_exact_arabic_phrase_matches()
+    {
+        Cache::flush();
+
+        $chapter = Chapter::create([
+            'image' => 'chapter/test.jpg',
+            'for_kids' => 0,
+            'status' => 1,
+            'search_title' => 'البقرة',
+        ]);
+        $chapter->translateOrNew('ar')->title = 'البقرة';
+        $chapter->translateOrNew('en')->title = 'Al-Baqara';
+        $chapter->save();
+
+        $exactTitle = 'لا اله الا هو الرحمن الرحيم';
+        $nonExactTitle = 'لا الهدي في الطريق';
+
+        $exactVerse = Verse::create([
+            'chapter_id' => $chapter->id,
+            'verse_number' => 1,
+            'status' => 1,
+            'search_title' => $exactTitle,
+            'keyword' => '',
+            'description' => '',
+        ]);
+        $exactVerse->translateOrNew('ar')->title = $exactTitle;
+        $exactVerse->save();
+
+        $nonExactVerse = Verse::create([
+            'chapter_id' => $chapter->id,
+            'verse_number' => 2,
+            'status' => 1,
+            'search_title' => $nonExactTitle,
+            'keyword' => '',
+            'description' => '',
+        ]);
+        $nonExactVerse->translateOrNew('ar')->title = $nonExactTitle;
+        $nonExactVerse->save();
+
+        $response = $this->postJson('/api/search', [
+            'keyword' => 'لا اله',
+            'sub_type' => 'VERSE',
+            'page' => 1,
+            'type' => 'QURAN',
+        ], $this->getAuthHeaders());
+
+        $response->assertStatus(200);
+        $response->assertJsonPath('status', 'true');
+
+        $chapters = $response->json('data.data') ?? [];
+        $returnedVerseTitles = [];
+
+        foreach ($chapters as $chapterItem) {
+            $versesPayload = $chapterItem['verses'] ?? [];
+            $verses = $versesPayload['data'] ?? $versesPayload;
+
+            foreach ($verses as $verse) {
+                $returnedVerseTitles[] = $verse['ar_title'] ?? $verse['verse_title'] ?? '';
+            }
+        }
+
+        $this->assertContains($exactTitle, $returnedVerseTitles);
+        $this->assertNotContains($nonExactTitle, $returnedVerseTitles);
     }
 }

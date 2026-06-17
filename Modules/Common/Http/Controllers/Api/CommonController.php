@@ -1446,7 +1446,7 @@ class CommonController extends ApiController
         // For Arabic VERSE exact search, rely on one deterministic normalized pipeline.
         // This avoids DB collation/orthography variance in mixed SQL conditions.
         if ($isArabic && !$isChapter && !$isTopic && empty($explicitTarget)) {
-            $pipelineCacheKey = 'quran_pipeline_exact_v3_' . $locale . '_' . md5($search . ($request->page ?? 1));
+            $pipelineCacheKey = 'quran_pipeline_exact_v4_' . $locale . '_' . md5($search . ($request->page ?? 1));
             if (Cache::has($pipelineCacheKey)) {
                 return Cache::get($pipelineCacheKey);
             }
@@ -1675,7 +1675,7 @@ class CommonController extends ApiController
     {
         $normalizedSearch = $this->normalizeArabicForSearch($normalizedSearch);
         $compactNormalizedSearch = $this->compactArabicForSearch($normalizedSearch);
-        $cacheKey = 'quran_php_norm_exact_v6_' . $locale . '_' . md5($normalizedSearch . ($request->page ?? 1));
+        $cacheKey = 'quran_php_norm_exact_v7_' . $locale . '_' . md5($normalizedSearch . ($request->page ?? 1));
         $matchingVerseIds = [];
         // Avoid caching non-empty paginator objects (heavy serialization on Redis).
 
@@ -2459,24 +2459,18 @@ class CommonController extends ApiController
             return false;
         }
 
-        if (str_contains($haystackNormalized, $needleNormalized)) {
-            return true;
-        }
-
-        $compactNeedle = $compactNeedle ?? $this->compactArabicForSearch($needleNormalized);
-        if ($compactNeedle === '') {
-            return false;
-        }
-
-        $compactHaystack = $this->compactArabicForSearch($haystackNormalized);
-        if ($compactHaystack !== '' && str_contains($compactHaystack, $compactNeedle)) {
+        if ($this->containsArabicPhraseWithRightBoundary($haystackNormalized, $needleNormalized)) {
             return true;
         }
 
         // Hamza-agnostic key comparison for legacy indexed shapes.
         $hamzaLooseHaystack = $this->hamzaLooseMatchKey($haystackNormalized);
         $hamzaLooseNeedle = $this->hamzaLooseMatchKey($needleNormalized);
-        if ($hamzaLooseHaystack !== '' && $hamzaLooseNeedle !== '' && str_contains($hamzaLooseHaystack, $hamzaLooseNeedle)) {
+        if (
+            $hamzaLooseHaystack !== ''
+            && $hamzaLooseNeedle !== ''
+            && $this->containsArabicPhraseWithRightBoundary($hamzaLooseHaystack, $hamzaLooseNeedle)
+        ) {
             return true;
         }
 
@@ -2487,16 +2481,11 @@ class CommonController extends ApiController
             return false;
         }
 
-        if (str_contains($looseHaystack, $looseNeedle)) {
+        if ($this->containsArabicPhraseWithRightBoundary($looseHaystack, $looseNeedle)) {
             return true;
         }
 
-        $compactLooseHaystack = preg_replace('/\s+/u', '', $looseHaystack) ?? '';
-        $compactLooseNeedle = preg_replace('/\s+/u', '', $looseNeedle) ?? '';
-
-        return $compactLooseHaystack !== ''
-            && $compactLooseNeedle !== ''
-            && str_contains($compactLooseHaystack, $compactLooseNeedle);
+        return false;
     }
 
     protected function hamzaLooseMatchKey(string $value): string
@@ -2509,9 +2498,36 @@ class CommonController extends ApiController
         // Remove hamza-bearing codepoints entirely for tolerant containment.
         $v = str_replace(["\u{0621}", "\u{0624}", "\u{0626}"], '', $v);
         $v = preg_replace('/\x{0627}{2,}/u', "\x{0627}", (string) $v);
-        $v = preg_replace('/\s+/u', '', (string) $v);
+        $v = preg_replace('/\s+/u', ' ', (string) $v);
 
         return trim((string) $v);
+    }
+
+    protected function containsArabicPhraseWithRightBoundary(string $haystack, string $needle): bool
+    {
+        if ($haystack === '' || $needle === '') {
+            return false;
+        }
+
+        if ($haystack === $needle) {
+            return true;
+        }
+
+        $needleLength = mb_strlen($needle, 'UTF-8');
+        $offset = 0;
+
+        while (($position = mb_strpos($haystack, $needle, $offset, 'UTF-8')) !== false) {
+            $endPosition = $position + $needleLength;
+            $nextChar = mb_substr($haystack, $endPosition, 1, 'UTF-8');
+
+            if ($nextChar === '' || preg_match('/\s/u', $nextChar) === 1) {
+                return true;
+            }
+
+            $offset = $position + 1;
+        }
+
+        return false;
     }
 
     protected function extractArabicSearchTokens(string $normalizedSearch): array

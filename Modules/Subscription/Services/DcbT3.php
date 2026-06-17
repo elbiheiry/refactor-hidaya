@@ -76,14 +76,11 @@ class DcbT3
                 'id' => $request->input('service_id', config('dcb_t3.service_id')),
                 '@referredType' => 'service-id',
             ],
-        ];
-
-        if ($offline) {
-            $relatedParty[] = [
-                'id' => $request->input('purchase_frequency'),
+            [
+                'id' => $request->input('purchase_frequency', 'weekly'),
                 '@referredType' => 'purchase-frequency',
-            ];
-        }
+            ],
+        ];
 
         $payload = [
             'sourceTransactionId' => $request->input('sourceTransactionId', (string) Str::uuid()),
