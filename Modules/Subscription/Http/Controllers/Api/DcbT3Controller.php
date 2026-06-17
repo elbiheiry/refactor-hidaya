@@ -38,7 +38,7 @@ class DcbT3Controller extends ApiController
             'x_acr' => $request->header('X-ACR', $request->input('x_acr')),
         ]), [
             'sourceTransactionId' => 'nullable|string|size:36',
-            'x_acr' => 'nullable|string|regex:/^[0-9a-fA-F]+$/',
+            'x_acr'              => 'nullable|string|regex:/^[0-9a-fA-F]+$/',
         ]);
 
         if ($validation->fails()) {
@@ -64,6 +64,7 @@ class DcbT3Controller extends ApiController
             'with_trial'           => 'nullable|boolean',  // true = trial package (default), false = standard
             'partner_redirect_url' => 'required|url',
             'client_txn_id'        => 'required|string',
+            'purchase_frequency'   => 'required|in:daily,weekly,monthly',
             'partner_name'         => 'nullable|string',
             'service_id'           => 'nullable|string',
             'x_acr'                => 'nullable|string|regex:/^[0-9a-fA-F]+$/',
