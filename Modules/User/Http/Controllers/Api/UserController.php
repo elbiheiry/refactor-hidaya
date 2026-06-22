@@ -613,7 +613,8 @@ class UserController extends ApiController
             if (!$user) {
                 $this->status = "false";
                 $this->message = trans('api_user.guest_login.no_user');
-                $this->response();
+                $this->data = ['guest_expire' => true];
+                return $this->response();
             }
             $guestLogin = GuestLogin::where('device_unique_id', $request->device_unique_id)->first();
 
@@ -624,7 +625,8 @@ class UserController extends ApiController
             } elseif (strtotime($guestLogin->created_at) < strtotime('-5 days') && !$guestLogin->is_skipped) {
                 $this->status = "false";
                 $this->message = trans('api_user.guest_login.error');
-                $this->response();
+                $this->data = ['guest_expire' => true];
+                return $this->response();
             }
             $user->is_plan_purchase = $guestLogin->is_skipped ? 0 : 1;
             $user->is_guest = 1;
@@ -637,6 +639,11 @@ class UserController extends ApiController
             $this->data = $user;
             $this->token = $token;
         }
+
+        if ($this->status !== "true") {
+            $this->data = ['guest_expire' => true];
+        }
+
         $this->response();
     }
 
