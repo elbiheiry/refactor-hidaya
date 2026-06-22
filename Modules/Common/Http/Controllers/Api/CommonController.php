@@ -1325,7 +1325,8 @@ class CommonController extends ApiController
 
                     case 'RECITER':
                         $reciterTransformer = new ReciterTransformer();
-                        $userId = (int) (Auth::id() ?? 0);
+                        $apiUser = $request->user('api');
+                        $userId = (int) ($apiUser?->id ?? Auth::guard('api')->id() ?? Auth::id() ?? 0);
                         $q = Reciter::query()
                             ->select(['id', 'image'])
                             ->with('translations')
