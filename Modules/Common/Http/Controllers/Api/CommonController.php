@@ -1277,9 +1277,9 @@ class CommonController extends ApiController
 
                     case 'DUA':
                         $duaTransformer = new DuaTransformer();
-                        $duaCacheKey = 'search_dua_v2_' . $locale . '_' . md5($request->keyword . ($request->page ?? 1));
+                        $duaCacheKey = 'search_dua_v3_' . $locale . '_' . md5($request->keyword . ($request->page ?? 1));
                         $data = Cache::remember($duaCacheKey, now()->addHours(4), function () use ($request, $duaTransformer) {
-                            $q = EntitiesDuaCategory::select(['id', 'image'])
+                            $q = EntitiesDuaCategory::select(['id', 'image', 'for_kids'])
                                 ->with('translations')
                                 ->withCount(['subcategory as subcategory_count' => function ($query) {
                                     $query->where('status', 1);
@@ -1289,16 +1289,21 @@ class CommonController extends ApiController
                                 $q->whereTranslationLike('title', '%' . $request->keyword . '%');
                             }
                             $result = $q->orderBy('id', 'ASC')->paginate(10);
-                            $result->getCollection()->transform(fn($category) => $duaTransformer->transformCategory($category));
+                            $result->getCollection()->transform(function ($category) use ($duaTransformer) {
+                                $transformed = $duaTransformer->transformCategory($category);
+                                $transformed['for_kids'] = (int) ($category->for_kids ?? 0);
+
+                                return $transformed;
+                            });
                             return $result;
                         });
                         break;
 
                     case 'ATHKAR':
                         $athkarTransformer = new AthkarTransformer();
-                        $athkarCacheKey = 'search_athkar_v2_' . $locale . '_' . md5($request->keyword . ($request->page ?? 1));
+                        $athkarCacheKey = 'search_athkar_v3_' . $locale . '_' . md5($request->keyword . ($request->page ?? 1));
                         $data = Cache::remember($athkarCacheKey, now()->addHours(4), function () use ($request, $athkarTransformer) {
-                            $q = EntitiesAthkarCategory::select(['id', 'image'])
+                            $q = EntitiesAthkarCategory::select(['id', 'image', 'for_kids'])
                                 ->with('translations')
                                 ->withCount(['subcategory as subcategory_count' => function ($query) {
                                     $query->where('status', 1);
@@ -1308,7 +1313,12 @@ class CommonController extends ApiController
                                 $q->whereTranslationLike('title', '%' . $request->keyword . '%');
                             }
                             $result = $q->orderBy('id', 'ASC')->paginate(10);
-                            $result->getCollection()->transform(fn($category) => $athkarTransformer->transformCategory($category));
+                            $result->getCollection()->transform(function ($category) use ($athkarTransformer) {
+                                $transformed = $athkarTransformer->transformCategory($category);
+                                $transformed['for_kids'] = (int) ($category->for_kids ?? 0);
+
+                                return $transformed;
+                            });
                             return $result;
                         });
                         break;
@@ -1340,16 +1350,21 @@ class CommonController extends ApiController
 
                     case 'ANASHEED':
                         $musicTransformer = new MusicTransformer();
-                        $anasheedCacheKey = 'search_anasheed_' . $locale . '_' . md5($request->keyword . ($request->page ?? 1));
+                        $anasheedCacheKey = 'search_anasheed_v2_' . $locale . '_' . md5($request->keyword . ($request->page ?? 1));
                         $data = Cache::remember($anasheedCacheKey, now()->addHours(4), function () use ($request, $musicTransformer) {
                             // has('songs') uses WHERE EXISTS — no leftJoin+groupBy needed
-                            $q = EntitiesMusicAlbum::select(['id', 'image'])->with('translations')
+                            $q = EntitiesMusicAlbum::select(['id', 'image', 'for_kids'])->with('translations')
                                 ->where('status', 1)->has('songs');
                             if ($request->keyword) {
                                 $q->whereTranslationLike('title', '%' . $request->keyword . '%');
                             }
                             $result = $q->orderBy('id', 'ASC')->paginate(10);
-                            $result->getCollection()->transform(fn($album) => $musicTransformer->transformAlbum($album));
+                            $result->getCollection()->transform(function ($album) use ($musicTransformer) {
+                                $transformed = $musicTransformer->transformAlbum($album);
+                                $transformed['for_kids'] = (int) ($album->for_kids ?? 0);
+
+                                return $transformed;
+                            });
                             return $result;
                         });
                         break;
