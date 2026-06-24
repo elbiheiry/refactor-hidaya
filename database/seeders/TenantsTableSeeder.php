@@ -24,6 +24,8 @@ class TenantsTableSeeder extends Seeder
                 'url' => 'za.hidaya.me',
                 'logo' => null,
                 'flag' => 'south-africa-flag-icon.png',
+                'free_trial' => false,
+                'redirection' => 'register',
                 'status' => 1,
             ],
             [
@@ -35,6 +37,8 @@ class TenantsTableSeeder extends Seeder
                 'url' => 'sy.hidaya.me',
                 'logo' => null,
                 'flag' => 'Flag-Syria.png',
+                'free_trial' => false,
+                'redirection' => 'register',
                 'status' => 1,
             ],
             [
@@ -46,6 +50,8 @@ class TenantsTableSeeder extends Seeder
                 'url' => 'libya.hidaya.me',
                 'logo' => null,
                 'flag' => null,
+                'free_trial' => false,
+                'redirection' => 'register',
                 'status' => 1,
             ],
         ];
