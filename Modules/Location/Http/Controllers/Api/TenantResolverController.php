@@ -15,7 +15,7 @@ class TenantResolverController extends ApiController
     {
         try {
             $tenants = Tenant::query()
-                ->select(['id', 'name', 'phone_code', 'short_code', 'url', 'flag'])
+                ->select(['id', 'name', 'phone_code', 'short_code', 'url', 'flag', 'free_trial', 'redirection'])
                 ->where('status', 1)
                 ->orderBy('id')
                 ->get()
@@ -27,6 +27,8 @@ class TenantResolverController extends ApiController
                         'short_code' => $tenant->short_code,
                         'url' => $tenant->url,
                         'flag' => $tenant->flag_url,
+                        'free_trial' => $tenant->free_trial,
+                        'redirection' => $tenant->redirection,
                     ];
                 })
                 ->values();
@@ -373,6 +375,8 @@ class TenantResolverController extends ApiController
             'url' => $tenant->url,
             'logo' => $tenant->logo,
             'flag' => $tenant->flag_url,
+            'free_trial' => $tenant->free_trial,
+            'redirection' => $tenant->redirection,
         ];
     }
 

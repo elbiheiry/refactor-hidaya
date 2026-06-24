@@ -19,10 +19,13 @@ class Tenant extends Model
         'url',
         'logo',
         'flag',
+        'free_trial',
+        'redirection',
         'status',
     ];
 
     protected $casts = [
+        'free_trial' => 'boolean',
         'status' => 'integer',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
