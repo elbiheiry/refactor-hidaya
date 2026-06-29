@@ -360,6 +360,7 @@ class UserController extends ApiController
                 $input['profile_picture'] = '';
                 $input['thumb_image'] = '';
             }
+            $input['password'] = Hash::make($input['password']);
 
             $user = User::create($input);
             $msg = trans('api_common.singup.user_add_success');
