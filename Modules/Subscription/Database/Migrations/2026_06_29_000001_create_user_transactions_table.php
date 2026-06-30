@@ -15,7 +15,7 @@ return new class extends Migration
     {
         Schema::create('user_transactions', function (Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->unsignedBigInteger('user_id');
+            $table->unsignedInteger('user_id');
             $table->string('status')->nullable();
             $table->string('reason')->nullable();
             $table->string('RequestID')->nullable();
