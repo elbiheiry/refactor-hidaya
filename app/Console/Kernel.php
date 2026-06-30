@@ -15,6 +15,7 @@ class Kernel extends ConsoleKernel
     protected $commands = [
         \App\Console\Commands\IndexQuranVersesToElastic::class,
         \App\Console\Commands\SyncVerseSearchTitle::class,
+        \App\Console\Commands\ImportUsersWithTransactions::class,
     ];
 
     /**

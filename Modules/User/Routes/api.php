@@ -16,6 +16,8 @@ Route::group(['middleware' => ['Apis']], function () {
     Route::post('userSocial', [UserController::class, 'userSocial']);
     Route::post('signup', [UserController::class, 'register']);
     Route::post('login', [UserController::class, 'login']);
+    Route::get('check-subscription', [UserController::class, 'checkSubscription']);
+    Route::post('apple-review', [UserController::class, 'AppleReview']);
     Route::post('guest_login', [UserController::class, 'guestLogin']);
     Route::post('skip_guest_login', [UserController::class, 'skipGuestLogin']);
     Route::post('forgot', [UserController::class, 'sendOtp']);

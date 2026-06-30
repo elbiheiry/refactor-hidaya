@@ -5,20 +5,27 @@ namespace Modules\Subscription\Http\Controllers\Api;
 use App\Http\Controllers\ApiController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
+use Modules\Subscription\Entities\DcbT3Callback;
 use Modules\Subscription\Factories\SubscriptionOperationFactory;
+use Modules\Subscription\Services\CallbackNormalizationService;
+use Modules\Subscription\Services\CallbackUserResolver;
 
 class DcbT3Controller extends ApiController
 {
     private const TENANT_SHORT_CODE = 'dcb_t3';
 
     private $subscriptionOperationFactory;
+    private $callbackNormalizationService;
+    private $callbackUserResolver;
 
     /**
      * Inject the subscription operation factory used to resolve tenant-specific handlers.
      */
-    public function __construct(SubscriptionOperationFactory $subscriptionOperationFactory)
+    public function __construct(SubscriptionOperationFactory $subscriptionOperationFactory, CallbackNormalizationService $callbackNormalizationService, CallbackUserResolver $callbackUserResolver)
     {
         $this->subscriptionOperationFactory = $subscriptionOperationFactory;
+        $this->callbackNormalizationService = $callbackNormalizationService;
+        $this->callbackUserResolver = $callbackUserResolver;
     }
 
     /**
@@ -111,6 +118,20 @@ class DcbT3Controller extends ApiController
      */
     public function callback(Request $request)
     {
+        $userId = $this->callbackUserResolver->resolveUserId($request->input('msisdn') ?: $request->input('MSISDN'));
+
+        DcbT3Callback::create([
+            'user_id' => $userId,
+            'sourceTransactionId' => $request->input('sourceTransactionId'),
+            'apiGatewayTransactionId' => $request->input('apiGatewayTransactionId'),
+            'status' => $request->input('status'),
+            'subscription_id' => $request->input('subscription-id') ?? $request->input('subscription_id'),
+            'reason' => $request->input('reason'),
+            'payload' => $request->all(),
+        ]);
+
+        $this->callbackNormalizationService->store('dcb_t3', $request);
+
         $this->status = 'true';
         $this->message = 'Callback received successfully';
         $this->data = [

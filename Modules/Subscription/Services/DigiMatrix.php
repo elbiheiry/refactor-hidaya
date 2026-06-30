@@ -2,9 +2,6 @@
 
 namespace Modules\Subscription\Services;
 
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Str;
-
 class DigiMatrix
 {
     public function __construct() {}
@@ -487,14 +484,20 @@ class DigiMatrix
         $curl = curl_init();
 
         curl_setopt_array($curl, array(
-            CURLOPT_URL => config('digimatrix.api_url') . '/unsubscribe-confirm?msisdn=' . $request->phone . '&uuid=' . $request->uuid . '&otp=' . $request->otp . '&device_type=web',
+            CURLOPT_URL => config('digimatrix.api_url') . '/upgrade-confirm',
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_ENCODING => '',
             CURLOPT_MAXREDIRS => 10,
             CURLOPT_TIMEOUT => 0,
             CURLOPT_FOLLOWLOCATION => true,
             CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-            CURLOPT_CUSTOMREQUEST => 'GET',
+            CURLOPT_CUSTOMREQUEST => 'POST',
+            CURLOPT_POSTFIELDS => http_build_query(array(
+                "msisdn" => $request->phone,
+                "uuid" => $request->uuid,
+                "otp" => $request->otp,
+                "device_type" => $request->platform ?? 'web'
+            )),
             CURLOPT_HTTPHEADER => array(
                 'Authorization: Bearer ' . $token,
                 'Content-Type: application/x-www-form-urlencoded',

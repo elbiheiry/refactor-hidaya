@@ -21,6 +21,7 @@ use Modules\Common\Entities\{
     Message,
 };
 use Modules\Subscription\Entities\PlanPurchase;
+use Modules\Subscription\Factories\SubscriptionOperationFactory;
 use Modules\Subscription\Services\Syriatel;
 use Modules\Music\Entities\MusicAlbum;
 use Modules\Notification\Entities\Notification;
@@ -135,6 +136,44 @@ class UserController extends ApiController
             $this->message = trans('api_common.new_otp');
             $this->data = $otp;
         }
+        $this->response();
+    }
+
+    public function checkSubscription(Request $request)
+    {
+        $data = (object) [
+            'phone' => $request->phone_code . $request->phone_number
+        ];
+
+        /** @var SubscriptionOperationFactory $subscriptionOperationFactory */
+        $subscriptionOperationFactory = app(SubscriptionOperationFactory::class);
+        $operation = $subscriptionOperationFactory->make('subscriberDetails', 'libya');
+        $subscriberDetails = call_user_func($operation['handler'], $data);
+
+        if (array_key_exists('error', $subscriberDetails)) {
+            $this->status = "false";
+            $this->message = $subscriberDetails['error'];
+            $this->data = [];
+        } else {
+            $responseData = [
+                'subscription_name' => $subscriberDetails['success']['details']['subscription_name'],
+                'phone' => $subscriberDetails['success']['msisdn'],
+                'subscriber' => $subscriberDetails['success']['subscriber'],
+                'status' => $subscriberDetails['success']['details']['status'],
+                'expiration_date' => $subscriberDetails['success']['details']['expiration_date']
+            ];
+
+            if (substr((int) $request->phone_number, 0, 2) == 91 || substr((int) $request->phone_number, 0, 2) == 93) {
+                $responseData['operator'] = 'المدار';
+            } else {
+                $responseData['operator'] = 'ليبيانا';
+            }
+
+            $this->status = "true";
+            $this->message = "Subscription details";
+            $this->data = $responseData;
+        }
+
         $this->response();
     }
 
@@ -3047,6 +3086,19 @@ class UserController extends ApiController
         } else {
             $this->message = trans('api_user.get_profile.error');
         }
+        $this->response();
+    }
+
+    public function AppleReview(Request $request)
+    {
+
+        $data['iOSAppVersion'] = "1.9";
+        $data['iOSAppVersionString'] = "1.9";
+
+        $this->status = "true";
+        $this->data = $data;
+        $this->message = 'success';
+
         $this->response();
     }
 }

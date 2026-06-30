@@ -17,12 +17,12 @@ class UserController extends Controller
 
     public $pageUrl = "user";
     public $pageTitle = 'Admin | Manage';
-    public User $Models;
-    public array $sortable_columns = [];
+    public $modelInstance;
+    public $sortable_columns = [];
 
     public function __construct()
     {
-        $this->Models = new User();
+        $this->modelInstance = new User();
 
         $this->sortable_columns = [
             0 => 'id',
@@ -45,8 +45,8 @@ class UserController extends Controller
             $sortColumn = $sortable_columns[$orderby] ?? 'id';
             $sortDirection = in_array($order, ['asc', 'desc'], true) ? $order : 'desc';
 
-            $totaldata = $this->Models->getModel($limit, $start, $search, $sortColumn, $sortDirection, $type)->count();
-            $response = $this->Models->getModel($limit, $start, $search, $sortColumn, $sortDirection, $type)
+            $totaldata = $this->modelInstance->getModel($limit, $start, $search, $sortColumn, $sortDirection, $type)->count();
+            $response = $this->modelInstance->getModel($limit, $start, $search, $sortColumn, $sortDirection, $type)
                 ->offset($start)
                 ->limit($limit)
                 ->get();
@@ -118,7 +118,7 @@ class UserController extends Controller
             $ren_passord = generateRandomString(8);
             $password = bcrypt($ren_passord);
 
-            $data = new $this->Models;
+            $data = new User();
 
             $input['email'] = !empty($request->email) ? $request->email : '';
             $input['password'] = $password;
@@ -207,7 +207,9 @@ class UserController extends Controller
     public function show(Request $request, $id)
     {
         $id = decrypt($id);
-        $datas = User::where('id', $id)->first();
+        $datas = User::with(['paymentCallbacks' => function ($query) {
+            $query->latest()->limit(50);
+        }])->where('id', $id)->first();
         $is_plan_purchase = PlanPurchase::where('user_id', $datas->id)->where('start_date', '<=', date('Y-m-d'))->where('end_date', '>=', date('Y-m-d'))->where('payment_status', 'SUCCESS')->count();
         $datas->is_plan_purchase = $is_plan_purchase;
         $data = [
@@ -219,11 +221,97 @@ class UserController extends Controller
         return view('user::' . $this->pageUrl . '.view', $data);
     }
 
+    public function callbackHistory($id)
+    {
+        $id = decrypt($id);
+
+        $user = User::with([
+            'paymentCallbacks' => function ($query) {
+                $query->latest();
+            },
+            'dcbT3Callbacks' => function ($query) {
+                $query->latest();
+            },
+            'syriatelCallbacks' => function ($query) {
+                $query->latest();
+            },
+            'transactions' => function ($query) {
+                $query->latest();
+            },
+        ])->findOrFail($id);
+
+        $history = collect();
+
+        foreach ($user->paymentCallbacks as $item) {
+            $history->push([
+                'source' => 'normalized',
+                'operator' => $item->operator,
+                'status' => $item->status,
+                'reference' => $item->merchant_reference,
+                'transaction_id' => $item->operator_transaction_id,
+                'amount' => $item->amount,
+                'currency' => $item->currency,
+                'msisdn' => $item->msisdn,
+                'created_at' => $item->created_at,
+            ]);
+        }
+
+        foreach ($user->transactions as $item) {
+            $history->push([
+                'source' => 'ksa_raw',
+                'operator' => 'ksa',
+                'status' => $item->status,
+                'reference' => $item->RequestID,
+                'transaction_id' => $item->ClickID,
+                'amount' => $item->Price,
+                'currency' => 'SAR',
+                'msisdn' => null,
+                'created_at' => $item->created_at,
+            ]);
+        }
+
+        foreach ($user->dcbT3Callbacks as $item) {
+            $history->push([
+                'source' => 'dcb_t3_raw',
+                'operator' => 'dcb_t3',
+                'status' => $item->status,
+                'reference' => $item->sourceTransactionId,
+                'transaction_id' => $item->apiGatewayTransactionId,
+                'amount' => null,
+                'currency' => null,
+                'msisdn' => null,
+                'created_at' => $item->created_at,
+            ]);
+        }
+
+        foreach ($user->syriatelCallbacks as $item) {
+            $history->push([
+                'source' => 'syriatel_raw',
+                'operator' => 'syria',
+                'status' => $item->status ?: $item->res,
+                'reference' => $item->transactionId,
+                'transaction_id' => $item->transactionId,
+                'amount' => null,
+                'currency' => null,
+                'msisdn' => $item->msisdn ?: $item->gsm,
+                'created_at' => $item->created_at,
+            ]);
+        }
+
+        $history = $history->sortByDesc('created_at')->values();
+
+        return view('user::user.callback_history', [
+            'page_title' => 'Admin | User Callback History',
+            'user' => $user,
+            'history' => $history,
+        ]);
+    }
+
     public function updateStatus(Request $request)
     {
         $id = $request->id;
         try {
-            $data = $this->Models::findOrFail($id);
+            $data = User::findOrFail($id);
             $data->status = $request->status;
             $data->save();
             if ($data->status != 1) {
