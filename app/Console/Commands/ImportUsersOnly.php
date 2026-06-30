@@ -11,12 +11,18 @@ class ImportUsersOnly extends Command
     protected $signature = 'users:import-only
                             {path=storage/app/users_only.json : Input JSON file path}
                             {--exclude=1,2,351 : Comma-separated user IDs to skip during import}
-                            {--tenant=3 : Tenant ID to apply for all imported users}';
+                            {--tenant=3 : Tenant ID to apply for all imported users}
+                            {--memory=512M : PHP memory limit to use during import}';
 
     protected $description = 'Import users only from JSON export as new rows with new IDs';
 
     public function handle(): int
     {
+        $memoryLimit = (string) $this->option('memory');
+        if (!empty($memoryLimit)) {
+            ini_set('memory_limit', $memoryLimit);
+        }
+
         $inputPath = (string) $this->argument('path');
         $absolutePath = str_starts_with($inputPath, DIRECTORY_SEPARATOR)
             || preg_match('/^[A-Za-z]:\\\\/', $inputPath)
