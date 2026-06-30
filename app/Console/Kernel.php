@@ -16,6 +16,7 @@ class Kernel extends ConsoleKernel
         \App\Console\Commands\IndexQuranVersesToElastic::class,
         \App\Console\Commands\SyncVerseSearchTitle::class,
         \App\Console\Commands\ImportUsersWithTransactions::class,
+        \App\Console\Commands\ImportUsersOnly::class,
     ];
 
     /**
