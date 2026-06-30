@@ -6,16 +6,23 @@ use App\Http\Controllers\ApiController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Modules\Subscription\Factories\SubscriptionOperationFactory;
+use Modules\Subscription\Entities\SyriatelCallback;
+use Modules\Subscription\Services\CallbackNormalizationService;
+use Modules\Subscription\Services\CallbackUserResolver;
 
 class SyriatelController extends ApiController
 {
     private const TENANT_SHORT_CODE = 'syria';
 
     private $subscriptionOperationFactory;
+    private $callbackNormalizationService;
+    private $callbackUserResolver;
 
-    public function __construct(SubscriptionOperationFactory $subscriptionOperationFactory)
+    public function __construct(SubscriptionOperationFactory $subscriptionOperationFactory, CallbackNormalizationService $callbackNormalizationService, CallbackUserResolver $callbackUserResolver)
     {
         $this->subscriptionOperationFactory = $subscriptionOperationFactory;
+        $this->callbackNormalizationService = $callbackNormalizationService;
+        $this->callbackUserResolver = $callbackUserResolver;
     }
 
     public function serviceAction(Request $request)
@@ -95,6 +102,32 @@ class SyriatelController extends ApiController
         }
 
         $this->executeOperation('chargeCustomer', $request, 'Unable to charge customer via Syriatel.');
+    }
+
+    public function callback(Request $request)
+    {
+        $userId = $this->callbackUserResolver->resolveUserId($request->input('msisdn') ?: $request->input('gsm'));
+
+        SyriatelCallback::create([
+            'user_id' => $userId,
+            'gsm' => $request->input('gsm'),
+            'msisdn' => $request->input('msisdn'),
+            'action' => $request->input('action'),
+            'service' => $request->input('service'),
+            'res' => $request->input('res'),
+            'transactionId' => $request->input('transactionId'),
+            'voucherID' => $request->input('voucherID'),
+            'status' => $request->input('status'),
+            'reason' => $request->input('reason'),
+            'payload' => $request->all(),
+        ]);
+
+        $this->callbackNormalizationService->store('syria', $request);
+
+        $this->status = 'true';
+        $this->message = 'Callback received successfully';
+        $this->data = $request->all();
+        $this->response();
     }
 
     private function executeOperation(string $operation, Request $request, string $errorMessage): void

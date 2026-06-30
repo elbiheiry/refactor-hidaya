@@ -6,7 +6,12 @@ use App\Traits\BelongsToTenant;
 use Modules\Common\Entities\OauthAccessToken;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Laravel\Passport\HasApiTokens;
+use Modules\Subscription\Entities\DcbT3Callback;
+use Modules\Subscription\Entities\PaymentCallback;
+use Modules\Subscription\Entities\SyriatelCallback;
+use Modules\Subscription\Entities\UserTransaction;
 use Spatie\Permission\Traits\HasRoles;
 use Illuminate\Auth\Passwords\CanResetPassword;
 
@@ -112,5 +117,25 @@ class User extends Authenticatable
     {
         return User::select('*')
             ->selectRaw('IFNULL(username,"") as username')->find($user_id);
+    }
+
+    public function transactions(): HasMany
+    {
+        return $this->hasMany(UserTransaction::class, 'user_id');
+    }
+
+    public function paymentCallbacks(): HasMany
+    {
+        return $this->hasMany(PaymentCallback::class, 'user_id');
+    }
+
+    public function dcbT3Callbacks(): HasMany
+    {
+        return $this->hasMany(DcbT3Callback::class, 'user_id');
+    }
+
+    public function syriatelCallbacks(): HasMany
+    {
+        return $this->hasMany(SyriatelCallback::class, 'user_id');
     }
 }

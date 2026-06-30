@@ -6,6 +6,7 @@ use App\Http\Controllers\ApiController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Modules\Subscription\Factories\SubscriptionOperationFactory;
+use Modules\Subscription\Services\CallbackNormalizationService;
 use Modules\User\Entities\User;
 
 class MobiMindController extends ApiController
@@ -13,10 +14,12 @@ class MobiMindController extends ApiController
     private const TENANT_SHORT_CODE = 'ksa';
 
     private $subscriptionOperationFactory;
+    private $callbackNormalizationService;
 
-    public function __construct(SubscriptionOperationFactory $subscriptionOperationFactory)
+    public function __construct(SubscriptionOperationFactory $subscriptionOperationFactory, CallbackNormalizationService $callbackNormalizationService)
     {
         $this->subscriptionOperationFactory = $subscriptionOperationFactory;
+        $this->callbackNormalizationService = $callbackNormalizationService;
     }
 
     public function antiFraud(Request $request)
@@ -41,6 +44,7 @@ class MobiMindController extends ApiController
 
     public function callBack(Request $request)
     {
+        $this->callbackNormalizationService->store('ksa', $request);
         $this->executeOperation('callBack', $request);
     }
 

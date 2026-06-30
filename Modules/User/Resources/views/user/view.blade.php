@@ -29,6 +29,11 @@
                 <div class="col-md-12">
                     <div class="card">
                         <div class="card-body">
+                            <div class="mb-3">
+                                <a class="btn btn-primary" href="{{ route('admin.user.callback-history', encrypt($sdata->id)) }}">
+                                    User History
+                                </a>
+                            </div>
                             <h2><img src="{{ $sdata->profile_picture }}"class="avatar-img rounded-circle"
                                     style="width:50px;height:50px;"></h2>
                             <div class="row">
