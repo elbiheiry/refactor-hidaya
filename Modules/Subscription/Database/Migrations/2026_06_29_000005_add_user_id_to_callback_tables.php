@@ -10,21 +10,21 @@ class AddUserIdToCallbackTables extends Migration
     {
         Schema::table('payment_callbacks', function (Blueprint $table) {
             if (!Schema::hasColumn('payment_callbacks', 'user_id')) {
-                $table->unsignedBigInteger('user_id')->nullable()->after('id')->index();
+                $table->unsignedInteger('user_id')->nullable()->after('id')->index();
                 $table->foreign('user_id')->references('id')->on('users')->onDelete('set null');
             }
         });
 
         Schema::table('dcb_t3_callbacks', function (Blueprint $table) {
             if (!Schema::hasColumn('dcb_t3_callbacks', 'user_id')) {
-                $table->unsignedBigInteger('user_id')->nullable()->after('id')->index();
+                $table->unsignedInteger('user_id')->nullable()->after('id')->index();
                 $table->foreign('user_id')->references('id')->on('users')->onDelete('set null');
             }
         });
 
         Schema::table('syriatel_callbacks', function (Blueprint $table) {
             if (!Schema::hasColumn('syriatel_callbacks', 'user_id')) {
-                $table->unsignedBigInteger('user_id')->nullable()->after('id')->index();
+                $table->unsignedInteger('user_id')->nullable()->after('id')->index();
                 $table->foreign('user_id')->references('id')->on('users')->onDelete('set null');
             }
         });
