@@ -33,7 +33,12 @@ class PagesController extends Controller
     public function termsOfUsePage(Request $request)
     {
         $lang = $request->get('lang') ? $request->get('lang') : 'en';
-        $page = Cms::selectRaw($lang . '_title as title,' . $lang . '_content as content')->where('slug', 'terms-and-condition')->first();
+        $pageModel = Cms::where('slug', 'terms-and-condition')->first();
+        $translation = $pageModel ? $pageModel->translate($lang) : null;
+        $page = (object) [
+            'title' => $translation->title ?? 'Terms and Conditions',
+            'content' => $translation->description ?? '',
+        ];
         return view('page')->with('page', $page);
     }
 
@@ -143,7 +148,12 @@ class PagesController extends Controller
     public function privacyPolicyPage(Request $request)
     {
         $lang = $request->get('lang') ? $request->get('lang') : 'en';
-        $page = Cms::selectRaw($lang . '_title as title,' . $lang . '_content as content')->where('slug', 'privacy-policy')->first();
+        $pageModel = Cms::where('slug', 'privacy-policy')->first();
+        $translation = $pageModel ? $pageModel->translate($lang) : null;
+        $page = (object) [
+            'title' => $translation->title ?? 'Privacy Policy',
+            'content' => $translation->description ?? '',
+        ];
         return view('page')->with('page', $page);
     }
 

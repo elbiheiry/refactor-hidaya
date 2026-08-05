@@ -12,6 +12,7 @@ Route::get('/password-changed', 'PagesController@passwordChanged');
 Route::get('/about-us', 'PagesController@about')->name('about-us');
 Route::get('/privacy-policy', 'PagesController@privacyPolicyPage')->name('privacy-policy');
 Route::get('/terms-and-condition', 'PagesController@termsOfUsePage')->name('terms-and-condition');
+Route::get('/terms-and-conditions', 'PagesController@termsOfUsePage')->name('terms-and-conditions');
 Route::get('/support', 'PagesController@support')->name('support');
 Route::get('/prayer_time', 'PagesController@prayerTime')->name('prayer_time');
 Route::get('/faq', 'PagesController@faqPage')->name('faq');

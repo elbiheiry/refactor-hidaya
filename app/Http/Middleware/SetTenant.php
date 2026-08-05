@@ -84,6 +84,7 @@ class SetTenant
             'about-us',
             'privacy-policy',
             'terms-and-condition',
+            'terms-and-conditions',
             'faq',
             'lang-change',
             '.well-known/apple-app-site-association',
