@@ -46,6 +46,8 @@ class SettingController extends Controller
                 File::append($path . $filename, "'repeate_every_verse' => " . $input['repeate_every_verse'] . ",\n");
                 File::append($path . $filename, "'force_update_android' => " . $input['force_update_android'] . ",\n");
                 File::append($path . $filename, "'force_update_ios' => " . $input['force_update_ios'] . ",\n");
+                File::append($path . $filename, "'apple_review_ios_version' => '" . addslashes($input['apple_review_ios_version']) . "',\n");
+                File::append($path . $filename, "'apple_review_ios_version_string' => '" . addslashes($input['apple_review_ios_version_string']) . "',\n");
                 File::append($path . $filename, '];');
                 @rename($path . $filename, $path . 'constants.php');
                 session()->flash('alert-success', trans("admin_lang.record_update_success"));

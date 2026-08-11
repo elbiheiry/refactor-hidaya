@@ -3092,8 +3092,8 @@ class UserController extends ApiController
     public function AppleReview(Request $request)
     {
 
-        $data['iOSAppVersion'] = "1.9";
-        $data['iOSAppVersionString'] = "1.9";
+        $data['iOSAppVersion'] = Config::get('constants.apple_review_ios_version');
+        $data['iOSAppVersionString'] = Config::get('constants.apple_review_ios_version_string');
 
         $this->status = "true";
         $this->data = $data;

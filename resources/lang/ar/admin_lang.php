@@ -266,6 +266,8 @@ return [
     'verse_in_group' => 'كم عدد الآيات في المجموعة؟',
     'force_update_android' => 'إصدار جديد للأندرويد',
     'force_update_ios' => 'إصدار جديد للآيفون',
+    'apple_review_ios_version' => 'إصدار آبل ريفيو لـ iOS',
+    'apple_review_ios_version_string' => 'نص إصدار آبل ريفيو لـ iOS',
     'repeate_every_verse' => 'كم مرة ستتكرر الآية؟',
     'faq' => 'الأسئلة الشائعة',
     'contact' => 'الاتصال',

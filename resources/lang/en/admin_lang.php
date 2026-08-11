@@ -276,6 +276,8 @@ return [
     'verse_in_group' => 'How many verses will be in a group?',
     'force_update_android' => 'Android New Version',
     'force_update_ios' => 'IOS New Version',
+    'apple_review_ios_version' => 'Apple Review iOS Version',
+    'apple_review_ios_version_string' => 'Apple Review iOS Version String',
     'repeate_every_verse' => 'How many times a verse will repeat?',
     'faq' => 'FAQ',
     'contact' => 'Contact',

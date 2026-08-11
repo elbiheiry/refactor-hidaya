@@ -34,6 +34,22 @@
 						@if ($errors->has('force_update_ios'))<span class="error">{{ $errors->first('force_update_ios') }}</span>@endif
 				</div>
 			</div>
+
+			<div class="col-md-12 col-lg-12">
+				<div class="form-group @if ($errors->has('apple_review_ios_version')) has-error @endif">
+					<label for="apple_review_ios_version" class="control-label required">{!! trans('admin_lang.apple_review_ios_version') !!}</label>
+						{!! Form::text('apple_review_ios_version',Config::get('constants.apple_review_ios_version'),['class'=>'form-control','placeholder'=>(trans("admin_lang.apple_review_ios_version"))])!!}
+						@if ($errors->has('apple_review_ios_version'))<span class="error">{{ $errors->first('apple_review_ios_version') }}</span>@endif
+				</div>
+			</div>
+
+			<div class="col-md-12 col-lg-12">
+				<div class="form-group @if ($errors->has('apple_review_ios_version_string')) has-error @endif">
+					<label for="apple_review_ios_version_string" class="control-label required">{!! trans('admin_lang.apple_review_ios_version_string') !!}</label>
+						{!! Form::text('apple_review_ios_version_string',Config::get('constants.apple_review_ios_version_string'),['class'=>'form-control','placeholder'=>(trans("admin_lang.apple_review_ios_version_string"))])!!}
+						@if ($errors->has('apple_review_ios_version_string'))<span class="error">{{ $errors->first('apple_review_ios_version_string') }}</span>@endif
+				</div>
+			</div>
 		</div>
 	</div>
 	<div class="card-action">
