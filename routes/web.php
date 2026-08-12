@@ -48,7 +48,7 @@ Route::get('/.well-known/apple-app-site-association', function () {
             "apps" => [],
             "details" => [
                 [
-                    "appID" => "PKCMD48Y47.com.hidaya.app.hidayaFlutter",
+                    "appID" => "K3R975VS5B.com.hidaya.flutterapp",
                     "paths" => [
                         "/app/reel/*",
                         "/app/reel-details/*",
@@ -69,9 +69,9 @@ Route::get('/.well-known/assetlinks.json', function () {
         "relation" => ["delegate_permission/common.handle_all_urls"],
         "target" => [
             "namespace" => "android_app",
-            "package_name" => "com.hidaya.app.hidaya_flutter",
+            "package_name" => "com.hidaya.flutterapp",
             "sha256_cert_fingerprints" => [
-                "B4:1C:3D:79:98:F4:BF:18:1D:8C:04:28:EC:66:6C:60:DB:35:7E:16:61:AE:CD:10:3E:B6:8A:C5:50:25:92:11"
+                "E7:E6:2A:1C:41:65:85:8B:62:BB:A0:85:E7:2A:81:F7:3F:1B:01:53:3A:FD:1E:93:65:77:23:C6:DF:FC:F3:0C"
             ]
         ]
     ]];
