@@ -278,4 +278,43 @@ class CommonTest extends TestCase
         $this->assertContains($exactTitle, $returnedVerseTitles);
         $this->assertNotContains($nonExactTitle, $returnedVerseTitles);
     }
+
+    /**
+     * Test Quran chapter search returns a chapter matched by a partial title.
+     */
+    public function test_quran_chapter_search_returns_partial_title_match()
+    {
+        Cache::flush();
+
+        $matchingChapter = Chapter::create([
+            'image' => 'chapter/muhammad.jpg',
+            'for_kids' => 0,
+            'status' => 1,
+            'search_title' => 'محمد',
+        ]);
+        $matchingChapter->translateOrNew('ar')->title = 'محمد';
+        $matchingChapter->translateOrNew('en')->title = 'Muhammad';
+        $matchingChapter->save();
+
+        $otherChapter = Chapter::create([
+            'image' => 'chapter/fatiha.jpg',
+            'for_kids' => 0,
+            'status' => 1,
+            'search_title' => 'الفاتحة',
+        ]);
+        $otherChapter->translateOrNew('ar')->title = 'الفاتحة';
+        $otherChapter->save();
+
+        $response = $this->postJson('/api/search', [
+            'keyword' => 'مح',
+            'sub_type' => 'CHAPTER',
+            'page' => 1,
+            'type' => 'QURAN',
+        ], $this->getAuthHeaders());
+
+        $response->assertStatus(200);
+        $response->assertJsonPath('status', 'true');
+        $response->assertJsonPath('data.data.0.id', $matchingChapter->id);
+        $response->assertJsonCount(1, 'data.data');
+    }
 }

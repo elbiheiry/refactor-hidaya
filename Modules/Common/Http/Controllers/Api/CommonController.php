@@ -1462,7 +1462,7 @@ class CommonController extends ApiController
         // For Arabic VERSE exact search, rely on one deterministic normalized pipeline.
         // This avoids DB collation/orthography variance in mixed SQL conditions.
         if ($isArabic && !$isChapter && !$isTopic && empty($explicitTarget)) {
-            $pipelineCacheKey = 'quran_pipeline_exact_v4_' . $locale . '_' . md5($search . ($request->page ?? 1));
+            $pipelineCacheKey = 'quran_pipeline_exact_v5_' . $locale . '_' . md5($search . ($request->page ?? 1));
             if (Cache::has($pipelineCacheKey)) {
                 return Cache::get($pipelineCacheKey);
             }
@@ -1597,14 +1597,14 @@ class CommonController extends ApiController
                     "CASE WHEN EXISTS(
                         SELECT 1 FROM verses
                         WHERE verses.chapter_id = chapters.id
-                          AND verses.search_title LIKE ?
+                          AND verses.search_title = ?
                     ) THEN 0
                     WHEN EXISTS(
                         SELECT 1 FROM verses
                         WHERE verses.chapter_id = chapters.id
-                          AND verses.search_title = ?
+                          AND verses.search_title LIKE ?
                     ) THEN 1 ELSE 2 END",
-                    ['%' . $search . '%', $search]
+                    [$search, '%' . $search . '%']
                 );
             } else {
                 $mainQuery->orderByRaw(
@@ -1674,13 +1674,13 @@ class CommonController extends ApiController
                     // response()->getData(true), while preserving the same {"data":[...]} envelope.
                     'verses'       => VerseResource::collection($previewVerses)->resolve(),
                 ];
-            })->filter(function ($chapter) {
+            })->filter(function ($chapter) use ($isChapter) {
                 $versesPayload = $chapter['verses'] ?? [];
                 $versesData = is_array($versesPayload) && array_key_exists('data', $versesPayload)
                     ? $versesPayload['data']
                     : $versesPayload;
 
-                return is_array($versesData) && count($versesData) > 0;
+                return $isChapter || (is_array($versesData) && count($versesData) > 0);
             })->values()
         );
 
@@ -1691,7 +1691,7 @@ class CommonController extends ApiController
     {
         $normalizedSearch = $this->normalizeArabicForSearch($normalizedSearch);
         $compactNormalizedSearch = $this->compactArabicForSearch($normalizedSearch);
-        $cacheKey = 'quran_php_norm_exact_v7_' . $locale . '_' . md5($normalizedSearch . ($request->page ?? 1));
+        $cacheKey = 'quran_php_norm_exact_v8_' . $locale . '_' . md5($normalizedSearch . ($request->page ?? 1));
         $matchingVerseIds = [];
         // Avoid caching non-empty paginator objects (heavy serialization on Redis).
 
@@ -1701,22 +1701,8 @@ class CommonController extends ApiController
             return $empty;
         }
 
-        // FULLTEXT phrase match on indexed search_title.
-        $phraseQuery = '"' . str_replace('"', '', $normalizedSearch) . '"';
-        $fulltextVerseIds = DB::table('verses')
-            ->where('status', 1)
-            ->whereRaw('MATCH(search_title) AGAINST(? IN BOOLEAN MODE)', [$phraseQuery])
-            ->limit(2000)
-            ->pluck('id')
-            ->map(fn($id) => (int) $id)
-            ->all();
-
-        if (!empty($fulltextVerseIds)) {
-            $matchingVerseIds = array_values(array_unique(array_merge($matchingVerseIds, $fulltextVerseIds)));
-        }
-
-        // Secondary SQL path: LIKE containment (still DB-side).
-        $likeVerseIds = DB::table('verses')
+        // Match only the literal normalized phrase or its whitespace-free form.
+        $likeVerseRows = DB::table('verses')
             ->where('status', 1)
             ->where(function ($q) use ($normalizedSearch, $compactNormalizedSearch) {
                 $q->where('search_title', 'LIKE', '%' . $normalizedSearch . '%');
@@ -1726,6 +1712,16 @@ class CommonController extends ApiController
                 }
             })
             ->limit(2000)
+            ->get(['id', 'search_title']);
+
+        $likeVerseIds = $likeVerseRows
+            ->filter(function ($row) use ($normalizedSearch, $compactNormalizedSearch) {
+                return $this->arabicPhraseContains(
+                    $this->normalizeArabicForSearch((string) $row->search_title),
+                    $normalizedSearch,
+                    $compactNormalizedSearch
+                );
+            })
             ->pluck('id')
             ->map(fn($id) => (int) $id)
             ->all();
@@ -1777,7 +1773,7 @@ class CommonController extends ApiController
             return $empty;
         }
 
-        $result = $this->buildLeanQuranResultFromVerseIds($matchingVerseIds, $locale, (int) ($request->page ?? 1));
+        $result = $this->buildLeanQuranResultFromVerseIds($matchingVerseIds, $locale, (int) ($request->page ?? 1), $normalizedSearch);
 
         return $result;
     }
@@ -1885,12 +1881,12 @@ class CommonController extends ApiController
         return $request;
     }
 
-    protected function buildQuranResultFromVerseIds(array $verseIds, string $locale, int $page = 1)
+    protected function buildQuranResultFromVerseIds(array $verseIds, string $locale, int $page = 1, ?string $normalizedSearch = null)
     {
-        return $this->buildLeanQuranResultFromVerseIds($verseIds, $locale, $page);
+        return $this->buildLeanQuranResultFromVerseIds($verseIds, $locale, $page, $normalizedSearch);
     }
 
-    protected function buildLeanQuranResultFromVerseIds(array $verseIds, string $locale, int $page = 1)
+    protected function buildLeanQuranResultFromVerseIds(array $verseIds, string $locale, int $page = 1, ?string $normalizedSearch = null)
     {
         $verseIds = array_values(array_unique(array_map('intval', $verseIds)));
         if (empty($verseIds)) {
@@ -1964,9 +1960,18 @@ class CommonController extends ApiController
             ->get()
             ->groupBy('chapter_id');
 
-        $items = collect($chapterRows)->map(function ($chapter) use ($verseRows) {
+        if ($normalizedSearch !== null && $normalizedSearch !== '') {
+            $chapterRowsAll = $chapterRowsAll->sortByDesc(function ($chapter) use ($verseRows, $normalizedSearch) {
+                return collect($verseRows->get($chapter->id, collect()))->contains(function ($verse) use ($normalizedSearch) {
+                    return $this->normalizeArabicForSearch((string) ($verse->ar_title ?? '')) === $normalizedSearch;
+                }) ? 1 : 0;
+            })->values();
+
+            $chapterRows = $chapterRowsAll->forPage($page, 5)->values();
+        }
+
+        $items = collect($chapterRows)->map(function ($chapter) use ($verseRows, $normalizedSearch) {
             $chapterVerses = collect($verseRows->get($chapter->id, collect()))
-                ->take(20)
                 ->map(function ($verse) {
                     return [
                         'id' => (int) $verse->id,
@@ -1983,6 +1988,14 @@ class CommonController extends ApiController
                 })
                 ->values()
                 ->all();
+
+            if ($normalizedSearch !== null && $normalizedSearch !== '') {
+                $chapterVerses = collect($chapterVerses)->sortByDesc(function ($verse) use ($normalizedSearch) {
+                    return $this->normalizeArabicForSearch($verse['ar_title']) === $normalizedSearch ? 1 : 0;
+                })->values()->take(20)->all();
+            } else {
+                $chapterVerses = array_slice($chapterVerses, 0, 20);
+            }
 
             return [
                 'id' => (int) $chapter->id,
@@ -2296,22 +2309,10 @@ class CommonController extends ApiController
                 }
                 $containsPhrase = $isArabic
                     ? $this->arabicPhraseContains($titlePrepared, $queryPrepared)
-                    : ($queryPrepared !== '' && str_contains($titlePrepared, $queryPrepared));
+                    : $this->containsWholeSearchPhrase($titlePrepared, $queryPrepared);
 
                 if ($containsPhrase) {
                     $score += 3000;
-                }
-
-                foreach ($tokenLimit as $token) {
-                    if (str_contains($titlePrepared, $token)) {
-                        $matchedTokens++;
-                        $score += 120;
-                    }
-                }
-
-                if (!empty($tokenLimit)) {
-                    $coverage = $matchedTokens / max(1, count($tokenLimit));
-                    $score += (int) floor($coverage * 1000);
                 }
 
                 return [
@@ -2534,9 +2535,14 @@ class CommonController extends ApiController
 
         while (($position = mb_strpos($haystack, $needle, $offset, 'UTF-8')) !== false) {
             $endPosition = $position + $needleLength;
+            $previousChar = $position > 0
+                ? mb_substr($haystack, $position - 1, 1, 'UTF-8')
+                : '';
             $nextChar = mb_substr($haystack, $endPosition, 1, 'UTF-8');
 
-            if ($nextChar === '' || preg_match('/\s/u', $nextChar) === 1) {
+            if (($previousChar === '' || preg_match('/\s/u', $previousChar) === 1)
+                && ($nextChar === '' || preg_match('/\s/u', $nextChar) === 1)
+            ) {
                 return true;
             }
 
@@ -2544,6 +2550,16 @@ class CommonController extends ApiController
         }
 
         return false;
+    }
+
+    protected function containsWholeSearchPhrase(string $haystack, string $needle): bool
+    {
+        if ($haystack === '' || $needle === '') {
+            return false;
+        }
+
+        $pattern = '/(?:^|[^\p{L}\p{N}])' . preg_quote($needle, '/') . '(?:$|[^\p{L}\p{N}])/u';
+        return preg_match($pattern, $haystack) === 1;
     }
 
     protected function extractArabicSearchTokens(string $normalizedSearch): array

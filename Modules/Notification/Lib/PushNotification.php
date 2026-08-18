@@ -33,10 +33,10 @@ class PushNotification
         }
 
         $options = [
-            'key_id' => 'SF9J45W55J', // The Key ID obtained from Apple developer account
+            'key_id' => 'UT8J2ABTJ3', // The Key ID obtained from Apple developer account
             'team_id' => 'K3R975VS5B', // The Team ID obtained from Apple developer account
-            'app_bundle_id' => 'com.hidaya.app.hidayaFlutter', // The bundle ID for app obtained from Apple developer account
-            'private_key_path' => base_path("public/AuthKey_SF9J45W55J.p8"), // Path to private key
+            'app_bundle_id' => 'com.hidaya.flutterapp', // The bundle ID for app obtained from Apple developer account
+            'private_key_path' => base_path("public/AuthKey_UT8J2ABTJ3.p8"), // Path to private key
             'private_key_secret' => null // Private key secret
         ];
 
@@ -108,10 +108,10 @@ class PushNotification
 
     public static function sendIOSAuthNotification($reg_id, $message, $data = '', $type = "")
     {
-        $authKey = base_path("public/AuthKey_SU235MQ2VM.p8");
+        $authKey = base_path("public/AuthKey_UT8J2ABTJ3.p8");
         $teamId = 'P3MD5K99ZZ';
-        $tokenId = 'SU235MQ2VM';
-        $bundleId = 'com.hidaya.app.hidayaFlutter';
+        $tokenId = 'UT8J2ABTJ3';
+        $bundleId = 'com.hidaya.flutterapp';
         $devToken = 'ecffdc85e78377352005686bcc3fd8079fedcdcbd6a53c9a4af8d916a9262665';
 
         $notification_payload = [

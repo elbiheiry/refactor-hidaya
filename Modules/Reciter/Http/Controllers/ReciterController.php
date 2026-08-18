@@ -3,14 +3,13 @@
 namespace Modules\Reciter\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use Modules\Notification\Entities\Notification;
 use Modules\User\Entities\User;
 use Modules\Notification\Lib\PushNotification;
 use Modules\Reciter\Entities\Reciter;
 use Modules\Reciter\Http\Requests\ReciterRequest;
 use Illuminate\Http\Request;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Illuminate\Support\Facades\{Auth, Storage, Validator};
+use Illuminate\Support\Facades\{Auth, DB, Storage, Validator};
 
 class ReciterController extends Controller
 {
@@ -127,17 +126,27 @@ class ReciterController extends Controller
             $name = $input['en']['title'] ?? '';
             $message = ["title" => "New Reciter added", "description" => "Hey, new reciter $name has been added by admin, it's good time to check his profile."];
             $users = User::withoutGlobalScopes()->pluck('id')->toArray();
-            foreach ($users as $user) {
-                $notification = new Notification();
-                $notification->user_id = $user;
-                $notification->sender_id = 1;
-                $notification->type = 'RECITER_ADD';
-                $notification->title = $message['title'];
-                $notification->message = $message['description'];
-                $notification->data = '';
-                $notification->save();
+            $now = now();
+            $notifications = array_map(function ($userId) use ($message, $now) {
+                return [
+                    'user_id' => $userId,
+                    'sender_id' => 1,
+                    'type' => 'RECITER_ADD',
+                    'title' => $message['title'],
+                    'message' => $message['description'],
+                    'data' => '',
+                    'is_read' => 0,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+            }, $users);
+            foreach (array_chunk($notifications, 500) as $notificationChunk) {
+                DB::table('notifications')->insert($notificationChunk);
             }
-            PushNotification::adminNotifyAll($message, '', 'RECITER_ADD');
+
+            dispatch(function () use ($message) {
+                PushNotification::adminNotifyAll($message, '', 'RECITER_ADD');
+            })->afterResponse();
 
             session()->flash('alert-success', trans("admin_lang.record_add_success"));
             return redirectRoute($this->pageUrl . '.index');
