@@ -20,10 +20,6 @@ class PushNotification
     public static  function sendAlertMsg($device_tokens, $message, $dictionary = '', $type = '', $sound = '', $silent = 0)
     {
         if (empty($device_tokens)) {
-            Log::warning('APNs notification skipped: no device tokens provided', [
-                'type' => $type,
-            ]);
-
             return [
                 'success' => false,
                 'transport' => 'apns',
@@ -90,13 +86,6 @@ class PushNotification
         }
 
         $allSucceeded = collect($normalizedResponses)->every(fn($response) => $response['status_code'] >= 200 && $response['status_code'] < 300);
-
-        Log::info('APNs notification result', [
-            'type' => $type,
-            'device_count' => count($device_tokens),
-            'success' => $allSucceeded,
-            'responses' => $normalizedResponses,
-        ]);
 
         return [
             'success' => $allSucceeded,
@@ -233,10 +222,10 @@ class PushNotification
         $notificationData = [
             "message" => [
                 $targetKey => $target,
-                "notification" => [
-                    "title" => $message['title'],
-                    "body" => $message['description'],
-                ],
+                // "notification" => [
+                //     "title" => $message['title'],
+                //     "body" => $message['description'],
+                // ],
                 "data" => [
                     "title" => $message['title'],
                     "body" => $message['description'],
@@ -249,13 +238,14 @@ class PushNotification
                 ],
                 "android" => [
                     "priority" => "high",
-                    "notification" => [
-                        "click_action" => "FCM_PLUGIN_ACTIVITY",
-                        "sound" => "default"
-                    ]
+                    // "notification" => [
+                    //     "click_action" => "FCM_PLUGIN_ACTIVITY",
+                    //     "sound" => "default"
+                    // ]
                 ]
             ]
         ];
+
 
         $dataString = json_encode($notificationData);
 
@@ -279,17 +269,6 @@ class PushNotification
         curl_close($ch);
 
         $success = $result !== false && $curlErrorNo === 0 && $httpCode >= 200 && $httpCode < 300;
-
-        Log::info('FCM notification result', [
-            'type' => $type,
-            'target_type' => $isTopic ? 'topic' : 'token',
-            'target' => $targetLabel,
-            'success' => $success,
-            'http_code' => $httpCode,
-            'curl_error_no' => $curlErrorNo,
-            'curl_error' => $curlError,
-            'response' => $result,
-        ]);
 
         return [
             'success' => $success,
