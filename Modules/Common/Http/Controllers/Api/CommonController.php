@@ -1454,7 +1454,6 @@ class CommonController extends ApiController
                 }
             }
         }
-        $orderedArabicRegex = $this->buildArabicOrderedTokenRegex($tokenVariantGroups);
         $preferredLocales = array_values(array_unique([$locale, 'ar']));
         $subType      = $this->normalizeQuranSubType($request->sub_type ?? null);
         $isChapter    = ($subType === 'CHAPTER');
@@ -1504,22 +1503,35 @@ class CommonController extends ApiController
         // Arabic  → fulltext MATCH on verses.search_title
         // Other   → EXISTS on verse_translations (locale+title LIKE)
         // TOPIC   → additionally allow verses.keyword / verses.description LIKE
-        $verseCondition = function ($q) use ($locale, $isTopic, $rawPattern, $likePattern, $isArabic, $explicitTarget, $search, $searchTokens, $allowContainedWordMatches, $subType, $orderedArabicRegex) {
+        $verseCondition = function ($q) use ($locale, $isTopic, $rawPattern, $likePattern, $isArabic, $explicitTarget, $search, $searchTokens, $allowContainedWordMatches, $subType, $tokenVariantGroups) {
             if (!empty($explicitTarget)) {
                 $q->where('verses.verse_number', (int) $explicitTarget['verse_number']);
                 return;
             }
 
             if ($isArabic) {
-                $q->where(function ($inner) use ($search, $rawPattern, $searchTokens, $allowContainedWordMatches, $subType, $orderedArabicRegex) {
+                $q->where(function ($inner) use ($search, $rawPattern, $searchTokens, $allowContainedWordMatches, $subType, $tokenVariantGroups) {
                     $inner->where('verses.search_title', 'LIKE', '%' . $search . '%')
                         ->orWhereHas('translations', function ($t) use ($rawPattern) {
                             $t->where('locale', 'ar')->where('title', 'LIKE', $rawPattern);
                         });
 
                     if ($allowContainedWordMatches && !empty($searchTokens)) {
-                        if ($subType === 'VERSE' && $orderedArabicRegex !== null) {
-                            $inner->orWhereRaw('verses.search_title REGEXP ?', [$orderedArabicRegex]);
+                        if ($subType === 'VERSE' && !empty($tokenVariantGroups)) {
+                            $inner->orWhere(function ($allTokensQ) use ($tokenVariantGroups) {
+                                foreach ($tokenVariantGroups as $variants) {
+                                    $allTokensQ->where(function ($oneTokenQ) use ($variants) {
+                                        foreach ((array) $variants as $idx => $variant) {
+                                            $pattern = '%' . (string) $variant . '%';
+                                            if ($idx === 0) {
+                                                $oneTokenQ->where('verses.search_title', 'LIKE', $pattern);
+                                            } else {
+                                                $oneTokenQ->orWhere('verses.search_title', 'LIKE', $pattern);
+                                            }
+                                        }
+                                    });
+                                }
+                            });
                         } else {
                             foreach (array_slice($searchTokens, 0, 8) as $token) {
                                 $inner->orWhere('verses.search_title', 'LIKE', '%' . $token . '%');
@@ -1579,17 +1591,30 @@ class CommonController extends ApiController
                 );
             }
             // CHAPTER mode: eager-load verses filtered by the same verse search condition.
-            $mainQuery->with(['verses' => function ($q) use ($locale, $rawPattern, $likePattern, $isArabic, $isTopic, $search, $preferredLocales, $searchTokens, $allowContainedWordMatches, $subType, $orderedArabicRegex) {
+            $mainQuery->with(['verses' => function ($q) use ($locale, $rawPattern, $likePattern, $isArabic, $isTopic, $search, $preferredLocales, $searchTokens, $allowContainedWordMatches, $subType, $tokenVariantGroups) {
                 if ($isArabic) {
-                    $q->where(function ($inner) use ($search, $rawPattern, $searchTokens, $allowContainedWordMatches, $subType, $orderedArabicRegex) {
+                    $q->where(function ($inner) use ($search, $rawPattern, $searchTokens, $allowContainedWordMatches, $subType, $tokenVariantGroups) {
                         $inner->where('verses.search_title', 'LIKE', '%' . $search . '%')
                             ->orWhereHas('translations', function ($t) use ($rawPattern) {
                                 $t->where('locale', 'ar')->where('title', 'LIKE', $rawPattern);
                             });
 
                         if ($allowContainedWordMatches && !empty($searchTokens)) {
-                            if ($subType === 'VERSE' && $orderedArabicRegex !== null) {
-                                $inner->orWhereRaw('verses.search_title REGEXP ?', [$orderedArabicRegex]);
+                            if ($subType === 'VERSE' && !empty($tokenVariantGroups)) {
+                                $inner->orWhere(function ($allTokensQ) use ($tokenVariantGroups) {
+                                    foreach ($tokenVariantGroups as $variants) {
+                                        $allTokensQ->where(function ($oneTokenQ) use ($variants) {
+                                            foreach ((array) $variants as $idx => $variant) {
+                                                $pattern = '%' . (string) $variant . '%';
+                                                if ($idx === 0) {
+                                                    $oneTokenQ->where('verses.search_title', 'LIKE', $pattern);
+                                                } else {
+                                                    $oneTokenQ->orWhere('verses.search_title', 'LIKE', $pattern);
+                                                }
+                                            }
+                                        });
+                                    }
+                                });
                             } else {
                                 foreach (array_slice($searchTokens, 0, 8) as $token) {
                                     $inner->orWhere('verses.search_title', 'LIKE', '%' . $token . '%');
@@ -1672,13 +1697,17 @@ class CommonController extends ApiController
         // here in PHP. DB load is fast (FULLTEXT indexed); the win is in serialization & payload.
         $result = $mainQuery->paginate(5);
 
+        if (count($result->items()) === 0 && $isArabic && !$isChapter && $allowContainedWordMatches && !empty($tokenVariantGroups)) {
+            return $this->phpArabicTokenPresenceFallback($request, $locale, $tokenVariantGroups, $search);
+        }
+
         // Exact-only fallback for Arabic phrases: SQL collation/storage differences can miss
         // valid verses, so run a normalized PHP containment pass (still exact phrase only).
         if (count($result->items()) === 0 && $isArabic && !$isChapter) {
             return $this->phpNormalizedArabicExactVerseFallback($request, $locale, $search, $searchTokens);
         }
 
-        if ($isArabic && !$isChapter && !$this->hasAnyArabicExactVerseMatch($result->items(), $search, $locale)) {
+        if ($isArabic && !$isChapter && !$allowContainedWordMatches && !$this->hasAnyArabicExactVerseMatch($result->items(), $search, $locale)) {
             return $this->phpNormalizedArabicExactVerseFallback($request, $locale, $search, $searchTokens);
         }
 
@@ -1716,7 +1745,61 @@ class CommonController extends ApiController
             })->values()
         );
 
+        if (
+            $result->getCollection()->count() === 0
+            && $isArabic
+            && !$isChapter
+            && $allowContainedWordMatches
+            && !empty($tokenVariantGroups)
+        ) {
+            return $this->phpArabicTokenPresenceFallback($request, $locale, $tokenVariantGroups, $search);
+        }
+
         return $result;
+    }
+
+    protected function phpArabicTokenPresenceFallback(Request $request, string $locale, array $tokenVariantGroups, string $normalizedSearch)
+    {
+        if (empty($tokenVariantGroups)) {
+            return Chapter::whereRaw('1=0')->paginate(5);
+        }
+
+        $verseQuery = DB::table('verses')
+            ->join('chapters', 'chapters.id', '=', 'verses.chapter_id')
+            ->where('chapters.status', 1)
+            ->where('chapters.for_kids', 0)
+            ->where('verses.status', 1);
+
+        foreach ($tokenVariantGroups as $variants) {
+            $verseQuery->where(function ($oneTokenQ) use ($variants) {
+                foreach ((array) $variants as $idx => $variant) {
+                    $pattern = '%' . (string) $variant . '%';
+                    if ($idx === 0) {
+                        $oneTokenQ->where('verses.search_title', 'LIKE', $pattern);
+                    } else {
+                        $oneTokenQ->orWhere('verses.search_title', 'LIKE', $pattern);
+                    }
+                }
+            });
+        }
+
+        $verseIds = $verseQuery
+            ->distinct()
+            ->limit(4000)
+            ->pluck('verses.id')
+            ->map(fn($id) => (int) $id)
+            ->all();
+
+        if (empty($verseIds)) {
+            return Chapter::whereRaw('1=0')->paginate(5);
+        }
+
+        return $this->buildLeanQuranResultFromVerseIds(
+            $verseIds,
+            $locale,
+            (int) ($request->page ?? 1),
+            $normalizedSearch
+        );
     }
 
     protected function phpNormalizedArabicExactVerseFallback(Request $request, string $locale, string $normalizedSearch, array $searchTokens, bool $preferTokenFirst = false)
@@ -2365,7 +2448,11 @@ class CommonController extends ApiController
                 $containsWordFromQuery = false;
                 if ($allowContainedWordMatches && !empty($tokenLimit)) {
                     if ($isArabic) {
-                        $containsWordFromQuery = $this->containsArabicOrderedTokenSequence($titlePrepared, $tokenVariantGroups);
+                        $containsWordFromQuery = $this->containsArabicOrderedTokenSequence($titlePrepared, $tokenVariantGroups)
+                            || $this->containsArabicAllTokenVariants($titlePrepared, $tokenVariantGroups);
+                        if (!$containsWordFromQuery) {
+                            $containsWordFromQuery = $this->containsArabicAllTokenSubstrings($titlePrepared, $tokenVariantGroups);
+                        }
                     } else {
                         $allTokensMatched = true;
                         foreach ($tokenLimit as $token) {
@@ -2405,8 +2492,9 @@ class CommonController extends ApiController
                         return $item['is_exact_title'];
                     }
 
-                    // Length >= 3: exact title first, then whole-word phrase matches.
-                    return $item['is_exact_title'] || $item['contains_phrase'] || $item['contains_word_from_query'];
+                    // Length >= 3: SQL already constrains verse relevance.
+                    // Keep all SQL-matched verses here and use ranking only for ordering.
+                    return true;
                 }
 
                 // For TOPIC search: return both exact and looser matches, ranked by score
@@ -2653,39 +2741,6 @@ class CommonController extends ApiController
         return false;
     }
 
-    protected function buildArabicOrderedTokenRegex(array $tokenVariantGroups): ?string
-    {
-        if (empty($tokenVariantGroups)) {
-            return null;
-        }
-
-        $parts = [];
-        foreach ($tokenVariantGroups as $variants) {
-            $escaped = [];
-            foreach ((array) $variants as $variant) {
-                $variant = trim((string) $variant);
-                if ($variant === '') {
-                    continue;
-                }
-
-                $escaped[] = preg_quote($variant, '/');
-            }
-
-            if (empty($escaped)) {
-                continue;
-            }
-
-            // Token starts with one variant and may have extra letters (e.g., رب -> ربنا).
-            $parts[] = '(?:' . implode('|', $escaped) . ')[^[:space:]]*';
-        }
-
-        if (empty($parts)) {
-            return null;
-        }
-
-        return '(^|[[:space:]])' . implode('[[:space:]]+', $parts) . '($|[[:space:]])';
-    }
-
     protected function containsArabicOrderedTokenSequence(string $haystack, array $tokenVariantGroups): bool
     {
         if ($haystack === '' || empty($tokenVariantGroups)) {
@@ -2738,6 +2793,49 @@ class CommonController extends ApiController
         }
 
         return false;
+    }
+
+    protected function containsArabicAllTokenVariants(string $haystack, array $tokenVariantGroups): bool
+    {
+        if ($haystack === '' || empty($tokenVariantGroups)) {
+            return false;
+        }
+
+        foreach ($tokenVariantGroups as $variants) {
+            if (!$this->containsAnyArabicWordVariantWithLeftBoundary($haystack, (array) $variants)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    protected function containsArabicAllTokenSubstrings(string $haystack, array $tokenVariantGroups): bool
+    {
+        if ($haystack === '' || empty($tokenVariantGroups)) {
+            return false;
+        }
+
+        foreach ($tokenVariantGroups as $variants) {
+            $matched = false;
+            foreach ((array) $variants as $variant) {
+                $variant = trim((string) $variant);
+                if ($variant === '') {
+                    continue;
+                }
+
+                if (mb_strpos($haystack, $variant, 0, 'UTF-8') !== false) {
+                    $matched = true;
+                    break;
+                }
+            }
+
+            if (!$matched) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     protected function containsArabicWordWithLeftBoundary(string $haystack, string $needle): bool
