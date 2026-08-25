@@ -26,9 +26,9 @@
         </div>
         <div class="row">
             <div class="col-md-12">
-                {{-- {{Form::open(array('route' => [routeFormUser($pagePath.'.subscribe')],'files'=>true, 'class'=>'submit'))}}
+                {{Form::open(array('route' => [routeFormUser($pagePath.'.subscribe')],'files'=>true, 'class'=>'submit'))}}
                     <button type="submit" class="btn btn-primary btn-sm form_submit">{{ trans('admin_lang.submit') }}</button>
-                {{ Form::close() }} --}}
+                {{ Form::close() }}
                 {{Form::open(array('route' => [routeFormUser($pagePath.'.send-notification')],'files'=>true, 'class'=>'upload_submit'))}}
                     @include('notification::admin.'.$pagePath.'.form')
                 {{ Form::close() }}
