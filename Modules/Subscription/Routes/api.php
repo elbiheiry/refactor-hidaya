@@ -68,5 +68,5 @@ Route::group(['namespace' => 'Api', 'middleware' => ['Apis'], 'prefix' => 'check
     Route::post('/send-mt', 'sendMt')->name('checkout.syriatel.sendMt');
     Route::post('/send-news', 'sendNews')->name('checkout.syriatel.sendNews');
     Route::post('/charge-customer', 'chargeCustomer')->name('checkout.syriatel.chargeCustomer');
-    Route::post('/callback', 'callback')->name('checkout.syriatel.callback');
+    Route::get('/callback', 'callback')->name('checkout.syriatel.callback');
 });

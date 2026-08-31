@@ -4,6 +4,7 @@ namespace Modules\Subscription\Http\Controllers\Api;
 
 use App\Http\Controllers\ApiController;
 use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Validator;
 use Modules\Subscription\Factories\SubscriptionOperationFactory;
 use Modules\Subscription\Entities\SyriatelCallback;
@@ -106,6 +107,24 @@ class SyriatelController extends ApiController
 
     public function callback(Request $request)
     {
+        $validation = Validator::make($request->query(), [
+            'transactionId' => 'required|string',
+            'gsm' => 'required_without:msisdn|nullable|digits:8',
+            'msisdn' => ['required_without:gsm', 'nullable', 'regex:/^9639\d{8}$/'],
+            'status' => 'required_without:res|nullable|string',
+            'res' => 'required_without:status|nullable|string',
+            'action' => 'nullable|string',
+            'service' => 'nullable|string',
+            'voucherID' => 'nullable|string',
+            'reason' => 'nullable|string',
+        ]);
+
+        if ($validation->fails()) {
+            return $this->callbackResponse('false', 'CALLBACK_INVALID_PARAMETERS', [
+                'description' => $validation->errors()->first(),
+            ], 422);
+        }
+
         $userId = $this->callbackUserResolver->resolveUserId($request->input('msisdn') ?: $request->input('gsm'));
 
         SyriatelCallback::create([
@@ -124,10 +143,19 @@ class SyriatelController extends ApiController
 
         $this->callbackNormalizationService->store('syria', $request);
 
-        $this->status = 'true';
-        $this->message = 'Callback received successfully';
-        $this->data = $request->all();
-        $this->response();
+        return $this->callbackResponse('true', 'Callback received successfully');
+    }
+
+    private function callbackResponse(string $status, string $message, array $data = [], int $httpStatus = 200): JsonResponse
+    {
+        return response()->json([
+            'status' => $status,
+            'message' => $message,
+            'data' => $data,
+            'token' => '',
+            'user_status' => 'true',
+            'request_data' => [],
+        ], $httpStatus);
     }
 
     private function executeOperation(string $operation, Request $request, string $errorMessage): void
