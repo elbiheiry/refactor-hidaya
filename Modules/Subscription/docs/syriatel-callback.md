@@ -1,63 +1,43 @@
-# Syriatel Callback API
+# Syriatel Sync API
 
 ## Endpoint
 
-`GET /api/checkout/syriatel/callback`
+`GET /api/checkout/syriatel/sync`
 
-Send every value as a URL query parameter. The endpoint accepts only GET requests.
+Syriatel sends all values as URL query parameters. The endpoint accepts GET requests only.
 
 ## Parameters
 
 | Parameter | Required | Description |
 | --- | --- | --- |
-| `transactionId` | Yes | Syriatel transaction identifier. |
-| `gsm` | Conditional | Eight-digit subscriber number. Required when `msisdn` is absent. |
-| `msisdn` | Conditional | Subscriber number in `9639XXXXXXXX` format. Required when `gsm` is absent. |
-| `status` | Conditional | Callback status. Required when `res` is absent. |
-| `res` | Conditional | Syriatel result value. Required when `status` is absent. |
-| `action` | No | Service action, for example `Act`, `Deact`, or `Status`. |
-| `service` | No | Syriatel service identifier. |
-| `voucherID` | No | Voucher identifier for charging callbacks. |
-| `reason` | No | Failure reason supplied by Syriatel. |
+| `gsm` | Yes | Eight-digit subscriber number. |
+| `status` | Yes | `1` activates the subscriber; `-1` deactivates the subscriber. |
+| `username` | Yes | Shared Syriatel provider username. |
+| `password` | Yes | Shared Syriatel provider password. |
 
 Example request:
 
 ```text
-GET /api/checkout/syriatel/callback?transactionId=123456789012&msisdn=963912345678&status=SUCCESS
+GET /api/checkout/syriatel/sync?gsm=91234567&status=1&username=provider-user&password=provider-password
 ```
+
+Each valid request overwrites the subscriber's active state. No renewal, grace-period, or suspended-state processing is performed.
 
 ## Successful Response
 
-The successful response body and field order are fixed:
-
 ```json
-{
-  "status": "true",
-  "message": "Callback received successfully",
-  "data": [],
-  "token": "",
-  "user_status": "true",
-  "request_data": []
-}
+{"sync_status":"OK","prov_description":"The synchronization was completed successfully","prov_error_code":0}
 ```
 
-## Errors
-
-| HTTP status | Error code | Description |
-| --- | --- | --- |
-| `422` | `CALLBACK_INVALID_PARAMETERS` | A required parameter is missing or has an invalid format. The response `data.description` gives the validation detail. |
-
-Error response example:
+## Failure Response
 
 ```json
-{
-  "status": "false",
-  "message": "CALLBACK_INVALID_PARAMETERS",
-  "data": {
-    "description": "The transaction id field is required."
-  },
-  "token": "",
-  "user_status": "true",
-  "request_data": []
-}
+{"sync_status":"FAILED","prov_description":"The synchronization was unsuccessful.","prov_error_code":<code>}
+```
+
+| Error code | Description |
+| --- | --- |
+| `1` | Invalid GSM. |
+| `2` | Invalid status value. |
+| `3` | Unauthorized username or password. |
 ```
