@@ -26,10 +26,12 @@ class SongRequest extends FormRequest
 
     protected function OnCreate()
     {
-        $for_kids = MusicAlbum::withoutGlobalScopes()->find($this->music_album_id)?->for_kids;
+        $albumIds = collect($this->input('music_album_id', []))->filter()->map(fn($id) => (int) $id);
+        $for_kids = MusicAlbum::withoutGlobalScopes()->whereIn('id', $albumIds)->where('for_kids', true)->exists();
 
         $data = [
-            "music_album_id" => "required|numeric",
+            "music_album_id" => ['required', 'array', 'min:1'],
+            "music_album_id.*" => ['integer', 'distinct', 'exists:music_album,id'],
             "reciter_id"     => "numeric|nullable",
             'image'          => 'required|mimes:' . UploadMimeRules::mimes('image'),
             'file'           => $for_kids

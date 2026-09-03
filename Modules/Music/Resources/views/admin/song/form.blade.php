@@ -3,23 +3,9 @@
     <div class="col-md-12 col-lg-12">
         <div class="card">
             <div class="card-body">
-                <div class="row">
-                    <div class="col-md-6">
-                        <div class="form-group @if ($errors->has('tenant_id') || $errors->has('tenant_ids')) has-error @endif">
-                            @if (isset($sdata))
-                                {!! Form::hidden('tenant_id', $sdata->tenant_id) !!}
-                            @else
-                                <label class="control-label label-custom required">{{ trans('admin_lang.tenant') }}*</label>
-                                {!! Form::select('tenant_ids[]', $tenants ?? [], old('tenant_ids', app('tenant')->id ? [app('tenant')->id] : null), [
-                                    'class' => 'form-control tenant-selector',
-                                    'multiple' => 'multiple',
-                                    'required' => 'required',
-                                ]) !!}
-                                <small class="text-muted">Select one or more tenants.</small>
-                            @endif
-                        </div>
-                    </div>
-                </div>
+                @if (isset($sdata))
+                    {!! Form::hidden('tenant_id', $sdata->tenant_id) !!}
+                @endif
                 @php
                     $chunks = array_chunk($locales, 2);
                 @endphp
@@ -44,9 +30,12 @@
                 @endforeach
                 <label for="music_album_id" class="control-label label-custom required">{!! trans('admin_lang.music_album') !!}*</label>
                 <div class="form-group @if ($errors->has('music_album_id')) has-error @endif">
-                    {!! Form::select('music_album_id', $categories, old('music_album_id', isset($sdata) ? $sdata->music_album_id : null), [
-                        'class' => 'form-control select2',
+                    {!! Form::select('music_album_id' . (isset($sdata) ? '' : '[]'), $categories, old('music_album_id', isset($sdata) ? $sdata->music_album_id : []), [
+                        'class' => 'form-control select2 song-select',
+                        'multiple' => !isset($sdata),
                         'placeholder' => trans('admin_lang.select_music_album'),
+                        'data-placeholder' => trans('admin_lang.select_music_album'),
+                        'data-minimum-results-for-search' => 0,
                     ]) !!}
                     @if ($errors->has('music_album_id'))
                         <span class="error">{{ $errors->first('music_album_id') }}</span>
@@ -55,7 +44,7 @@
                 <label for="en_title" class="control-label label-custom required">{!! trans('admin_lang.reciter') !!}</label>
                 <div class="form-group @if ($errors->has('reciter_id')) has-error @endif">
                     {!! Form::select('reciter_id', $reciters, null, [
-                        'class' => 'form-control select2',
+                        'class' => 'form-control select2 song-select',
                         'placeholder' => trans('admin_lang.select_reciter'),
                     ]) !!}
                     @if ($errors->has('reciter_id'))
@@ -122,9 +111,6 @@
 @section('script')
     <script>
         file_url = [];
-        var albumsByTenantUrl = "{{ route('admin.song.albums_by_tenant') }}";
-        var selectedAlbumId = "{{ old('music_album_id', isset($sdata) ? $sdata->music_album_id : '') }}";
-        var initialTenantIds = @json(old('tenant_ids', $selectedTenantIds ?? []));
         @if (isset($sdata))
             if ("<?php echo basename($sdata->file) != 'avatar.jpg'; ?>") {
                 file_url.push('<?php echo $sdata->file ?? ''; ?>');
@@ -133,70 +119,11 @@
     </script>
     <script src="{{ asset('assets/js/fileinput.js') }}" type="text/javascript"></script>
     <script type="text/javascript">
-        function normalizeTenantIds(rawTenantIds) {
-            if (!rawTenantIds) {
-                return [];
-            }
-
-            if (!Array.isArray(rawTenantIds)) {
-                rawTenantIds = [rawTenantIds];
-            }
-
-            return rawTenantIds
-                .map(function(id) {
-                    return String(id).trim();
-                })
-                .filter(function(id) {
-                    return id !== '';
-                });
-        }
-
-        function loadAlbumsByTenants(tenantIds, selectedId) {
-            var $albumSelect = $('select[name="music_album_id"]');
-
-            if (!$albumSelect.length) {
-                return;
-            }
-
-            $albumSelect.empty().append(new Option("{{ trans('admin_lang.select_music_album') }}", ""));
-
-            tenantIds = normalizeTenantIds(tenantIds);
-
-            if (!tenantIds.length) {
-                $albumSelect.trigger('change.select2');
-                return;
-            }
-
-            $.get(albumsByTenantUrl, {
-                tenant_ids: tenantIds,
-                selected_album_id: selectedId || ''
-            }).done(function(albums) {
-                $.each(albums || {}, function(id, title) {
-                    var option = new Option(title, id, false, String(id) === String(selectedId || ''));
-                    $albumSelect.append(option);
-                });
-
-                $albumSelect.trigger('change.select2');
-            });
-        }
-
         $(document).ready(function() {
-            var $tenantMultiSelect = $('select[name="tenant_ids[]"]');
-            var hiddenTenantId = $('input[name="tenant_id"]').val();
-
-            if ($tenantMultiSelect.length) {
-                $tenantMultiSelect.on('change', function() {
-                    loadAlbumsByTenants($(this).val(), '');
-                });
-
-                loadAlbumsByTenants($tenantMultiSelect.val() || initialTenantIds, selectedAlbumId);
-            } else {
-                loadAlbumsByTenants(initialTenantIds.length ? initialTenantIds : hiddenTenantId, selectedAlbumId);
-            }
-
             $('.form_submit').click(function() {
                 validateion({
                     title: 'required',
+                    'music_album_id[]': 'required',
                 });
                 if ($('.upload_submit').valid()) {
                     $(".loding_img").show();
@@ -268,6 +195,25 @@
         .close.fileinput-remove,
         .file-thumbnail-footer {
             display: none
+        }
+
+        .song-select + .select2-container .select2-selection--single {
+            padding-right: 64px;
+        }
+
+        .song-select + .select2-container .select2-selection__clear {
+            position: absolute;
+            top: 0;
+            right: 32px;
+            width: 32px;
+            height: 100%;
+            margin-right: 0;
+            border-right: 1px solid #ddd;
+            text-align: center;
+        }
+
+        .song-select + .select2-container .select2-selection__arrow {
+            width: 32px;
         }
     </style>
     <link href="{{ asset('assets/css/fileinput.css') }}" media="all" rel="stylesheet" type="text/css" />

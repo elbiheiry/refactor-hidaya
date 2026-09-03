@@ -3,22 +3,9 @@
     <div class="col-md-12 col-lg-12">
         <div class="card">
             <div class="card-body">
-                <div class="row">
-                    <div class="col-md-6">
-                        <div class="form-group">
-                            @if (isset($sdata))
-                                {!! Form::hidden('tenant_id', $sdata->tenant_id) !!}
-                            @else
-                                <label class="control-label label-custom required">{{ trans('admin_lang.tenant') }}*</label>
-                                {!! Form::select('tenant_id', $tenants ?? [], app('tenant')->id ?? null, [
-                                    'class' => 'form-control tenant-selector',
-                                    'placeholder' => trans('admin_lang.select_the') . ' ' . trans('admin_lang.tenant'),
-                                    'required' => 'required',
-                                ]) !!}
-                            @endif
-                        </div>
-                    </div>
-                </div>
+                @if (isset($sdata))
+                    {!! Form::hidden('tenant_id', $sdata->tenant_id) !!}
+                @endif
                 @php
                     $chunks = array_chunk($locales, 2);
                 @endphp
@@ -46,9 +33,12 @@
                         <label for="music_album_id"
                             class="control-label label-custom required">{!! trans('admin_lang.music_album') !!}*</label>
                         <div class="form-group @if ($errors->has('music_album_id')) has-error @endif">
-                            {!! Form::select('music_album_id', $categories, null, [
+                            {!! Form::select('music_album_id' . (isset($sdata) ? '' : '[]'), $categories, old('music_album_id', isset($sdata) ? $sdata->music_album_id : []), [
                                 'class' => 'form-control select2',
+                                'multiple' => !isset($sdata),
                                 'placeholder' => trans('admin_lang.select_music_album'),
+                                'data-placeholder' => trans('admin_lang.select_music_album'),
+                                'data-minimum-results-for-search' => 0,
                             ]) !!}
                             @if ($errors->has('music_album_id'))
                                 <span class="error">{{ $errors->first('music_album_id') }}</span>
@@ -135,6 +125,7 @@
             $('.form_submit').click(function() {
                 validateion({
                     title: 'required',
+                    'music_album_id[]': 'required',
                 });
                 if ($('.upload_submit').valid()) {
                     $(".loding_img").show();

@@ -5,27 +5,12 @@
             <div class="card-body">
                 <div class="row">
                     <div class="col-md-6">
-                        <div class="form-group @if ($errors->has('tenant_id') || $errors->has('tenant_ids')) has-error @endif">
-                            @if (isset($sdata))
-                                {!! Form::hidden('tenant_id', $sdata->tenant_id) !!}
-                            @else
-                                <label class="control-label label-custom required">{{ trans('admin_lang.tenant') }}*</label>
-                                {!! Form::select('tenant_id', $tenants ?? [], old('tenant_id', $selectedTenantId ?? (app('tenant')->id ?? null)), [
-                                    'class' => 'form-control tenant-selector',
-                                    'placeholder' => trans('admin_lang.select_the') . ' ' . trans('admin_lang.tenant'),
-                                    'required' => 'required',
-                                ]) !!}
-                            @endif
-                        </div>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-md-6">
                         <label for="athkar_category"
                             class="control-label label-custom required">{!! trans('admin_lang.athkar_category') !!}*</label>
                         <div class="form-group @if ($errors->has('athkar_category_id')) has-error @endif">
-                            {!! Form::select('athkar_category_id', $categories, old('athkar_category_id', isset($sdata) ? $sdata->athkar_category_id : null), [
+                            {!! Form::select('athkar_category_id' . (isset($sdata) ? '' : '[]'), $categories, old('athkar_category_id', isset($sdata) ? $sdata->athkar_category_id : []), [
                                 'class' => 'form-control select2 athkar-category-selector',
+                                'multiple' => !isset($sdata),
                                 'placeholder' => trans('admin_lang.select_athkar_categorry'),
                             ]) !!}
                             @if ($errors->has('athkar_category_id'))
@@ -103,68 +88,7 @@
 @section('script')
     <script src="{{ asset('assets/js/fileinput.js') }}" type="text/javascript"></script>
     <script type="text/javascript">
-        var categoriesByTenantUrl = "{{ route('admin.athkar_subcategory.categories_by_tenant') }}";
-        var selectedAthkarCategoryId = "{{ old('athkar_category_id', isset($sdata) ? $sdata->athkar_category_id : '') }}";
-        var selectedTenantId = "{{ old('tenant_id', $selectedTenantId ?? '') }}";
-
-        function getSelectedTenantIds() {
-            var tenantIds = [];
-            var singleTenantVal = $('select[name="tenant_id"]').val();
-            var hiddenTenantVal = $('input[name="tenant_id"]').val();
-
-            if (selectedTenantId) {
-                tenantIds = [selectedTenantId];
-            } else if (singleTenantVal) {
-                tenantIds = [singleTenantVal];
-            } else if (hiddenTenantVal) {
-                tenantIds = [hiddenTenantVal];
-            }
-
-            return tenantIds.filter(function(id) {
-                return id !== null && id !== '';
-            });
-        }
-
-        function loadAthkarCategoriesByTenant(selectedCategoryId) {
-            var $categorySelect = $('select[name="athkar_category_id"]');
-            var tenantIds = getSelectedTenantIds();
-
-            $categorySelect.empty();
-            $categorySelect.append(new Option("{{ trans('admin_lang.select_athkar_categorry') }}", ''));
-
-            if (!tenantIds.length) {
-                $categorySelect.val('');
-                $categorySelect.trigger('change.select2');
-                return;
-            }
-
-            $.get(categoriesByTenantUrl, {
-                tenant_ids: tenantIds
-            }).done(function(response) {
-                if (!response || !response.categories) {
-                    return;
-                }
-
-                $.each(response.categories, function(id, label) {
-                    $categorySelect.append(new Option(label, id));
-                });
-
-                if (selectedCategoryId) {
-                    $categorySelect.val(String(selectedCategoryId));
-                }
-
-                $categorySelect.trigger('change.select2');
-            });
-        }
-
         $(document).ready(function() {
-            $('select[name="tenant_id"]').on('change', function() {
-                selectedTenantId = '';
-                loadAthkarCategoriesByTenant('');
-            });
-
-            loadAthkarCategoriesByTenant(selectedAthkarCategoryId);
-
             $('.form_submit').click(function() {
                 validateion({
                     en_title: 'required',
@@ -183,7 +107,7 @@
                     id_description: 'required',
                     ms_description: 'required',
                     tr_description: 'required',
-                    athkar_category_id: 'required',
+                    'athkar_category_id[]': 'required',
                 });
                 if ($('.upload_submit').valid()) {
                     $(".loding_img").show();

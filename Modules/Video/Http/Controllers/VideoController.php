@@ -3,14 +3,13 @@
 namespace Modules\Video\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Models\Tenant;
 use Modules\Reciter\Entities\Reciter;
 use Modules\Music\Entities\MusicAlbum;
 use Modules\Video\Entities\Video;
 use Modules\Video\Http\Requests\VideoRequest;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\{Auth, Storage};
+use Illuminate\Support\Facades\{Auth, DB, Storage};
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -103,23 +102,27 @@ class VideoController extends Controller
 
     public function create(): View
     {
-        $tenants = Tenant::query()->where('status', 1)->pluck('name', 'id')->toArray();
         return view("video::create", [
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
-            'categories' => MusicAlbum::whereStatus(true)->listsTranslations('title')->pluck('title', 'id'),
+            'categories' => $this->getAlbums(),
             'reciters' => Reciter::whereStatus(true)->listsTranslations('title')->pluck('title', 'id'),
             'regions' => [],
-            'tenants' => $tenants
         ]);
     }
 
     public function store(VideoRequest $request)
     {
-        $inputs = $request->except('image', 'file');
+        $albumIds = collect($request->input('music_album_id', []))->map(fn($id) => (int) $id)->unique()->values();
+        $albums = MusicAlbum::withoutGlobalScopes()
+            ->where('status', 1)
+            ->whereIn('id', $albumIds)
+            ->get(['id', 'tenant_id']);
 
-        $data = new $this->Models;
+        abort_if($albums->count() !== $albumIds->count(), 422, 'One or more selected Anasheed albums are invalid.');
+
+        $inputs = $request->except(['music_album_id', 'tenant_id', 'image', 'file']);
 
         $inputs['status'] = true;
 
@@ -138,22 +141,28 @@ class VideoController extends Controller
             $inputs['type'] = 'video';
         }
 
-        $data->create($inputs);
+        DB::transaction(function () use ($albums, $inputs) {
+            foreach ($albums as $album) {
+                $this->Models->create(array_merge($inputs, [
+                    'music_album_id' => $album->id,
+                    'tenant_id' => $album->tenant_id,
+                ]));
+            }
+        });
         session()->flash('alert-success', trans("admin_lang.record_add_success"));
         return redirectRoute("{$this->pageUrl}.index");
     }
 
     public function edit($id): View
     {
-        $tenants = Tenant::query()->where('status', 1)->pluck('name', 'id')->toArray();
+        $record = $this->Models::withoutGlobalScopes()->findOrFail(decrypt($id));
         return view("video::edit", [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
-            'sdata' => $this->Models::withoutGlobalScopes()->findOrFail(decrypt($id)),
+            'sdata' => $record,
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
-            'categories' => MusicAlbum::whereStatus(true)->listsTranslations('title')->pluck('title', 'id'),
+            'categories' => $this->getAlbums([$record->tenant_id], (int) $record->music_album_id),
             'reciters' => Reciter::whereStatus(true)->listsTranslations('title')->pluck('title', 'id'),
-            'tenants' => $tenants,
         ]);
     }
 
@@ -220,5 +229,38 @@ class VideoController extends Controller
         } catch (ModelNotFoundException $e) {
             return response(['label' => trans('admin_lang.error'), 'msg' => trans('admin_lang.something_went_wrong'), 'status' => 'failed']);
         }
+    }
+
+    private function getAlbums(array $tenantIds = [], ?int $selectedAlbumId = null): array
+    {
+        $tenantIds = collect($tenantIds)
+            ->filter(fn($id) => !is_null($id) && $id !== '')
+            ->map(fn($id) => (int) $id)
+            ->filter(fn($id) => $id > 0)
+            ->unique()
+            ->values()
+            ->all();
+
+        return MusicAlbum::withoutGlobalScopes()
+            ->with(['translations', 'tenant'])
+            ->where(function ($query) use ($selectedAlbumId) {
+                $query->where('status', 1);
+
+                if ($selectedAlbumId) {
+                    $query->orWhere('id', $selectedAlbumId);
+                }
+            })
+            ->when(!empty($tenantIds), fn($query) => $query->whereIn('tenant_id', $tenantIds))
+            ->get()
+            ->mapWithKeys(function ($album) {
+                $title = $album->translate('en')?->title
+                    ?? $album->translate(app()->getLocale())?->title
+                    ?? $album->translations->first()?->title
+                    ?? ('Album #' . $album->id);
+
+                return [$album->id => $title . ' - ' . ($album->tenant->name ?? 'N/A')];
+            })
+            ->sortBy(fn($title) => $title)
+            ->toArray();
     }
 }

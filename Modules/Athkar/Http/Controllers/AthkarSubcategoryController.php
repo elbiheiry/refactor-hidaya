@@ -2,14 +2,13 @@
 
 namespace Modules\Athkar\Http\Controllers;
 
-use App\Models\Tenant;
 use Modules\Reciter\Entities\Reciter;
 use Modules\Athkar\Entities\{AthkarCategory, AthkarSubcategory};
 use App\Lib\VIDEOSTREAM;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use Modules\Athkar\Http\Requests\AthkarSubCategoryRequest;
-use Illuminate\Support\Facades\{Auth, Storage};
+use Illuminate\Support\Facades\{Auth, DB, Storage};
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\View\View;
 
@@ -95,29 +94,26 @@ class AthkarSubcategoryController extends Controller
 
     public function create()
     {
-        $selectedTenantId = old('tenant_id');
-        $selectedTenantIds = $selectedTenantId ? [$selectedTenantId] : [];
-
-        if (empty($selectedTenantIds) && app()->bound('tenant') && app('tenant')) {
-            $selectedTenantIds = [app('tenant')->id];
-        }
-
-        $tenants = Tenant::query()->where('status', 1)->pluck('name', 'id')->toArray();
         return view("athkar::athkar_subcategory.create", [
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
             'reciters' => Reciter::whereStatus(true)->orderBy('id')->get()->pluck('title', 'id'),
-            'categories' => $this->getCategoriesByTenants($selectedTenantIds),
-            'tenants' => $tenants,
-            'selectedTenantId' => $selectedTenantId ?: (app()->bound('tenant') && app('tenant') ? app('tenant')->id : null),
+            'categories' => $this->getCategoriesByTenants(),
         ]);
     }
 
     public function store(AthkarSubCategoryRequest $request)
     {
-        $data = $request->all();
-        $tenantId = $request->input('tenant_id');
+        $categoryIds = collect($request->input('athkar_category_id', []))->map(fn($id) => (int) $id)->unique()->values();
+        $categories = AthkarCategory::withoutGlobalScopes()
+            ->where('status', 1)
+            ->whereIn('id', $categoryIds)
+            ->get(['id', 'tenant_id']);
+
+        abort_if($categories->count() !== $categoryIds->count(), 422, 'One or more selected athkar categories are invalid.');
+
+        $data = $request->except(['athkar_category_id', 'tenant_id', 'audio']);
 
         $data['reciter_id'] = $request->reciter_id ?? 0;
         $data['status'] = true;
@@ -139,7 +135,14 @@ class AthkarSubcategoryController extends Controller
             $data['duration'] = 0;
         }
 
-        $this->Models->create(array_merge($data, ['tenant_id' => $tenantId]));
+        DB::transaction(function () use ($categories, $data) {
+            foreach ($categories as $category) {
+                (new AthkarSubcategory)->create(array_merge($data, [
+                    'athkar_category_id' => $category->id,
+                    'tenant_id' => $category->tenant_id,
+                ]));
+            }
+        });
 
         session()->flash('alert-success', trans("admin_lang.record_add_success"));
         return redirectRoute("{$this->pageUrl}.index");
@@ -149,7 +152,6 @@ class AthkarSubcategoryController extends Controller
     {
         $record = $this->Models::withoutGlobalScopes()->findOrFail(decrypt($id));
         $selectedTenantId = $record->tenant_id;
-        $tenants = Tenant::query()->where('status', 1)->pluck('name', 'id')->toArray();
         return view("athkar::athkar_subcategory.edit", [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
             'sdata' => $record,
@@ -157,7 +159,6 @@ class AthkarSubcategoryController extends Controller
             'pagePath' => $this->pageUrl,
             'categories' => $this->getCategoriesByTenants([$selectedTenantId]),
             'reciters' => Reciter::whereStatus(true)->orderBy('id')->get()->pluck('title', 'id'),
-            'tenants' => $tenants,
             'selectedTenantId' => $selectedTenantId,
         ]);
     }
@@ -254,7 +255,7 @@ class AthkarSubcategoryController extends Controller
 
     private function getCategoriesByTenants(array $tenantIds = [])
     {
-        $query = AthkarCategory::withoutGlobalScopes()->whereStatus(true)->orderBy('id');
+        $query = AthkarCategory::withoutGlobalScopes()->whereStatus(true)->with('tenant')->orderBy('id');
 
         $tenantIds = collect($tenantIds)
             ->filter()
@@ -267,6 +268,8 @@ class AthkarSubcategoryController extends Controller
             $query->whereIn('tenant_id', $tenantIds);
         }
 
-        return $query->get()->pluck('title', 'id');
+        return $query->get()->mapWithKeys(function ($category) {
+            return [$category->id => $category->title . ' - ' . ($category->tenant->name ?? 'N/A')];
+        });
     }
 }

@@ -26,7 +26,8 @@ class DuaSubCategoryRequest extends FormRequest
     protected function OnCreate()
     {
         $data = [
-            'dua_category_id' => 'required',
+            'dua_category_id' => ['required', 'array', 'min:1'],
+            'dua_category_id.*' => ['integer', 'distinct', 'exists:dua_categories,id'],
             'audio' => 'sometimes|nullable|mimes:' . UploadMimeRules::mimes('media'),
         ];
 

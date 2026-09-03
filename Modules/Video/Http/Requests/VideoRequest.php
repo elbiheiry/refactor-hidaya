@@ -31,7 +31,8 @@ class VideoRequest extends FormRequest
     public function rules(): array
     {
         $data = [
-            "music_album_id" => "required|numeric",
+            "music_album_id" => ['required', 'array', 'min:1'],
+            "music_album_id.*" => ['integer', 'distinct', 'exists:music_album,id'],
             "reciter_id" => "required|numeric",
             'image' => $this->method() == 'POST' ? 'required|mimes:' . UploadMimeRules::mimes('image') : 'nullable|mimes:' . UploadMimeRules::mimes('image'),
             'file' => $this->method() == 'POST' ? 'required|mimes:' . UploadMimeRules::mimes('video') : 'nullable|mimes:' . UploadMimeRules::mimes('video'),

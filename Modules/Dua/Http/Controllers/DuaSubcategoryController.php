@@ -2,14 +2,13 @@
 
 namespace Modules\Dua\Http\Controllers;
 
-use App\Models\Tenant;
 use Modules\Reciter\Entities\Reciter;
 use Modules\Dua\Entities\{DuaCategory, DuaSubcategory};
 use App\Lib\VIDEOSTREAM;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use Modules\Dua\Http\Requests\DuaSubCategoryRequest;
-use Illuminate\Support\Facades\{Auth, Storage};
+use Illuminate\Support\Facades\{Auth, DB, Storage};
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class DuaSubcategoryController extends Controller
@@ -94,8 +93,7 @@ class DuaSubcategoryController extends Controller
 
     public function create(Request $request)
     {
-        $selectedTenantId = old('tenant_id', app()->bound('tenant') && app('tenant') ? app('tenant')->id : null);
-        $categories = $this->getCategoriesByTenant($selectedTenantId);
+        $categories = $this->getCategoriesByTenant(null);
         $reciters = Reciter::where('status', 1)
             ->with('translations')
             ->get()
@@ -105,25 +103,27 @@ class DuaSubcategoryController extends Controller
             })
             ->sortBy(fn($v) => $v)
             ->toArray();
-        $tenants = Tenant::query()->where('status', 1)->pluck('name', 'id')->toArray();
         $data = [
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
             "langPath" => $this->langPath,
             'pagePath' => $this->pageUrl,
             'reciters' => $reciters,
             'categories' => $categories,
-            'tenants' => $tenants,
-            'selectedTenantId' => $selectedTenantId,
         ];
         return view('dua::dua_subcategory.create', $data);
     }
 
     public function store(DuaSubCategoryRequest $request)
     {
-        $input = $request->all();
+        $categoryIds = collect($request->input('dua_category_id', []))->map(fn($id) => (int) $id)->unique()->values();
+        $categories = DuaCategory::withoutGlobalScopes()
+            ->where('status', 1)
+            ->whereIn('id', $categoryIds)
+            ->get(['id', 'tenant_id']);
 
-        $data = new $this->Models;
+        abort_if($categories->count() !== $categoryIds->count(), 422, 'One or more selected dua categories are invalid.');
 
+        $input = $request->except(['dua_category_id', 'tenant_id', 'audio']);
         $input['reciter_id'] = $request->reciter_id ?? 0;
         $input['status'] = true;
 
@@ -144,7 +144,14 @@ class DuaSubcategoryController extends Controller
             $input['duration'] = 0;
         }
 
-        $data->create($input);
+        DB::transaction(function () use ($categories, $input) {
+            foreach ($categories as $category) {
+                (new $this->Models)->create(array_merge($input, [
+                    'dua_category_id' => $category->id,
+                    'tenant_id' => $category->tenant_id,
+                ]));
+            }
+        });
         session()->flash('alert-success', trans("admin_lang.record_add_success"));
         return redirect(routeUser($this->pageUrl . '.index'));
     }
@@ -164,7 +171,6 @@ class DuaSubcategoryController extends Controller
             })
             ->sortBy(fn($v) => $v)
             ->toArray();
-        $tenants = Tenant::query()->where('status', 1)->pluck('name', 'id')->toArray();
         $data = [
             'page_title' => 'Admin | Update ' . ucwords($this->pageUrl),
             'sdata' => $datas,
@@ -172,7 +178,6 @@ class DuaSubcategoryController extends Controller
             'pagePath' => $this->pageUrl,
             'categories' => $categories,
             'reciters' => $reciters,
-            'tenants' => $tenants,
             'selectedTenantId' => $selectedTenantId,
         ];
         return view('dua::dua_subcategory.edit', $data);
@@ -264,17 +269,17 @@ class DuaSubcategoryController extends Controller
     {
         $query = DuaCategory::withoutGlobalScopes()
             ->where('status', 1)
-            ->with('translations');
+            ->with(['translations', 'tenant']);
 
         if (!empty($tenantId)) {
             $query->where('tenant_id', $tenantId);
         }
 
-        return $query->get()
-            ->pluck('translations', 'id')
-            ->map(function ($translations) {
-                return $translations->firstWhere('locale', 'en')->title ?? '';
-            })
-            ->toArray();
+        return $query->get()->mapWithKeys(function ($category) {
+            $title = $category->translations->firstWhere('locale', 'en')->title ?? '';
+            $tenant = $category->tenant->name ?? 'N/A';
+
+            return [$category->id => $title . ' - ' . $tenant];
+        })->toArray();
     }
 }

@@ -5,30 +5,12 @@
             <div class="card-body">
                 <div class="row">
                     <div class="col-md-6">
-                        <div class="form-group @if ($errors->has('tenant_id')) has-error @endif">
-                            @if (isset($sdata))
-                                {!! Form::hidden('tenant_id', $sdata->tenant_id) !!}
-                            @else
-                                <label class="control-label label-custom required">{{ trans('admin_lang.tenant') }}*</label>
-                                {!! Form::select('tenant_id', $tenants ?? [], old('tenant_id', $selectedTenantId ?? (app('tenant')->id ?? null)), [
-                                    'class' => 'form-control tenant-selector',
-                                    'placeholder' => trans('admin_lang.select_the') . ' ' . trans('admin_lang.tenant'),
-                                    'required' => 'required',
-                                ]) !!}
-                            @endif
-                            @if ($errors->has('tenant_id'))
-                                <span class="error">{{ $errors->first('tenant_id') }}</span>
-                            @endif
-                        </div>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-md-6">
                         <label for="dua_category"
                             class="control-label label-custom required">{!! trans('admin_lang.dua_category') !!}*</label>
                         <div class="form-group @if ($errors->has('dua_category_id')) has-error @endif">
-                            {!! Form::select('dua_category_id', $categories, old('dua_category_id', isset($sdata) ? $sdata->dua_category_id : null), [
+                            {!! Form::select('dua_category_id' . (isset($sdata) ? '' : '[]'), $categories, old('dua_category_id', isset($sdata) ? $sdata->dua_category_id : []), [
                                 'class' => 'form-control select2 dua-category-selector',
+                                'multiple' => !isset($sdata),
                                 'placeholder' => trans('admin_lang.select_dua_categorry'),
                             ]) !!}
                             @if ($errors->has('dua_category_id'))
@@ -124,51 +106,7 @@
 @section('script')
     <script src="{{ asset('assets/js/fileinput.js') }}" type="text/javascript"></script>
     <script type="text/javascript">
-        var categoriesByTenantUrl = "{{ route('admin.dua_subcategory.categories_by_tenant') }}";
-        var selectedDuaCategoryId = "{{ old('dua_category_id', isset($sdata) ? $sdata->dua_category_id : '') }}";
-        var selectedTenantId = "{{ old('tenant_id', $selectedTenantId ?? '') }}";
-
-        function loadDuaCategoriesByTenant(tenantId, selectedCategoryId) {
-            var $categorySelect = $('select[name="dua_category_id"]');
-
-            $categorySelect.empty();
-            $categorySelect.append(new Option("{{ trans('admin_lang.select_dua_categorry') }}", ''));
-
-            if (!tenantId) {
-                $categorySelect.val('');
-                $categorySelect.trigger('change.select2');
-                return;
-            }
-
-            $.get(categoriesByTenantUrl, {
-                tenant_id: tenantId
-            }).done(function(response) {
-                if (!response || !response.categories) {
-                    return;
-                }
-
-                $.each(response.categories, function(id, label) {
-                    $categorySelect.append(new Option(label, id));
-                });
-
-                if (selectedCategoryId) {
-                    $categorySelect.val(String(selectedCategoryId));
-                }
-
-                $categorySelect.trigger('change.select2');
-            });
-        }
-
         $(document).ready(function() {
-            var $tenantSelect = $('select[name="tenant_id"]');
-            var hiddenTenantId = $('input[name="tenant_id"]').val();
-
-            $tenantSelect.on('change', function() {
-                loadDuaCategoriesByTenant($(this).val(), '');
-            });
-
-            loadDuaCategoriesByTenant(selectedTenantId || $tenantSelect.val() || hiddenTenantId, selectedDuaCategoryId);
-
             $('.form_submit').click(function() {
                 validateion({
                     'en[title]': 'required',
@@ -187,7 +125,7 @@
                     'id[description]': 'required',
                     'ms[description]': 'required',
                     'tr[description]': 'required',
-                    dua_category_id: 'required',
+                    'dua_category_id[]': 'required',
                 });
                 if ($('.upload_submit').valid()) {
                     $(".loding_img").show();

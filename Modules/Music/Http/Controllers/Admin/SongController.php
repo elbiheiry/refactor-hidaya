@@ -10,7 +10,7 @@ use Modules\Music\Entities\{MusicAlbum, Song};
 use Modules\Reciter\Entities\Reciter;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\{Auth, Storage};
+use Illuminate\Support\Facades\{Auth, DB, Storage};
 use Illuminate\View\View;
 
 class SongController extends Controller
@@ -35,7 +35,7 @@ class SongController extends Controller
         $this->Models = new Song();
     }
 
-    private function getAlbumsByTenants(array $tenantIds, ?int $selectedAlbumId = null): array
+    private function getAlbumsByTenants(array $tenantIds = [], ?int $selectedAlbumId = null): array
     {
         $tenantIds = collect($tenantIds)
             ->filter(fn($id) => !is_null($id) && $id !== '')
@@ -45,15 +45,10 @@ class SongController extends Controller
             ->values()
             ->all();
 
-        if (empty($tenantIds)) {
-            return [];
-        }
-
         $selectedAlbumId = $selectedAlbumId ? (int) $selectedAlbumId : null;
 
-        return MusicAlbum::withoutGlobalScopes()
-            ->whereIn('tenant_id', $tenantIds)
-            ->with('translations')
+        $query = MusicAlbum::withoutGlobalScopes()
+            ->with(['translations', 'tenant'])
             ->where(function ($query) use ($selectedAlbumId) {
                 $query->where('status', 1);
 
@@ -61,14 +56,17 @@ class SongController extends Controller
                     $query->orWhere('id', $selectedAlbumId);
                 }
             })
-            ->get()
+            ->when(!empty($tenantIds), fn($query) => $query->whereIn('tenant_id', $tenantIds))
+            ->get();
+
+        return $query
             ->mapWithKeys(function ($album) {
                 $title = $album->translate('en')?->title
                     ?? $album->translate(app()->getLocale())?->title
                     ?? $album->translations->first()?->title
                     ?? ('Album #' . $album->id);
 
-                return [$album->id => $title];
+                return [$album->id => $title . ' - ' . ($album->tenant->name ?? 'N/A')];
             })
             ->sortBy(fn($title) => $title)
             ->toArray();
@@ -160,30 +158,27 @@ class SongController extends Controller
 
     public function create(): View
     {
-        $tenants = Tenant::query()->where('status', 1)->pluck('name', 'id')->toArray();
-        $selectedTenantId = app()->bound('tenant') && app('tenant') ? app('tenant')->id : null;
-        $selectedTenantIds = old('tenant_ids', $selectedTenantId ? [$selectedTenantId] : []);
-
         return view("music::admin.{$this->pageUrl}.create", [
             "page_title" => "Admin | Manage " . ucwords($this->pageUrl),
             "langPath"   => $this->langPath,
             'pagePath'   => $this->pageUrl,
-            'categories' => $this->getAlbumsByTenants($selectedTenantIds),
+            'categories' => $this->getAlbumsByTenants(),
             'reciters'   => Reciter::whereStatus(true)->orderBy('id')->get()->pluck('title', 'id'),
             'regions'    => [],
-            'tenants'    => $tenants,
-            'selectedTenantIds' => $selectedTenantIds,
         ]);
     }
 
     public function store(SongRequest $request)
     {
-        $inputs = $request->except(['tenant_ids']);
-        $tenantIds = collect($request->input('tenant_ids', [$request->input('tenant_id')]))
-            ->filter()
-            ->unique()
-            ->values()
-            ->all();
+        $albumIds = collect($request->input('music_album_id', []))->map(fn($id) => (int) $id)->unique()->values();
+        $albums = MusicAlbum::withoutGlobalScopes()
+            ->where('status', 1)
+            ->whereIn('id', $albumIds)
+            ->get(['id', 'tenant_id']);
+
+        abort_if($albums->count() !== $albumIds->count(), 422, 'One or more selected Anasheed albums are invalid.');
+
+        $inputs = $request->except(['music_album_id', 'tenant_ids', 'tenant_id', 'image', 'file']);
 
         $inputs['reciter_id'] = $request->reciter_id ?? '';
         $inputs['status']     = true;
@@ -210,9 +205,14 @@ class SongController extends Controller
             $inputs['duration'] = $audio->getDuration();
         }
 
-        foreach ($tenantIds as $tenantId) {
-            $this->Models->create(array_merge($inputs, ['tenant_id' => $tenantId]));
-        }
+        DB::transaction(function () use ($albums, $inputs) {
+            foreach ($albums as $album) {
+                $this->Models->create(array_merge($inputs, [
+                    'music_album_id' => $album->id,
+                    'tenant_id' => $album->tenant_id,
+                ]));
+            }
+        });
 
         session()->flash('alert-success', trans("admin_lang.record_add_success"));
         return redirectRoute("{$this->pageUrl}.index");

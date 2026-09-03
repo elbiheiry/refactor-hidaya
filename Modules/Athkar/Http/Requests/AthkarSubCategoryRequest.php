@@ -26,10 +26,14 @@ class AthkarSubCategoryRequest extends FormRequest
 
     protected function OnCreate()
     {
-        $for_kids = AthkarCategory::find($this->athkar_category_id)?->for_kids;
+        $categoryIds = collect($this->input('athkar_category_id', []))->filter()->map(fn($id) => (int) $id);
+        $for_kids = AthkarCategory::withoutGlobalScopes()
+            ->whereIn('id', $categoryIds)
+            ->where('for_kids', true)
+            ->exists();
         $data = [
-            'tenant_id' => 'required|exists:tenants,id',
-            'athkar_category_id' => 'required',
+            'athkar_category_id' => ['required', 'array', 'min:1'],
+            'athkar_category_id.*' => ['integer', 'distinct', 'exists:athkar_categories,id'],
             'audio' => $for_kids
                 ? 'sometimes|nullable|mimes:' . UploadMimeRules::mimes('audio_video')
                 : 'sometimes|nullable|mimes:' . UploadMimeRules::mimes('audio'),
