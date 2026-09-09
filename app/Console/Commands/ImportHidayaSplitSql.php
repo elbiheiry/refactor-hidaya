@@ -122,6 +122,10 @@ class ImportHidayaSplitSql extends Command
             return self::FAILURE;
         }
 
+        if (!$this->validateSqlFiles($directory, $tables)) {
+            return self::FAILURE;
+        }
+
         $this->displayPlan($directory, $tables, null);
         if (!$this->option('execute')) {
             $this->warn('Preview only. No database rows were inserted. Add --execute after reviewing the plan.');
@@ -380,6 +384,43 @@ class ImportHidayaSplitSql extends Command
             static fn(string $path) => pathinfo($path, PATHINFO_FILENAME),
             $files
         ));
+    }
+
+    private function validateSqlFiles(string $directory, array $tables): bool
+    {
+        $invalidFiles = [];
+        $lfsPointers = [];
+
+        foreach ($tables as $table) {
+            $path = $directory . DIRECTORY_SEPARATOR . $table . '.sql';
+            $handle = fopen($path, 'rb');
+            if ($handle === false) {
+                $invalidFiles[] = $table . '.sql';
+                continue;
+            }
+
+            $header = (string) fread($handle, 4096);
+            fclose($handle);
+
+            if (str_starts_with($header, 'version https://git-lfs.github.com/spec/v1')) {
+                $lfsPointers[] = $table . '.sql';
+            } elseif (!str_contains($header, 'INSERT INTO `')) {
+                $invalidFiles[] = $table . '.sql';
+            }
+        }
+
+        if ($lfsPointers !== []) {
+            $this->error(count($lfsPointers) . ' SQL files are unresolved Git LFS pointers.');
+            $this->line('Install Git LFS on the server, then run: git lfs install && git lfs pull');
+            return false;
+        }
+
+        if ($invalidFiles !== []) {
+            $this->error('SQL files missing readable INSERT statements: ' . implode(', ', $invalidFiles));
+            return false;
+        }
+
+        return true;
     }
 
     private function displayPlan(string $directory, array $tables, ?array $tenantIds): void
