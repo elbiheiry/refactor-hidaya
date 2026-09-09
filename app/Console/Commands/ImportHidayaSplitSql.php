@@ -212,6 +212,8 @@ class ImportHidayaSplitSql extends Command
                             if ($sourceId !== null) {
                                 $this->idMaps[$tenantId][$table][$sourceId] = $existingId;
                             }
+                            $this->appendTranslations($table, $sourceRow, $existingId, $translationBuffer);
+                            $this->flushTranslations($translationBuffer, $chunkSize);
                             continue;
                         }
                     }
@@ -229,6 +231,8 @@ class ImportHidayaSplitSql extends Command
                 }
 
                 if ($this->option('resume') && $sourceId !== null && DB::table($table)->where('id', $sourceId)->exists()) {
+                    $this->appendTranslations($table, $sourceRow, $sourceId, $translationBuffer);
+                    $this->flushTranslations($translationBuffer, $chunkSize);
                     continue;
                 }
 
@@ -352,7 +356,8 @@ class ImportHidayaSplitSql extends Command
                 $batchSize = min($chunkSize, count($rows));
                 $batch = array_splice($rows, 0, $batchSize);
 
-                DB::table($table)->insert($batch);
+                [$foreignKey, $updateColumns] = $this->translationUpsertColumns($table, $batch[0]);
+                DB::table($table)->upsert($batch, [$foreignKey, 'locale'], $updateColumns);
                 unset($batch);
 
                 if (!$flushAll && count($rows) < $chunkSize) {
@@ -361,6 +366,20 @@ class ImportHidayaSplitSql extends Command
             }
         }
         unset($rows);
+    }
+
+    private function translationUpsertColumns(string $translationTable, array $row): array
+    {
+        foreach (self::TRANSLATIONS as $config) {
+            if ($config['table'] === $translationTable) {
+                $foreignKey = $config['foreign_key'];
+                $updateColumns = array_values(array_diff(array_keys($row), [$foreignKey, 'locale']));
+
+                return [$foreignKey, $updateColumns];
+            }
+        }
+
+        throw new RuntimeException("Missing translation configuration for {$translationTable}.");
     }
 
     private function releaseUnusedIdMaps(array $remainingTables): void
