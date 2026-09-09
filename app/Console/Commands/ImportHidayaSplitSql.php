@@ -137,20 +137,13 @@ class ImportHidayaSplitSql extends Command
     public function handle(SqlInsertFileReader $reader): int
     {
         $directory = $this->absolutePath((string) $this->argument('path'));
-        $manifestPath = $directory . DIRECTORY_SEPARATOR . 'manifest.json';
 
-        if (!is_file($manifestPath)) {
-            $this->error("Manifest not found: {$manifestPath}");
+        if (!is_dir($directory)) {
+            $this->error("Import directory not found: {$directory}");
             return self::FAILURE;
         }
 
-        $manifest = json_decode((string) file_get_contents($manifestPath), true);
-        if (!is_array($manifest) || !isset($manifest['tables']) || !is_array($manifest['tables'])) {
-            $this->error('The split SQL manifest is invalid.');
-            return self::FAILURE;
-        }
-
-        $tables = $this->selectedTables(array_keys($manifest['tables']));
+        $tables = $this->selectedTables($this->presentTables($directory));
         if ($tables === []) {
             $this->error('No matching table files were selected.');
             return self::FAILURE;
@@ -404,6 +397,16 @@ class ImportHidayaSplitSql extends Command
         });
 
         return $selected;
+    }
+
+    private function presentTables(string $directory): array
+    {
+        $files = glob($directory . DIRECTORY_SEPARATOR . '*.sql') ?: [];
+
+        return array_values(array_map(
+            static fn(string $path) => pathinfo($path, PATHINFO_FILENAME),
+            $files
+        ));
     }
 
     private function displayPlan(string $directory, array $tables, ?array $tenantIds): void
