@@ -36,6 +36,10 @@ class ImportHidayaSplitSql extends Command
         'videos',
     ];
 
+    private const TENANT_DEPENDENT_TABLES = [
+        'playlist_audio',
+    ];
+
     private const TRANSLATIONS = [
         'dua_categories' => ['table' => 'dua_category_translations', 'foreign_key' => 'dua_category_id', 'fields' => ['title']],
         'dua_subcategories' => ['table' => 'dua_subcategory_translations', 'foreign_key' => 'dua_subcategory_id', 'fields' => ['title', 'description']],
@@ -62,7 +66,13 @@ class ImportHidayaSplitSql extends Command
         'song_durations' => ['song_id' => 'songs'],
         'videos' => ['music_album_id' => 'music_album'],
         'playlists' => ['time_slot_id' => 'time_slots', 'song_id' => 'songs'],
+        'playlist_audio' => ['playlist_id' => 'playlists'],
         'channels' => ['playlist_id' => 'playlists'],
+    ];
+
+    private const PLAYLIST_AUDIO_TYPES = [
+        'App\\Models\\DuaSubcategory' => 'dua_subcategories',
+        'App\\Models\\Song' => 'songs',
     ];
 
     private const IMPORT_ORDER = [
@@ -142,7 +152,8 @@ class ImportHidayaSplitSql extends Command
         }
 
         $tenantIds = Tenant::query()->orderBy('id')->pluck('id')->map(static fn($id) => (int) $id)->all();
-        if ($tenantIds === [] && array_intersect($tables, self::TENANT_TABLES) !== []) {
+        $perTenantTables = array_merge(self::TENANT_TABLES, self::TENANT_DEPENDENT_TABLES);
+        if ($tenantIds === [] && array_intersect($tables, $perTenantTables) !== []) {
             $this->error('No tenants exist; tenant-scoped files cannot be imported.');
             return self::FAILURE;
         }
@@ -190,21 +201,25 @@ class ImportHidayaSplitSql extends Command
 
         $targetColumnKeys = $this->columnKeys($table);
         $isTenantTable = in_array($table, self::TENANT_TABLES, true);
+        $isTenantDependent = in_array($table, self::TENANT_DEPENDENT_TABLES, true);
         $baseBuffer = [];
         $translationBuffer = [];
         $inserted = 0;
 
         foreach ($reader->rows($path) as $sourceRow) {
             $sourceId = isset($sourceRow['id']) ? (int) $sourceRow['id'] : null;
-            $destinations = $isTenantTable ? $tenantIds : [null];
+            $destinations = ($isTenantTable || $isTenantDependent) ? $tenantIds : [null];
 
             foreach ($destinations as $tenantId) {
                 $row = array_intersect_key($sourceRow, $targetColumnKeys);
 
-                if ($isTenantTable) {
+                if ($isTenantTable || $isTenantDependent) {
                     unset($row['id']);
-                    $row['tenant_id'] = $tenantId;
+                    if ($isTenantTable) {
+                        $row['tenant_id'] = $tenantId;
+                    }
                     $row = $this->remapForeignKeys($table, $row, $tenantId);
+                    $row = $this->remapPolymorphicForeignKeys($table, $row, $tenantId);
 
                     if ($this->option('resume')) {
                         $existingId = $this->findExistingTenantRowId($table, $row);
@@ -293,13 +308,50 @@ class ImportHidayaSplitSql extends Command
         return $row;
     }
 
+    private function remapPolymorphicForeignKeys(string $table, array $row, int $tenantId): array
+    {
+        if ($table !== 'playlist_audio' || !isset($row['audio_type'], $row['audio_id'])) {
+            return $row;
+        }
+
+        $row['audio_type'] = trim($row['audio_type']);
+        $parentTable = self::PLAYLIST_AUDIO_TYPES[$row['audio_type']] ?? null;
+        if ($parentTable === null) {
+            return $row;
+        }
+
+        $sourceId = (int) $row['audio_id'];
+        if (!isset($this->idMaps[$tenantId][$parentTable][$sourceId])) {
+            throw new RuntimeException(
+                "Cannot map playlist_audio.audio_id={$sourceId} ({$row['audio_type']}) for tenant {$tenantId}; import {$parentTable} first."
+            );
+        }
+
+        $row['audio_id'] = $this->idMaps[$tenantId][$parentTable][$sourceId];
+
+        return $row;
+    }
+
     private function findExistingTenantRowId(string $table, array $row): ?int
+    {
+        $id = $this->queryExistingTenantRowId($table, $row);
+        if ($id !== null || !$this->option('resume')) {
+            return $id;
+        }
+
+        return $this->queryExistingTenantRowId($table, $row, true);
+    }
+
+    private function queryExistingTenantRowId(string $table, array $row, bool $trimValues = false): ?int
     {
         $query = DB::table($table);
 
         foreach ($row as $column => $value) {
             if ($value === null) {
                 $query->whereNull($column);
+            } elseif ($trimValues && is_string($value)) {
+                $escapedColumn = str_replace('`', '``', $column);
+                $query->whereRaw("TRIM(`{$escapedColumn}`) = ?", [trim($value)]);
             } else {
                 $query->where($column, $value);
             }
@@ -389,6 +441,12 @@ class ImportHidayaSplitSql extends Command
         foreach ($remainingTables as $table) {
             foreach (self::FOREIGN_KEYS[$table] ?? [] as $parentTable) {
                 $neededParentTables[$parentTable] = true;
+            }
+
+            if ($table === 'playlist_audio') {
+                foreach (self::PLAYLIST_AUDIO_TYPES as $parentTable) {
+                    $neededParentTables[$parentTable] = true;
+                }
             }
         }
 
@@ -495,7 +553,9 @@ class ImportHidayaSplitSql extends Command
                 return [
                     $table . '.sql',
                     implode(', ', $targets),
-                    in_array($table, self::TENANT_TABLES, true) ? 'every tenant' : 'global',
+                    in_array($table, array_merge(self::TENANT_TABLES, self::TENANT_DEPENDENT_TABLES), true)
+                        ? 'every tenant'
+                        : 'global',
                 ];
             }, $tables)
         );

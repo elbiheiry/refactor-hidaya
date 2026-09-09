@@ -20,6 +20,7 @@ class SqlInsertFileReader
         $inString = false;
         $escaped = false;
         $quotedValue = false;
+        $closedQuote = false;
         $value = '';
         $row = [];
 
@@ -46,6 +47,7 @@ class SqlInsertFileReader
                             $row = [];
                             $value = '';
                             $quotedValue = false;
+                            $closedQuote = false;
                         } elseif ($character === ';') {
                             $readingValues = false;
                         }
@@ -60,6 +62,7 @@ class SqlInsertFileReader
                             $escaped = true;
                         } elseif ($character === "'") {
                             $inString = false;
+                            $closedQuote = true;
                         } else {
                             $value .= $character;
                         }
@@ -67,12 +70,16 @@ class SqlInsertFileReader
                     }
 
                     if ($character === "'") {
+                        if (trim($value) === '') {
+                            $value = '';
+                        }
                         $inString = true;
                         $quotedValue = true;
                     } elseif ($character === ',') {
                         $row[] = $this->normalizeValue($value, $quotedValue);
                         $value = '';
                         $quotedValue = false;
+                        $closedQuote = false;
                     } elseif ($character === ')') {
                         $row[] = $this->normalizeValue($value, $quotedValue);
 
@@ -87,6 +94,9 @@ class SqlInsertFileReader
                         $row = [];
                         $value = '';
                         $quotedValue = false;
+                        $closedQuote = false;
+                    } elseif ($closedQuote && ctype_space($character)) {
+                        continue;
                     } else {
                         $value .= $character;
                     }
