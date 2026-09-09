@@ -17,6 +17,7 @@ class Kernel extends ConsoleKernel
         \App\Console\Commands\SyncVerseSearchTitle::class,
         \App\Console\Commands\ImportUsersWithTransactions::class,
         \App\Console\Commands\ImportUsersOnly::class,
+        \App\Console\Commands\ImportHidayaSplitSql::class,
     ];
 
     /**

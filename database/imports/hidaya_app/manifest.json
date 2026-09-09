@@ -1,0 +1,300 @@
+{
+    "source": "C:\\xampp\\htdocs\\refactor-hidaya\\hidaya_app.sql",
+    "generated_at": "2026-09-09T14:44:46+02:00",
+    "excluded_tables": [
+        "users",
+        "quizzes",
+        "questions",
+        "answers",
+        "quiz_answers",
+        "notifications",
+        "telescope_*"
+    ],
+    "tables": {
+        "album_banners": {
+            "file": "album_banners.sql",
+            "insert_statements": 1,
+            "bytes": 1706
+        },
+        "api_log": {
+            "file": "api_log.sql",
+            "insert_statements": 1,
+            "bytes": 38126
+        },
+        "athkar_categories": {
+            "file": "athkar_categories.sql",
+            "insert_statements": 1,
+            "bytes": 21324
+        },
+        "athkar_subcategories": {
+            "file": "athkar_subcategories.sql",
+            "insert_statements": 13,
+            "bytes": 1945748
+        },
+        "athkar_subcategory_favourites": {
+            "file": "athkar_subcategory_favourites.sql",
+            "insert_statements": 1,
+            "bytes": 71944
+        },
+        "banners": {
+            "file": "banners.sql",
+            "insert_statements": 1,
+            "bytes": 14518
+        },
+        "bookmarks": {
+            "file": "bookmarks.sql",
+            "insert_statements": 1,
+            "bytes": 38253
+        },
+        "channels": {
+            "file": "channels.sql",
+            "insert_statements": 1,
+            "bytes": 1500
+        },
+        "chapters": {
+            "file": "chapters.sql",
+            "insert_statements": 1,
+            "bytes": 67665
+        },
+        "cities": {
+            "file": "cities.sql",
+            "insert_statements": 1,
+            "bytes": 260
+        },
+        "cms": {
+            "file": "cms.sql",
+            "insert_statements": 3,
+            "bytes": 578316
+        },
+        "contacts": {
+            "file": "contacts.sql",
+            "insert_statements": 1,
+            "bytes": 15874
+        },
+        "countries": {
+            "file": "countries.sql",
+            "insert_statements": 1,
+            "bytes": 8119
+        },
+        "dua_categories": {
+            "file": "dua_categories.sql",
+            "insert_statements": 1,
+            "bytes": 30435
+        },
+        "dua_subcategories": {
+            "file": "dua_subcategories.sql",
+            "insert_statements": 32,
+            "bytes": 5878116
+        },
+        "dua_subcategory_favourites": {
+            "file": "dua_subcategory_favourites.sql",
+            "insert_statements": 1,
+            "bytes": 142687
+        },
+        "faqs": {
+            "file": "faqs.sql",
+            "insert_statements": 1,
+            "bytes": 20664
+        },
+        "guest_logins": {
+            "file": "guest_logins.sql",
+            "insert_statements": 16,
+            "bytes": 3462545
+        },
+        "job_batches": {
+            "file": "job_batches.sql",
+            "insert_statements": 1,
+            "bytes": 184203
+        },
+        "methods": {
+            "file": "methods.sql",
+            "insert_statements": 1,
+            "bytes": 354
+        },
+        "migrations": {
+            "file": "migrations.sql",
+            "insert_statements": 1,
+            "bytes": 7009
+        },
+        "mobile_screens": {
+            "file": "mobile_screens.sql",
+            "insert_statements": 1,
+            "bytes": 2106
+        },
+        "modules": {
+            "file": "modules.sql",
+            "insert_statements": 1,
+            "bytes": 307
+        },
+        "music_album": {
+            "file": "music_album.sql",
+            "insert_statements": 1,
+            "bytes": 20260
+        },
+        "oauth_access_tokens": {
+            "file": "oauth_access_tokens.sql",
+            "insert_statements": 28,
+            "bytes": 5119550
+        },
+        "oauth_clients": {
+            "file": "oauth_clients.sql",
+            "insert_statements": 1,
+            "bytes": 659
+        },
+        "oauth_personal_access_clients": {
+            "file": "oauth_personal_access_clients.sql",
+            "insert_statements": 1,
+            "bytes": 328
+        },
+        "password_resets": {
+            "file": "password_resets.sql",
+            "insert_statements": 1,
+            "bytes": 8724
+        },
+        "plan_purchases": {
+            "file": "plan_purchases.sql",
+            "insert_statements": 5,
+            "bytes": 746248
+        },
+        "plans": {
+            "file": "plans.sql",
+            "insert_statements": 1,
+            "bytes": 34309
+        },
+        "playlist_audio": {
+            "file": "playlist_audio.sql",
+            "insert_statements": 1,
+            "bytes": 36594
+        },
+        "playlists": {
+            "file": "playlists.sql",
+            "insert_statements": 1,
+            "bytes": 7660
+        },
+        "reciter_chapter_durations": {
+            "file": "reciter_chapter_durations.sql",
+            "insert_statements": 1,
+            "bytes": 117667
+        },
+        "reciter_chapter_favourites": {
+            "file": "reciter_chapter_favourites.sql",
+            "insert_statements": 1,
+            "bytes": 167187
+        },
+        "reciter_chapters": {
+            "file": "reciter_chapters.sql",
+            "insert_statements": 1418,
+            "bytes": 326063399
+        },
+        "reciter_followers": {
+            "file": "reciter_followers.sql",
+            "insert_statements": 1,
+            "bytes": 19777
+        },
+        "reciter_verse_favourites": {
+            "file": "reciter_verse_favourites.sql",
+            "insert_statements": 9,
+            "bytes": 1615006
+        },
+        "reciter_verses": {
+            "file": "reciter_verses.sql",
+            "insert_statements": 9,
+            "bytes": 1424733
+        },
+        "reciters": {
+            "file": "reciters.sql",
+            "insert_statements": 1,
+            "bytes": 39761
+        },
+        "reel_comments": {
+            "file": "reel_comments.sql",
+            "insert_statements": 1,
+            "bytes": 22050
+        },
+        "reel_likes": {
+            "file": "reel_likes.sql",
+            "insert_statements": 1,
+            "bytes": 66556
+        },
+        "reel_views": {
+            "file": "reel_views.sql",
+            "insert_statements": 4,
+            "bytes": 746648
+        },
+        "reels": {
+            "file": "reels.sql",
+            "insert_statements": 1,
+            "bytes": 128029
+        },
+        "regions": {
+            "file": "regions.sql",
+            "insert_statements": 1,
+            "bytes": 96440
+        },
+        "roles": {
+            "file": "roles.sql",
+            "insert_statements": 1,
+            "bytes": 444
+        },
+        "song_durations": {
+            "file": "song_durations.sql",
+            "insert_statements": 1,
+            "bytes": 9185
+        },
+        "song_favourites": {
+            "file": "song_favourites.sql",
+            "insert_statements": 1,
+            "bytes": 85566
+        },
+        "songs": {
+            "file": "songs.sql",
+            "insert_statements": 1,
+            "bytes": 124142
+        },
+        "streams": {
+            "file": "streams.sql",
+            "insert_statements": 1,
+            "bytes": 164040
+        },
+        "time_slots": {
+            "file": "time_slots.sql",
+            "insert_statements": 1,
+            "bytes": 864
+        },
+        "transactions": {
+            "file": "transactions.sql",
+            "insert_statements": 1,
+            "bytes": 59057
+        },
+        "user_block": {
+            "file": "user_block.sql",
+            "insert_statements": 1,
+            "bytes": 303
+        },
+        "user_devices": {
+            "file": "user_devices.sql",
+            "insert_statements": 4,
+            "bytes": 592756
+        },
+        "user_otps": {
+            "file": "user_otps.sql",
+            "insert_statements": 3,
+            "bytes": 424455
+        },
+        "verses": {
+            "file": "verses.sql",
+            "insert_statements": 80,
+            "bytes": 15515665
+        },
+        "video_durations": {
+            "file": "video_durations.sql",
+            "insert_statements": 1,
+            "bytes": 1324
+        },
+        "videos": {
+            "file": "videos.sql",
+            "insert_statements": 1,
+            "bytes": 43563
+        }
+    }
+}
