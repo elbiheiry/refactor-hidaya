@@ -14,7 +14,7 @@ class ImportHidayaSplitSql extends Command
     protected $signature = 'hidaya:import-split
                             {path=database/imports/hidaya_app : Directory containing split SQL files}
                             {--table=* : Import only these source tables}
-                            {--chunk=500 : Rows per bulk insert}
+                            {--chunk=50 : Rows per bulk insert}
                             {--resume : Reuse matching rows from a previous partial import}
                             {--execute : Perform inserts; without this flag the command only shows the plan}';
 
@@ -103,9 +103,13 @@ class ImportHidayaSplitSql extends Command
 
     private array $idMaps = [];
 
-    private array $sourceIds = [];
-
     private array $reportedOrphans = [];
+
+    private array $importedTables = [];
+
+    private array $tableExistsCache = [];
+
+    private array $columnKeyCache = [];
 
     public function handle(SqlInsertFileReader $reader): int
     {
@@ -145,19 +149,28 @@ class ImportHidayaSplitSql extends Command
 
         $this->line('Resolved tenant IDs: ' . ($tenantIds === [] ? 'none required' : implode(', ', $tenantIds)));
         $chunkSize = max(1, (int) $this->option('chunk'));
-        $this->loadSourceIds($reader, $directory);
 
-        foreach ($tables as $table) {
+        foreach ($tables as $index => $table) {
             $path = $directory . DIRECTORY_SEPARATOR . $table . '.sql';
             if (!is_file($path)) {
                 throw new RuntimeException("Missing SQL file: {$path}");
             }
 
-            $inserted = DB::transaction(function () use ($reader, $path, $table, $tenantIds, $chunkSize) {
-                return $this->importTable($reader, $path, $table, $tenantIds, $chunkSize);
-            });
+            // Intentionally do not wrap a whole table in one transaction. Large SQL
+            // imports can keep transactions open for a long time and make a lost
+            // MySQL connection fail again while Laravel is trying to roll back.
+            $inserted = $this->importTable($reader, $path, $table, $tenantIds, $chunkSize);
+            $this->importedTables[$table] = true;
 
             $this->info("{$table}: {$inserted} base rows inserted");
+
+            $remainingTables = array_slice($tables, $index + 1);
+            $this->releaseUnusedIdMaps($remainingTables);
+            gc_collect_cycles();
+
+            // Give long-running imports a fresh PDO connection between tables.
+            DB::disconnect();
+            DB::reconnect();
         }
 
         $this->info('Split SQL import completed.');
@@ -171,11 +184,11 @@ class ImportHidayaSplitSql extends Command
         array $tenantIds,
         int $chunkSize
     ): int {
-        if (!Schema::hasTable($table)) {
+        if (!$this->tableExists($table)) {
             throw new RuntimeException("Target table does not exist: {$table}");
         }
 
-        $targetColumns = Schema::getColumnListing($table);
+        $targetColumnKeys = $this->columnKeys($table);
         $isTenantTable = in_array($table, self::TENANT_TABLES, true);
         $baseBuffer = [];
         $translationBuffer = [];
@@ -186,7 +199,7 @@ class ImportHidayaSplitSql extends Command
             $destinations = $isTenantTable ? $tenantIds : [null];
 
             foreach ($destinations as $tenantId) {
-                $row = array_intersect_key($sourceRow, array_flip($targetColumns));
+                $row = array_intersect_key($sourceRow, $targetColumnKeys);
 
                 if ($isTenantTable) {
                     unset($row['id']);
@@ -248,49 +261,32 @@ class ImportHidayaSplitSql extends Command
 
             $sourceId = (int) $row[$column];
             if (!isset($this->idMaps[$tenantId][$parentTable][$sourceId])) {
-                if (!isset($this->sourceIds[$parentTable][$sourceId])) {
-                    $orphanKey = $table . '.' . $column . ':' . $sourceId;
-                    if (!isset($this->reportedOrphans[$orphanKey])) {
-                        $this->warn(
-                            "Source orphan: {$table}.{$column}={$sourceId} has no {$parentTable} row; using 0."
-                        );
-                        $this->reportedOrphans[$orphanKey] = true;
-                    }
-                    $row[$column] = 0;
-                    continue;
+                // If the parent table has not been imported in this run, we cannot
+                // safely distinguish a missing mapping from a skipped dependency.
+                if (!isset($this->importedTables[$parentTable])) {
+                    throw new RuntimeException(
+                        "Cannot map {$table}.{$column}={$sourceId} for tenant {$tenantId}; import {$parentTable} first."
+                    );
                 }
 
-                throw new RuntimeException(
-                    "Cannot map {$table}.{$column}={$sourceId} for tenant {$tenantId}; import {$parentTable} first."
-                );
+                // Parent table was imported, so a missing mapping means the source
+                // row is genuinely orphaned (or absent from the selected source).
+                $orphanKey = $table . '.' . $column . ':' . $sourceId;
+                if (!isset($this->reportedOrphans[$orphanKey])) {
+                    $this->warn(
+                        "Source orphan: {$table}.{$column}={$sourceId} has no mapped {$parentTable} row; using 0."
+                    );
+                    $this->reportedOrphans[$orphanKey] = true;
+                }
+
+                $row[$column] = 0;
+                continue;
             }
 
             $row[$column] = $this->idMaps[$tenantId][$parentTable][$sourceId];
         }
 
         return $row;
-    }
-
-    private function loadSourceIds(SqlInsertFileReader $reader, string $directory): void
-    {
-        $parentTables = [];
-        foreach (self::FOREIGN_KEYS as $foreignKeys) {
-            $parentTables = array_merge($parentTables, array_values($foreignKeys));
-        }
-        $parentTables = array_values(array_unique($parentTables));
-
-        foreach ($parentTables as $table) {
-            $path = $directory . DIRECTORY_SEPARATOR . $table . '.sql';
-            if (!is_file($path)) {
-                continue;
-            }
-
-            foreach ($reader->rows($path) as $row) {
-                if (isset($row['id'])) {
-                    $this->sourceIds[$table][(int) $row['id']] = true;
-                }
-            }
-        }
     }
 
     private function findExistingTenantRowId(string $table, array $row): ?int
@@ -312,11 +308,11 @@ class ImportHidayaSplitSql extends Command
     private function appendTranslations(string $table, array $sourceRow, ?int $targetId, array &$buffers): void
     {
         $config = self::TRANSLATIONS[$table] ?? null;
-        if ($config === null || $targetId === null || !Schema::hasTable($config['table'])) {
+        if ($config === null || $targetId === null || !$this->tableExists($config['table'])) {
             return;
         }
 
-        $translationColumns = Schema::getColumnListing($config['table']);
+        $translationColumnKeys = $this->columnKeys($config['table']);
 
         foreach (self::LOCALES as $locale) {
             $translation = [
@@ -338,13 +334,13 @@ class ImportHidayaSplitSql extends Command
             }
 
             foreach (['created_at', 'updated_at'] as $timestamp) {
-                if (in_array($timestamp, $translationColumns, true) && array_key_exists($timestamp, $sourceRow)) {
+                if (isset($translationColumnKeys[$timestamp]) && array_key_exists($timestamp, $sourceRow)) {
                     $translation[$timestamp] = $sourceRow[$timestamp];
                 }
             }
 
             if ($hasValue) {
-                $buffers[$config['table']][] = array_intersect_key($translation, array_flip($translationColumns));
+                $buffers[$config['table']][] = array_intersect_key($translation, $translationColumnKeys);
             }
         }
     }
@@ -352,14 +348,56 @@ class ImportHidayaSplitSql extends Command
     private function flushTranslations(array &$buffers, int $chunkSize, bool $flushAll = false): void
     {
         foreach ($buffers as $table => &$rows) {
-            if ($rows === [] || (!$flushAll && count($rows) < $chunkSize)) {
-                continue;
-            }
+            while ($rows !== [] && ($flushAll || count($rows) >= $chunkSize)) {
+                $batchSize = min($chunkSize, count($rows));
+                $batch = array_splice($rows, 0, $batchSize);
 
-            DB::table($table)->insert($rows);
-            $rows = [];
+                DB::table($table)->insert($batch);
+                unset($batch);
+
+                if (!$flushAll && count($rows) < $chunkSize) {
+                    break;
+                }
+            }
         }
         unset($rows);
+    }
+
+    private function releaseUnusedIdMaps(array $remainingTables): void
+    {
+        $neededParentTables = [];
+
+        foreach ($remainingTables as $table) {
+            foreach (self::FOREIGN_KEYS[$table] ?? [] as $parentTable) {
+                $neededParentTables[$parentTable] = true;
+            }
+        }
+
+        foreach (array_keys($this->idMaps) as $tenantId) {
+            foreach (array_keys($this->idMaps[$tenantId]) as $mappedTable) {
+                if (!isset($neededParentTables[$mappedTable])) {
+                    unset($this->idMaps[$tenantId][$mappedTable]);
+                }
+            }
+
+            if ($this->idMaps[$tenantId] === []) {
+                unset($this->idMaps[$tenantId]);
+            }
+        }
+    }
+
+    private function tableExists(string $table): bool
+    {
+        return $this->tableExistsCache[$table] ??= Schema::hasTable($table);
+    }
+
+    private function columnKeys(string $table): array
+    {
+        if (!isset($this->columnKeyCache[$table])) {
+            $this->columnKeyCache[$table] = array_fill_keys(Schema::getColumnListing($table), true);
+        }
+
+        return $this->columnKeyCache[$table];
     }
 
     private function selectedTables(array $available): array
