@@ -8,7 +8,6 @@ use Pushok\AuthProvider;
 use Pushok\Notification;
 use Pushok\Payload\Alert;
 use Modules\User\Entities\UserDevices;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Google_Client;
 
@@ -19,6 +18,8 @@ class PushNotification
 
     public static  function sendAlertMsg($device_tokens, $message, $dictionary = '', $type = '', $sound = '', $silent = 0)
     {
+        $device_tokens = array_values(array_unique(array_filter((array) $device_tokens)));
+
         if (empty($device_tokens)) {
             return [
                 'success' => false,
@@ -332,15 +333,40 @@ class PushNotification
     public static function NotifyAll($users, $message = [], $data = "", $type = "")
     {
         $users = is_array($users) ? $users : explode(',', $users);
-        $deviceinfo_android = UserDevices::join('users', 'users.id', '=', 'user_id')->whereIn('user_id', $users)->where('device_type', 'ANDROID')->where('notification_permissions', 1)->value('device_id');
-        $deviceinfo_iso = UserDevices::join('users', 'users.id', '=', 'user_id')->whereIn('user_id', $users)->where('device_type', 'IOS')->where('notification_permissions', 1)->pluck('device_id')->toArray();
+        $deviceinfo_android = UserDevices::join('users', 'users.id', '=', 'user_id')
+            ->whereIn('user_id', $users)
+            ->where('device_type', 'ANDROID')
+            ->where('notification_permissions', 1)
+            ->whereNotNull('user_devices.device_id')
+            ->where('user_devices.device_id', '!=', '')
+            ->pluck('user_devices.device_id')
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        $deviceinfo_iso = UserDevices::join('users', 'users.id', '=', 'user_id')
+            ->whereIn('user_id', $users)
+            ->where('device_type', 'IOS')
+            ->where('notification_permissions', 1)
+            ->whereNotNull('user_devices.device_id')
+            ->where('user_devices.device_id', '!=', '')
+            ->where('user_devices.device_id', '!=', 'simulator')
+            ->pluck('user_devices.device_id')
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
         $results = [
             'android' => null,
             'ios' => null,
         ];
 
         if (!empty($deviceinfo_android)) {
-            $results['android'] = PushNotification::sendAndroidNotification($deviceinfo_android, $message, $data, $type, false);
+            foreach ($deviceinfo_android as $token) {
+                $results['android'] = PushNotification::sendAndroidNotification($token, $message, $data, $type, false);
+            }
         }
         if (!empty($deviceinfo_iso)) {
             $results['ios'] = PushNotification::sendAlertMsg($deviceinfo_iso, $message, $data, $type);
@@ -348,7 +374,7 @@ class PushNotification
 
         Log::info('Notification NotifyAll summary', [
             'type' => $type,
-            'android_found' => !empty($deviceinfo_android),
+            'android_count' => count($deviceinfo_android),
             'ios_count' => count($deviceinfo_iso),
             'android_result' => $results['android'],
             'ios_result' => $results['ios'],
@@ -359,28 +385,35 @@ class PushNotification
     {
         $androidResult = PushNotification::sendAndroidNotification('users', $message, $data, $type, true);
 
-        UserDevices::query()
+        $iosTokens = UserDevices::query()
             ->join('users', 'users.id', '=', 'user_id')
             ->where('device_type', 'IOS')
-            ->whereNotNull('device_id')
-            ->where('device_id', '!=', '')
-            ->where('device_id', '!=', 'simulator')
+            ->whereNotNull('user_devices.device_id')
+            ->where('user_devices.device_id', '!=', '')
+            ->where('user_devices.device_id', '!=', 'simulator')
             ->where('users.notification_permissions', 1)
-            ->chunk(200, function (Collection $devices) use ($message, $data, $type) {
-                $result = PushNotification::sendAlertMsg($devices->pluck('device_id')->toArray(), $message, $data, $type);
+            ->pluck('user_devices.device_id')
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
 
-                Log::info('Notification adminNotifyAll iOS batch result', [
-                    'type' => $type,
-                    'device_count' => count($devices),
-                    'result' => $result,
-                ]);
+        $iosResults = [];
+        foreach (array_chunk($iosTokens, 200) as $batch) {
+            $result = PushNotification::sendAlertMsg($batch, $message, $data, $type);
+            $iosResults[] = $result;
 
-                return $result;
-            });
+            Log::info('Notification adminNotifyAll iOS batch result', [
+                'type' => $type,
+                'device_count' => count($batch),
+                'result' => $result,
+            ]);
+        }
 
         Log::info('Notification adminNotifyAll Android result', [
             'type' => $type,
             'result' => $androidResult,
+            'ios_batch_count' => count($iosResults),
         ]);
     }
 

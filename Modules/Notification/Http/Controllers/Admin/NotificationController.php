@@ -77,6 +77,7 @@ class NotificationController extends Controller
 
         $androidTokens = $androidQuery
             ->pluck('user_devices.device_id')
+            ->filter()
             ->unique()
             ->values()
             ->all();
@@ -89,6 +90,7 @@ class NotificationController extends Controller
 
         $iosTokens = $iosQuery
             ->pluck('user_devices.device_id')
+            ->filter()
             ->unique()
             ->values()
             ->all();
@@ -96,7 +98,9 @@ class NotificationController extends Controller
         $iosResults = [];
 
         if (!empty($iosTokens)) {
-            $iosResults[] = PushNotification::sendAlertMsg($iosTokens, $message, '', 'ADMIN_BULK');
+            foreach (array_chunk($iosTokens, 200) as $batch) {
+                $iosResults[] = PushNotification::sendAlertMsg($batch, $message, '', 'ADMIN_BULK');
+            }
         }
 
         $counts = [
