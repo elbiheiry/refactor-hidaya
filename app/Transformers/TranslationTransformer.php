@@ -41,10 +41,19 @@ class TranslationTransformer
 
         // Add translated fields
         if ($item->relationLoaded('translations')) {
-            $translation = $item->translations->firstWhere('locale', $this->locale);
+            $currentLocale = App::getLocale();
+            $fallbackLocale = config('app.fallback_locale', 'en');
+
+            $translation = $item->translations->firstWhere('locale', $currentLocale)
+                ?? $item->translations->firstWhere('locale', $fallbackLocale)
+                ?? $item->translations->first();
 
             foreach ($translatableFields as $field) {
                 $data[$field] = $translation?->$field ?? null;
+            }
+        } else {
+            foreach ($translatableFields as $field) {
+                $data[$field] = $item->getAttribute($field);
             }
         }
 

@@ -16,6 +16,16 @@ class VideoApiController extends ControllersApiController
         $this->forceEmptyDataAsObject();
         $userId = Auth::id();
 
+        $lang = $request->header('lang')
+            ?? $request->header('Lang')
+            ?? $request->input('lang')
+            ?? $request->header('Accept-Language');
+
+        $locales = config('translatable.locales', ['en', 'ar', 'fr', 'ur', 'hi', 'id', 'ms', 'tr']);
+        if ($lang && in_array($lang, $locales, true)) {
+            App::setLocale($lang);
+        }
+
         $validator = Validator::make($request->all(), []);
 
         if ($this->validate($validator)) {
@@ -53,11 +63,15 @@ class VideoApiController extends ControllersApiController
                     ->when($reciter_id, function ($q) use ($reciter_id) {
                         return $q->where('reciter_id', $reciter_id);
                     })
-                    ->with(['translations', 'music_album' => function ($query) {
-                        $query->select('id');
-                    }, 'reciter' => function ($query) {
-                        $query->select('id', 'image', 'is_favourite');
-                    }])
+                    ->with([
+                        'translations',
+                        'music_album' => function ($query) {
+                            $query->select('id')->with('translations');
+                        },
+                        'reciter' => function ($query) {
+                            $query->select('id', 'image', 'is_favourite')->with('translations');
+                        }
+                    ])
                     ->orderBy('videos.id', 'desc')
                     ->paginate(10);
 
