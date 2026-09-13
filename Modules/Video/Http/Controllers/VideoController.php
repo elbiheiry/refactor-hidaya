@@ -191,6 +191,13 @@ class VideoController extends Controller
             $inputs['type'] = 'video';
         }
 
+        if (!empty($inputs['music_album_id'])) {
+            $album = MusicAlbum::withoutGlobalScopes()->find($inputs['music_album_id']);
+            if ($album) {
+                $inputs['tenant_id'] = $album->tenant_id;
+            }
+        }
+
         $data->update($inputs);
         session()->flash('alert-success', trans("admin_lang.record_update_success"));
         return redirectRoute("{$this->pageUrl}.index");

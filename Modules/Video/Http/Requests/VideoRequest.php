@@ -23,19 +23,14 @@ class VideoRequest extends FormRequest
         return true;
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
-     */
-    public function rules(): array
+    protected function OnCreate(): array
     {
         $data = [
             "music_album_id" => ['required', 'array', 'min:1'],
             "music_album_id.*" => ['integer', 'distinct', 'exists:music_album,id'],
             "reciter_id" => "required|numeric",
-            'image' => $this->method() == 'POST' ? 'required|mimes:' . UploadMimeRules::mimes('image') : 'nullable|mimes:' . UploadMimeRules::mimes('image'),
-            'file' => $this->method() == 'POST' ? 'required|mimes:' . UploadMimeRules::mimes('video') : 'nullable|mimes:' . UploadMimeRules::mimes('video'),
+            'image' => 'required|mimes:' . UploadMimeRules::mimes('image'),
+            'file' => 'required|mimes:' . UploadMimeRules::mimes('video'),
         ];
 
         foreach ($this->locales as $locale) {
@@ -43,6 +38,36 @@ class VideoRequest extends FormRequest
         }
 
         return $data;
+    }
+
+    protected function OnUpdate(): array
+    {
+        $data = [
+            "music_album_id" => ['required', 'numeric', 'exists:music_album,id'],
+            "reciter_id" => "required|numeric",
+            'image' => 'nullable|mimes:' . UploadMimeRules::mimes('image'),
+            'file' => 'nullable|mimes:' . UploadMimeRules::mimes('video'),
+        ];
+
+        foreach ($this->locales as $locale) {
+            $data[$locale . '.title'] = ['required', 'string', 'max:255'];
+        }
+
+        return $data;
+    }
+
+    /**
+     * Get the validation rules that apply to the request.
+     *
+     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        if ($this->isMethod('PUT') || $this->isMethod('PATCH')) {
+            return $this->OnUpdate();
+        }
+
+        return $this->OnCreate();
     }
 
     public function attributes()
