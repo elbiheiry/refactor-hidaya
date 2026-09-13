@@ -234,23 +234,14 @@ if (!function_exists('file_checker')) {
 
     function file_checker($file, $filename = null)
     {
-        /*if( \Request::segment(1)== 'api'){
-            if (isset($file) && !empty($file) && file_exists(base_path() . '/' . $file)) {
-                $images = ($file);
-            } else {
-                if ($filename == 'avatar') {
-                    $images = ('img/avatar.jpg');
-                } else if ($filename == 'cover') {
-                    $images = ('public/img/cover.jpg');
-                } else if ($filename == 'item') {
-                    $images = ('public/img/default_profile_background.png');
-                } else if ($filename == 'default_profile_background') {
-                    $images = ('public/img/default_profile_background.png');
-                } else {
-                    $images = ('public/img/default.jpeg');
-                }
-            }
-        }else{*/
+        if (is_string($file)) {
+            $file = str_replace(' ', '', $file);
+        }
+
+        if (is_string($filename)) {
+            $filename = str_replace(' ', '', $filename);
+        }
+
         if (isset($file) && !empty($file)) {
             $images = Storage::url($file);
             // $images = config('app.cdn_url').$file;
