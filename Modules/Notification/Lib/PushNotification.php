@@ -18,7 +18,7 @@ class PushNotification
 
     public static  function sendAlertMsg($device_tokens, $message, $dictionary = '', $type = '', $sound = '', $silent = 0)
     {
-        $device_tokens = array_values(array_unique(array_filter((array) $device_tokens)));
+        $device_tokens = self::normalizeApnsTokens($device_tokens);
 
         if (empty($device_tokens)) {
             return [
@@ -426,5 +426,39 @@ class PushNotification
         }
 
         return substr($token, 0, 4) . str_repeat('*', $length - 8) . substr($token, -4);
+    }
+
+    /**
+     * Canonicalize APNs tokens before creating notifications.
+     *
+     * APNs tokens are hexadecimal and therefore case-insensitive. Tokens copied
+     * from native iOS APIs may also contain spaces or angle brackets. Comparing
+     * their raw database values can consequently enqueue the same device more
+     * than once.
+     */
+    private static function normalizeApnsTokens($deviceTokens): array
+    {
+        $normalizedTokens = [];
+
+        foreach ((array) $deviceTokens as $deviceToken) {
+            if (!is_string($deviceToken)) {
+                continue;
+            }
+
+            $deviceToken = trim($deviceToken);
+            $deviceToken = preg_replace('/[\s<>]+/', '', $deviceToken);
+
+            if ($deviceToken === '') {
+                continue;
+            }
+
+            $canonicalToken = ctype_xdigit($deviceToken)
+                ? strtolower($deviceToken)
+                : $deviceToken;
+
+            $normalizedTokens[$canonicalToken] = $canonicalToken;
+        }
+
+        return array_values($normalizedTokens);
     }
 }

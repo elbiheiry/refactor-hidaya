@@ -291,8 +291,8 @@ class PagesController extends Controller
         $userAgent = $request->header('User-Agent');
 
         // Store URLs from config
-        $androidStoreUrl = 'https://play.google.com/store/apps/details?id=app.hidaya';
-        $iosStoreUrl =  'https://apps.apple.com/eg/app/quran-hidaya-%D9%82%D8%B1%D8%A2%D9%86-%D9%87%D8%AF%D8%A7%D9%8A%D8%A9/id1566553099';
+        $androidStoreUrl = 'https://play.google.com/store/apps/details?id=com.hidaya.flutterapp';
+        $iosStoreUrl = 'https://apps.apple.com/app/hidaya-global/id6800603394';
         $appScheme = 'hidaya://';
 
         // Build deep link URL for the app
@@ -328,15 +328,8 @@ class PagesController extends Controller
             ]);
         }
 
-        // Determine store URL based on device
-        $storeUrl = $isAndroid ? $androidStoreUrl : $iosStoreUrl;
-
-        // Return view with JavaScript that attempts to open app and falls back to store
-        return view('deep-link-redirect', [
-            'appDeepLink' => $appDeepLink,
-            'storeUrl' => $storeUrl,
-            'isAndroid' => $isAndroid,
-            'isIOS' => $isIOS
-        ]);
+        // Installed apps open App Links/Universal Links before this request reaches Laravel.
+        // Redirect devices that reach the server directly to the appropriate store.
+        return redirect()->away($isAndroid ? $androidStoreUrl : $iosStoreUrl);
     }
 }
