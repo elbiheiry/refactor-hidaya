@@ -12,6 +12,9 @@ return [
     // Partner identity (registered with Vodacom)
     'partner_name' => env('DCB_T3_PARTNER_NAME', '20250513_ELVIMICHAEL'),
     'service_id'   => env('DCB_T3_SERVICE_ID',   'vc-elvimichael-hidaya-01'),
+    'purchase_frequency' => 'daily',
+    'price' => 5.00,
+    'currency' => 'ZAR',
 
     // Package IDs assigned by Vodacom
     // Package 1 — weekly with free trial

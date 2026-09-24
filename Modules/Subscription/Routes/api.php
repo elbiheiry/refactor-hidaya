@@ -56,6 +56,8 @@ Route::group(['namespace' => 'Api', 'middleware' => ['Apis'], 'prefix' => 'check
 });
 
 Route::group(['namespace' => 'Api', 'middleware' => ['Apis'], 'prefix' => 'checkout/dcb-t3', 'controller' => DcbT3Controller::class], function () {
+    Route::get('/checkout-context', 'checkoutContext')->name('checkout.dcbt3.checkoutContext');
+    Route::get('/checkout-status/{sourceTransactionId}', 'checkoutStatus')->name('checkout.dcbt3.checkoutStatus');
     Route::post('/generate-access-token', 'generateAccessToken')->name('checkout.dcbt3.generateAccessToken');
     Route::post('/service-eligibility', 'getServiceEligibility')->name('checkout.dcbt3.getServiceEligibility');
     Route::post('/product-offering-qualification', 'productOfferingQualification')->name('checkout.dcbt3.productOfferingQualification');
