@@ -379,6 +379,17 @@ class CommonTest extends TestCase
         $titleOnlyMatch->translateOrNew('en')->title = 'topicmarker in title';
         $titleOnlyMatch->save();
 
+        $arabicKeywordMatch = Verse::create([
+            'chapter_id' => $chapter->id,
+            'verse_number' => 4,
+            'status' => 1,
+            'search_title' => 'نص آية مختلف',
+            'keyword' => "بشرى\r\nالنصر\r\nصفات الله",
+            'description' => '',
+        ]);
+        $arabicKeywordMatch->translateOrNew('ar')->title = 'نص آية مختلف';
+        $arabicKeywordMatch->save();
+
         $response = $searchTopic('topicmarker');
 
         $response->assertStatus(200);
@@ -397,6 +408,18 @@ class CommonTest extends TestCase
         $this->assertContains($keywordMatch->id, $returnedVerseIds);
         $this->assertContains($descriptionMatch->id, $returnedVerseIds);
         $this->assertNotContains($titleOnlyMatch->id, $returnedVerseIds);
+
+        $arabicResponse = $searchTopic('"بشرى"');
+        $arabicResponse->assertStatus(200);
+        $arabicVerseIds = [];
+        foreach ($arabicResponse->json('data.data') ?? [] as $chapterItem) {
+            $versesPayload = $chapterItem['verses'] ?? [];
+            foreach ($versesPayload['data'] ?? $versesPayload as $verse) {
+                $arabicVerseIds[] = $verse['id'];
+            }
+        }
+
+        $this->assertContains($arabicKeywordMatch->id, $arabicVerseIds);
 
         $searchTopic('updatedtopicmarker')->assertJsonPath('data', []);
         $keywordMatch->update(['keyword' => 'updatedtopicmarker']);

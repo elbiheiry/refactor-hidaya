@@ -33,7 +33,7 @@ class CommonSearchService
                     $subType = $this->normalizeQuranSubType($input['sub_type'] ?? null);
                     $request->merge(['sub_type' => $subType]);
 
-                    $cacheKey = 'chapters_search_empty_v2_' . $locale . '_qsv' . $this->quranSearchCacheVersion() . '_' . md5(trim(normalizedArabic((string) $request->keyword)) . $subType . ($request->page ?? 1));
+                    $cacheKey = 'chapters_search_empty_v3_' . $locale . '_qsv' . $this->quranSearchCacheVersion() . '_' . md5(trim(normalizedArabic((string) $request->keyword)) . $subType . ($request->page ?? 1));
                     if (Cache::has($cacheKey)) {
                         $data = Cache::get($cacheKey);
                     } else {
@@ -267,6 +267,11 @@ class CommonSearchService
         // Raw keyword pattern for LIKE against translation tables — do NOT normalize non-Arabic input
         $rawKeyword = trim((string) $request->keyword);
         $rawPattern = '%' . $rawKeyword . '%';
+        $unquotedKeyword = trim($rawKeyword, "\"' \t\n\r\0\x0B");
+        $topicKeywordCandidates = array_values(array_unique(array_filter([
+            $unquotedKeyword,
+            $search,
+        ], fn($candidate) => $candidate !== '')));
         // For Arabic text, LIKE on verses.keyword / verses.description should use the
         // normalized form (diacritics stripped) to match how data is stored.
         $likePattern = $isArabic ? ('%' . $search . '%') : $rawPattern;
@@ -276,16 +281,30 @@ class CommonSearchService
         // TOPIC   → search verses.keyword / verses.description only
         // Arabic  → fulltext MATCH on verses.search_title
         // Other   → EXISTS on verse_translations (locale+title LIKE)
-        $verseCondition = function ($q) use ($locale, $isTopic, $rawPattern, $likePattern, $isArabic, $explicitTarget, $search, $searchTokens, $allowContainedWordMatches, $subType, $tokenVariantGroups) {
+        $verseCondition = function ($q) use ($locale, $isTopic, $rawPattern, $likePattern, $topicKeywordCandidates, $isArabic, $explicitTarget, $search, $searchTokens, $allowContainedWordMatches, $subType, $tokenVariantGroups) {
             if (!empty($explicitTarget)) {
                 $q->where('verses.verse_number', (int) $explicitTarget['verse_number']);
                 return;
             }
 
             if ($isTopic) {
-                $q->where(function ($topicQuery) use ($likePattern) {
-                    $topicQuery->where('verses.keyword', 'LIKE', $likePattern)
-                        ->orWhere('verses.description', 'LIKE', $likePattern);
+                if (empty($topicKeywordCandidates)) {
+                    $q->whereRaw('1 = 0');
+                    return;
+                }
+
+                $q->where(function ($topicQuery) use ($topicKeywordCandidates) {
+                    foreach (['keyword', 'description'] as $column) {
+                        $topicQuery->orWhere(function ($fieldQuery) use ($column, $topicKeywordCandidates) {
+                            foreach ($topicKeywordCandidates as $index => $candidate) {
+                                if ($index === 0) {
+                                    $fieldQuery->where('verses.' . $column, 'LIKE', '%' . $candidate . '%');
+                                } else {
+                                    $fieldQuery->orWhere('verses.' . $column, 'LIKE', '%' . $candidate . '%');
+                                }
+                            }
+                        });
+                    }
                 });
 
                 return;
