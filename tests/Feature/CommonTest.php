@@ -317,4 +317,100 @@ class CommonTest extends TestCase
         $response->assertJsonPath('data.data.0.id', $matchingChapter->id);
         $response->assertJsonCount(1, 'data.data');
     }
+
+    /**
+     * Test Quran topic search uses keyword and description, not verse titles.
+     */
+    public function test_quran_topic_search_matches_keyword_and_description_only()
+    {
+        Cache::flush();
+        $this->authenticateUser();
+
+        $searchTopic = function (string $keyword) {
+            return $this->postJson('/api/search', [
+                'keyword' => $keyword,
+                'sub_type' => 'TOPIC',
+                'page' => 1,
+                'type' => 'QURAN',
+            ], $this->getAuthHeaders());
+        };
+
+        $searchTopic('topicmarker')->assertJsonPath('data', []);
+
+        $chapter = Chapter::create([
+            'image' => 'chapter/topic-search.jpg',
+            'for_kids' => 0,
+            'status' => 1,
+            'search_title' => 'test chapter',
+        ]);
+        $chapter->translateOrNew('en')->title = 'Test chapter';
+        $chapter->save();
+
+        $keywordMatch = Verse::create([
+            'chapter_id' => $chapter->id,
+            'verse_number' => 1,
+            'status' => 1,
+            'search_title' => 'unrelated verse text',
+            'keyword' => 'topicmarker',
+            'description' => '',
+        ]);
+        $keywordMatch->translateOrNew('en')->title = 'Unrelated verse text';
+        $keywordMatch->save();
+
+        $descriptionMatch = Verse::create([
+            'chapter_id' => $chapter->id,
+            'verse_number' => 2,
+            'status' => 1,
+            'search_title' => 'another unrelated verse',
+            'keyword' => '',
+            'description' => 'topicmarker details',
+        ]);
+        $descriptionMatch->translateOrNew('en')->title = 'Another unrelated verse';
+        $descriptionMatch->save();
+
+        $titleOnlyMatch = Verse::create([
+            'chapter_id' => $chapter->id,
+            'verse_number' => 3,
+            'status' => 1,
+            'search_title' => 'topicmarker in title',
+            'keyword' => '',
+            'description' => '',
+        ]);
+        $titleOnlyMatch->translateOrNew('en')->title = 'topicmarker in title';
+        $titleOnlyMatch->save();
+
+        $response = $searchTopic('topicmarker');
+
+        $response->assertStatus(200);
+        $response->assertJsonPath('status', 'true');
+
+        $chapters = $response->json('data.data') ?? [];
+        $returnedVerseIds = [];
+        foreach ($chapters as $chapterItem) {
+            $versesPayload = $chapterItem['verses'] ?? [];
+            $verses = $versesPayload['data'] ?? $versesPayload;
+            foreach ($verses as $verse) {
+                $returnedVerseIds[] = $verse['id'];
+            }
+        }
+
+        $this->assertContains($keywordMatch->id, $returnedVerseIds);
+        $this->assertContains($descriptionMatch->id, $returnedVerseIds);
+        $this->assertNotContains($titleOnlyMatch->id, $returnedVerseIds);
+
+        $searchTopic('updatedtopicmarker')->assertJsonPath('data', []);
+        $keywordMatch->update(['keyword' => 'updatedtopicmarker']);
+
+        $updatedResponse = $searchTopic('updatedtopicmarker');
+        $updatedResponse->assertStatus(200);
+        $updatedVerseIds = [];
+        foreach ($updatedResponse->json('data.data') ?? [] as $chapterItem) {
+            $versesPayload = $chapterItem['verses'] ?? [];
+            foreach ($versesPayload['data'] ?? $versesPayload as $verse) {
+                $updatedVerseIds[] = $verse['id'];
+            }
+        }
+
+        $this->assertContains($keywordMatch->id, $updatedVerseIds);
+    }
 }

@@ -33,7 +33,7 @@ class CommonSearchService
                     $subType = $this->normalizeQuranSubType($input['sub_type'] ?? null);
                     $request->merge(['sub_type' => $subType]);
 
-                    $cacheKey = 'chapters_search_empty_v2_' . $locale . '_' . md5(trim(normalizedArabic((string) $request->keyword)) . $subType . ($request->page ?? 1));
+                    $cacheKey = 'chapters_search_empty_v2_' . $locale . '_qsv' . $this->quranSearchCacheVersion() . '_' . md5(trim(normalizedArabic((string) $request->keyword)) . $subType . ($request->page ?? 1));
                     if (Cache::has($cacheKey)) {
                         $data = Cache::get($cacheKey);
                     } else {
@@ -180,6 +180,11 @@ class CommonSearchService
         return !empty($data);
     }
 
+    protected function quranSearchCacheVersion(): int
+    {
+        return (int) Cache::get('quran_search_cache_version_v2', 0);
+    }
+
     protected function normalizeQuranSubType($subType): string
     {
         $normalized = strtoupper(trim((string) $subType));
@@ -234,14 +239,14 @@ class CommonSearchService
         // Special intent: "<chapter name> رقم <verse>" should resolve directly
         // to that chapter/verse instead of broad keyword matching.
         $explicitTarget = null;
-        if (!$isChapter && $isArabic) {
+        if (!$isChapter && !$isTopic && $isArabic) {
             $explicitTarget = $this->parseArabicChapterVerseTarget((string) $request->keyword);
         }
 
         // For Arabic VERSE exact search, rely on one deterministic normalized pipeline.
         // This avoids DB collation/orthography variance in mixed SQL conditions.
         if ($isArabic && !$isChapter && !$isTopic && empty($explicitTarget) && !$allowContainedWordMatches) {
-            $pipelineCacheKey = 'quran_pipeline_exact_v5_' . $locale . '_' . md5($search . ($request->page ?? 1));
+            $pipelineCacheKey = 'quran_pipeline_exact_v5_' . $locale . '_qsv' . $this->quranSearchCacheVersion() . '_' . md5($search . ($request->page ?? 1));
             if (Cache::has($pipelineCacheKey)) {
                 return Cache::get($pipelineCacheKey);
             }
@@ -268,12 +273,21 @@ class CommonSearchService
 
         // ── Verse match closure ────────────────────────────────────────────────────────
         // Used in both whereHas('verses') [filter] and with(['verses']) [eager load].
+        // TOPIC   → search verses.keyword / verses.description only
         // Arabic  → fulltext MATCH on verses.search_title
         // Other   → EXISTS on verse_translations (locale+title LIKE)
-        // TOPIC   → additionally allow verses.keyword / verses.description LIKE
         $verseCondition = function ($q) use ($locale, $isTopic, $rawPattern, $likePattern, $isArabic, $explicitTarget, $search, $searchTokens, $allowContainedWordMatches, $subType, $tokenVariantGroups) {
             if (!empty($explicitTarget)) {
                 $q->where('verses.verse_number', (int) $explicitTarget['verse_number']);
+                return;
+            }
+
+            if ($isTopic) {
+                $q->where(function ($topicQuery) use ($likePattern) {
+                    $topicQuery->where('verses.keyword', 'LIKE', $likePattern)
+                        ->orWhere('verses.description', 'LIKE', $likePattern);
+                });
+
                 return;
             }
 
@@ -315,10 +329,6 @@ class CommonSearchService
                         $t->where('locale', $locale)->where('title', 'LIKE', $rawPattern)
                     );
                 });
-            }
-            if ($isTopic) {
-                $q->orWhere('verses.keyword', 'LIKE', $likePattern)
-                    ->orWhere('verses.description', 'LIKE', $likePattern);
             }
         };
 
@@ -417,7 +427,7 @@ class CommonSearchService
             // Exact verse match sorts first
             if (!empty($explicitTarget)) {
                 $mainQuery->orderByRaw('CASE WHEN chapters.id = ? THEN 0 ELSE 1 END', [(int) $explicitTarget['chapter_id']]);
-            } elseif ($isArabic) {
+            } elseif ($isArabic && !$isTopic) {
                 $mainQuery->orderByRaw(
                     "CASE WHEN EXISTS(
                         SELECT 1 FROM verses
@@ -431,7 +441,7 @@ class CommonSearchService
                     ) THEN 1 ELSE 2 END",
                     [$search, '%' . $search . '%']
                 );
-            } else {
+            } elseif (!$isTopic) {
                 $mainQuery->orderByRaw(
                     "CASE WHEN EXISTS(
                         SELECT 1 FROM verse_translations vt
@@ -471,11 +481,11 @@ class CommonSearchService
 
         // Exact-only fallback for Arabic phrases: SQL collation/storage differences can miss
         // valid verses, so run a normalized PHP containment pass (still exact phrase only).
-        if (count($result->items()) === 0 && $isArabic && !$isChapter) {
+        if (count($result->items()) === 0 && $isArabic && !$isChapter && !$isTopic) {
             return $this->phpNormalizedArabicExactVerseFallback($request, $locale, $search, $searchTokens);
         }
 
-        if ($isArabic && !$isChapter && !$allowContainedWordMatches && !$this->hasAnyArabicExactVerseMatch($result->items(), $search, $locale)) {
+        if ($isArabic && !$isChapter && !$isTopic && !$allowContainedWordMatches && !$this->hasAnyArabicExactVerseMatch($result->items(), $search, $locale)) {
             return $this->phpNormalizedArabicExactVerseFallback($request, $locale, $search, $searchTokens);
         }
 
@@ -575,7 +585,7 @@ class CommonSearchService
     {
         $normalizedSearch = $this->normalizeArabicForSearch($normalizedSearch);
         $compactNormalizedSearch = $this->compactArabicForSearch($normalizedSearch);
-        $cacheKey = 'quran_php_norm_exact_v8_' . $locale . '_' . md5($normalizedSearch . ($request->page ?? 1));
+        $cacheKey = 'quran_php_norm_exact_v8_' . $locale . '_qsv' . $this->quranSearchCacheVersion() . '_' . md5($normalizedSearch . ($request->page ?? 1));
         $matchingVerseIds = [];
         // Avoid caching non-empty paginator objects (heavy serialization on Redis).
 
@@ -680,7 +690,7 @@ class CommonSearchService
             return null;
         }
 
-        $cacheKey = 'quran_es_exact_v2_' . $locale . '_' . md5($subType . '_' . $normalizedSearch . '_' . ($request->page ?? 1));
+        $cacheKey = 'quran_es_exact_v2_' . $locale . '_qsv' . $this->quranSearchCacheVersion() . '_' . md5($subType . '_' . $normalizedSearch . '_' . ($request->page ?? 1));
         if (Cache::has($cacheKey)) {
             return Cache::get($cacheKey);
         }
@@ -1071,7 +1081,7 @@ class CommonSearchService
 
     protected function phpNormalizedArabicVerseFallback(Request $request, string $locale, string $normalizedSearch, array $searchTokens)
     {
-        $cacheKey = 'quran_php_norm_fallback_' . $locale . '_' . md5($normalizedSearch . ($request->page ?? 1));
+        $cacheKey = 'quran_php_norm_fallback_' . $locale . '_qsv' . $this->quranSearchCacheVersion() . '_' . md5($normalizedSearch . ($request->page ?? 1));
         if (Cache::has($cacheKey)) {
             return Cache::get($cacheKey);
         }
@@ -1162,7 +1172,7 @@ class CommonSearchService
     {
         $queryPrepared = $isArabic ? $this->normalizeArabicForSearch($query) : mb_strtolower(trim($query), 'UTF-8');
         $queryLength = mb_strlen($queryPrepared, 'UTF-8');
-        $allowContainedWordMatches = $queryLength >= 3;
+        $allowContainedWordMatches = $queryLength >= 3 || $subType === 'TOPIC';
         $tokenLimit = array_slice($tokens, 0, 12);
         $tokenVariantGroups = [];
         if ($isArabic && $allowContainedWordMatches && !empty($tokenLimit)) {
@@ -1176,8 +1186,10 @@ class CommonSearchService
         $isVerseExactOnly = ($subType === 'VERSE');
 
         return collect($verses)
-            ->map(function ($verse) use ($locale, $queryPrepared, $tokenLimit, $tokenVariantGroups, $isArabic, $allowContainedWordMatches) {
-                if ($isArabic) {
+            ->map(function ($verse) use ($locale, $queryPrepared, $tokenLimit, $tokenVariantGroups, $isArabic, $allowContainedWordMatches, $subType) {
+                if ($subType === 'TOPIC') {
+                    $title = trim((string) ($verse->keyword ?? '') . ' ' . (string) ($verse->description ?? ''));
+                } elseif ($isArabic) {
                     // For Arabic exact search, prefer indexed search_title to keep
                     // consistency with DB-side matching/fallback logic.
                     $title = (string) ($verse->search_title ?? '');

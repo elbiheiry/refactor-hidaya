@@ -3,12 +3,20 @@
 namespace Modules\Quran\Entities;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 use Astrotomic\Translatable\Contracts\Translatable as TranslatableContract;
 use Astrotomic\Translatable\Translatable;
 
 class Verse extends Model implements TranslatableContract
 {
     use Translatable;
+
+    protected static function booted(): void
+    {
+        static::saved(function () {
+            Cache::increment('quran_search_cache_version_v2');
+        });
+    }
 
     public $translatedAttributes = ['title'];
 
