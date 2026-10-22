@@ -220,18 +220,26 @@ class PushNotification
         $targetKey = $isTopic ? 'topic' : 'token';
         $targetLabel = $isTopic ? $target : self::maskToken((string) $target);
 
+        $title = (string) ($message['title'] ?? '');
+        $body = (string) ($message['description'] ?? '');
+        // FCM v1 requires every data value to be a string.
+        $customData = is_array($data) || is_object($data) ? (string) json_encode($data) : (string) $data;
+
+        // Android only displays a notification by itself when the message has a
+        // "notification" block; data-only messages are dropped while the app is
+        // in the background or killed unless the app renders them itself.
         $notificationData = [
             "message" => [
                 $targetKey => $target,
-                // "notification" => [
-                //     "title" => $message['title'],
-                //     "body" => $message['description'],
-                // ],
+                "notification" => [
+                    "title" => $title,
+                    "body" => $body,
+                ],
                 "data" => [
-                    "title" => $message['title'],
-                    "body" => $message['description'],
-                    "type" => $type,
-                    "custom_data" => $data,
+                    "title" => $title,
+                    "body" => $body,
+                    "type" => (string) $type,
+                    "custom_data" => $customData,
                     "content_available" => "1",
                     "force-start" => "1",
                     "click_action" => "FCM_PLUGIN_ACTIVITY",
@@ -239,10 +247,11 @@ class PushNotification
                 ],
                 "android" => [
                     "priority" => "high",
-                    // "notification" => [
-                    //     "click_action" => "FCM_PLUGIN_ACTIVITY",
-                    //     "sound" => "default"
-                    // ]
+                    "notification" => [
+                        "sound" => "default",
+                        "default_vibrate_timings" => true,
+                        "notification_priority" => "PRIORITY_HIGH",
+                    ],
                 ]
             ]
         ];

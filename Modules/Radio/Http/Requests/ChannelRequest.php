@@ -21,7 +21,7 @@ class ChannelRequest extends FormRequest
         $data = [];
 
         foreach ($this->locales as $locale) {
-            $data[$locale . '.name'] = ['required', 'string', 'max:20'];
+            $data[$locale . '.name'] = ['required', 'string', 'max:30'];
         }
 
         $data['image'] = ['required', 'mimes:' . UploadMimeRules::mimes('image')];
@@ -34,7 +34,7 @@ class ChannelRequest extends FormRequest
         $data = [];
 
         foreach ($this->locales as $locale) {
-            $data[$locale . '.name'] = ['required', 'string', 'max:20'];
+            $data[$locale . '.name'] = ['required', 'string', 'max:30'];
         }
         $data['image'] = ['nullable', 'mimes:' . UploadMimeRules::mimes('image')];
 

@@ -93,7 +93,7 @@
                     </div>
                 </div>
             </div>
-            <div class="card-action">
+            <div class="card-action dua-subcategory-actions">
                 <button type="submit"
                     class="btn btn-primary btn-sm form_submit">{{ trans('admin_lang.submit') }}</button>
                 <a href="{{ routeUser($pagePath . '.index') }}"><button type="button"
@@ -175,6 +175,10 @@
         .close.fileinput-remove,
         .file-thumbnail-footer {
             display: none
+        }
+
+        .dua-subcategory-actions {
+            margin-top: 24px;
         }
     </style>
     <link href="{{ asset('assets/css/fileinput.css') }}" media="all" rel="stylesheet" type="text/css" />

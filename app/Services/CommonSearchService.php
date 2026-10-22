@@ -1688,11 +1688,148 @@ class CommonSearchService
             }
         }
 
+        foreach ($variants as $variant) {
+            foreach ($this->quranDaggerAlefStoredForms((string) $variant) as $storedForm) {
+                $variants[] = $storedForm;
+            }
+        }
+
         $variants = array_values(array_unique(array_filter($variants, function ($value) {
             return mb_strlen((string) $value, 'UTF-8') >= 2;
         })));
 
         return $variants;
+    }
+
+    /** @var array<string, string[]>|null */
+    protected ?array $quranDaggerAlefLexicon = null;
+
+    /**
+     * Uthmani script writes many long vowels as a superscript (dagger) alef U+0670
+     * (e.g. عِمۡرَٰنَ), which normalization drops, so search_title stores "عمرن" while
+     * users type "عمران". Returns the stored forms for a token typed with a full alef.
+     */
+    protected function quranDaggerAlefStoredForms(string $token): array
+    {
+        if ($token === '' || mb_strpos($token, 'ا', 0, 'UTF-8') === false) {
+            return [];
+        }
+
+        return $this->quranDaggerAlefLexicon()[$token] ?? [];
+    }
+
+    /**
+     * Map of "typed with full alef" word form => stored (dagger-alef-dropped) forms,
+     * built from the Arabic Quran text.
+     *
+     * @return array<string, string[]>
+     */
+    protected function quranDaggerAlefLexicon(): array
+    {
+        if ($this->quranDaggerAlefLexicon !== null) {
+            return $this->quranDaggerAlefLexicon;
+        }
+
+        $cacheKey = 'quran_dagger_alef_lexicon_v1_qsv' . $this->quranSearchCacheVersion();
+
+        try {
+            $this->quranDaggerAlefLexicon = Cache::rememberForever($cacheKey, fn() => $this->buildQuranDaggerAlefLexicon());
+        } catch (\Throwable $e) {
+            $this->quranDaggerAlefLexicon = [];
+        }
+
+        return $this->quranDaggerAlefLexicon;
+    }
+
+    protected function buildQuranDaggerAlefLexicon(): array
+    {
+        $dagger = "\u{0670}";
+        $prefixes = ['وال', 'فال', 'بال', 'كال', 'لل', 'ال', 'و', 'ف', 'ب', 'ل', 'ك'];
+        $lexicon = [];
+
+        $addPair = function (string $typed, string $stored) use (&$lexicon) {
+            if ($typed === $stored || mb_strlen($typed, 'UTF-8') < 3 || mb_strlen($stored, 'UTF-8') < 3) {
+                return;
+            }
+            $lexicon[$typed][$stored] = true;
+        };
+
+        DB::table('verse_translations')
+            ->where('locale', 'ar')
+            ->where('title', 'LIKE', '%' . $dagger . '%')
+            ->select(['id', 'title'])
+            ->orderBy('id')
+            ->chunk(1000, function ($rows) use ($dagger, $prefixes, $addPair) {
+                foreach ($rows as $row) {
+                    $words = preg_split('/\s+/u', (string) $row->title, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+                    foreach ($words as $word) {
+                        if (mb_strpos($word, $dagger, 0, 'UTF-8') === false) {
+                            continue;
+                        }
+
+                        $chars = mb_str_split($word, 1, 'UTF-8');
+                        $positions = [];
+                        $previousBase = '';
+                        foreach ($chars as $index => $char) {
+                            if ($char === $dagger) {
+                                // Dagger alef over alef maqsura/yeh (عَلَىٰ، مُوسَىٰ) is not typed as "ا".
+                                if (!in_array($previousBase, ["\u{0649}", "\u{064A}"], true)) {
+                                    $positions[] = $index;
+                                }
+                                continue;
+                            }
+                            if (preg_match('/\p{Mn}/u', $char) !== 1) {
+                                $previousBase = $char;
+                            }
+                        }
+
+                        if (empty($positions)) {
+                            continue;
+                        }
+
+                        $stored = $this->normalizeArabicForSearch($word);
+                        if ($stored === '' || mb_strpos($stored, ' ', 0, 'UTF-8') !== false) {
+                            continue;
+                        }
+
+                        // Users may write only some of the long vowels (السموات vs السماوات).
+                        $positions = array_slice($positions, 0, 4);
+                        $combinations = (1 << count($positions)) - 1;
+                        for ($mask = 1; $mask <= $combinations; $mask++) {
+                            $typedChars = $chars;
+                            foreach ($positions as $bit => $position) {
+                                if ($mask & (1 << $bit)) {
+                                    $typedChars[$position] = 'ا';
+                                }
+                            }
+
+                            $typed = $this->normalizeArabicForSearch(implode('', $typedChars));
+                            if ($typed === '' || mb_strpos($typed, ' ', 0, 'UTF-8') !== false) {
+                                continue;
+                            }
+
+                            $addPair($typed, $stored);
+
+                            // Allow searching the bare word without attached prefixes (الرحمان -> رحمن).
+                            foreach ($prefixes as $prefix) {
+                                $prefixLength = mb_strlen($prefix, 'UTF-8');
+                                if (
+                                    mb_substr($typed, 0, $prefixLength, 'UTF-8') === $prefix
+                                    && mb_substr($stored, 0, $prefixLength, 'UTF-8') === $prefix
+                                ) {
+                                    $addPair(
+                                        mb_substr($typed, $prefixLength, null, 'UTF-8'),
+                                        mb_substr($stored, $prefixLength, null, 'UTF-8')
+                                    );
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+        return array_map('array_keys', $lexicon);
     }
 
     protected function containsWholeSearchPhrase(string $haystack, string $needle): bool

@@ -111,6 +111,8 @@ class NotificationController extends Controller
             'ios_results' => $iosResults,
         ];
 
+        Log::info('Notification tenant send summary', $counts);
+
         return $counts;
     }
 
