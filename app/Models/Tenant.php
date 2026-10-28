@@ -22,10 +22,14 @@ class Tenant extends Model
         'free_trial',
         'redirection',
         'status',
+        'channel_id_flag',
+        'type_flag',
     ];
 
     protected $casts = [
         'free_trial' => 'boolean',
+        'channel_id_flag' => 'boolean',
+        'type_flag' => 'boolean',
         'status' => 'integer',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',

@@ -296,26 +296,26 @@ class ReciterChapterController extends Controller
             $data->update($input);
             $data->refresh()->load('chapter');
 
-            // $notificationData = json_encode([
-            //     'chapter_id' => $data->chapter_id,
-            //     'reciter_chapter_id' => $data->id,
-            //     'reciter_id' => $data->reciter_id,
-            // ]);
-            // $message = $this->getChapterUpdateNotificationMessage($data);
-            // $users = User::pluck('id')->toArray();
+            $notificationData = json_encode([
+                'chapter_id' => $data->chapter_id,
+                'reciter_chapter_id' => $data->id,
+                'reciter_id' => $data->reciter_id,
+            ]);
+            $message = $this->getChapterUpdateNotificationMessage($data);
+            $users = User::pluck('id')->toArray();
 
-            // foreach ($users as $user) {
-            //     $notification = new Notification();
-            //     $notification->user_id = $user;
-            //     $notification->sender_id = 1;
-            //     $notification->type = 'CHAPTER_UPDATE';
-            //     $notification->title = $message['title'];
-            //     $notification->message = $message['description'];
-            //     $notification->data = $notificationData;
-            //     $notification->save();
-            // }
+            foreach ($users as $user) {
+                $notification = new Notification();
+                $notification->user_id = $user;
+                $notification->sender_id = 1;
+                $notification->type = 'CHAPTER_UPDATE';
+                $notification->title = $message['title'];
+                $notification->message = $message['description'];
+                $notification->data = $notificationData;
+                $notification->save();
+            }
 
-            // PushNotification::NotifyAll($users, $message, $notificationData, 'CHAPTER_UPDATE');
+            PushNotification::NotifyAll($users, $message, $notificationData, 'CHAPTER_UPDATE');
 
             session()->flash('alert-success', trans("admin_lang.record_update_success"));
             return redirectRoute($this->pageUrl . '.index');
