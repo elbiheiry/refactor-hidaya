@@ -21,6 +21,26 @@ Laravel is a web application framework with expressive, elegant syntax. We belie
 
 Laravel is accessible, yet powerful, providing tools needed for large, robust applications. A superb combination of simplicity, elegance, and innovation give you tools you need to build any application with which you are tasked.
 
+## API CORS
+
+API CORS is handled by Laravel's global `HandleCors` middleware using
+[`config/cors.php`](config/cors.php), including preflight (`OPTIONS`) requests.
+The existing public API policy is preserved: all origins, methods, and request
+headers are allowed for `api/*`, without credentialed cookie requests.
+Do not set CORS headers in route files; those files are skipped when routes are cached.
+
+After deploying CORS changes, refresh the production caches:
+
+```sh
+php artisan config:cache
+php artisan route:cache
+```
+
+Verify that an `OPTIONS` request with `Origin: https://sa.hidayagroup.com` and
+`Access-Control-Request-Method: GET` to
+`/api/checkout/dcb-t3/checkout-context` returns `204` with
+`Access-Control-Allow-Origin: *` and `Access-Control-Allow-Methods: GET`.
+
 ## Learning Laravel
 
 Laravel has the most extensive and thorough documentation and video tutorial library of any modern web application framework. The [Laravel documentation](https://laravel.com/docs) is thorough, complete, and makes it a breeze to get started learning the framework.
