@@ -178,7 +178,7 @@
         }
 
         .dua-subcategory-actions {
-            margin-top: 24px;
+            margin-top: 48px;
         }
     </style>
     <link href="{{ asset('assets/css/fileinput.css') }}" media="all" rel="stylesheet" type="text/css" />
