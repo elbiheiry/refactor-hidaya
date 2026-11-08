@@ -41,6 +41,17 @@ Verify that an `OPTIONS` request with `Origin: https://sa.hidayagroup.com` and
 `/api/checkout/dcb-t3/checkout-context` returns `204` with
 `Access-Control-Allow-Origin: *` and `Access-Control-Allow-Methods: GET`.
 
+## Duas Subcategory form
+
+The Reciter dropdown in the shared create/edit form expands in normal document
+flow, keeping description fields and Submit/Cancel actions unobscured. It closes
+after selection. The clear (x) control has a separate click area from the arrow
+and clears the Reciter without opening the menu. The shared Select2 initializer targets only `select.select2`
+elements so it does not reinitialize generated containers.
+
+After deploying Blade template changes, run `php artisan view:clear` (or rebuild
+the view cache with `php artisan view:cache`).
+
 ## Learning Laravel
 
 Laravel has the most extensive and thorough documentation and video tutorial library of any modern web application framework. The [Laravel documentation](https://laravel.com/docs) is thorough, complete, and makes it a breeze to get started learning the framework.

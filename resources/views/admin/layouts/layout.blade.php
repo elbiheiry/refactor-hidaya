@@ -176,7 +176,7 @@
   @yield('script')
   <script>
     $(document).ready(function(){
-      $('.select2').select2({
+      $('select.select2').select2({
         closeOnSelect: false,
         'placeholder':'Select',
         'allowClear':true

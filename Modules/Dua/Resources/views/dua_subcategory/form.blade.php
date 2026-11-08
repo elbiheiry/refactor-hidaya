@@ -78,11 +78,12 @@
                         <label for="reciter_id"
                             class="control-label label-custom required">{!! trans('admin_lang.reciter') !!}<small>
                                 ({!! trans('admin_lang.dua_reciter_note') !!})</small></label>
-                        <div class="form-group @if ($errors->has('reciter_id')) has-error @endif">
+                        <div class="form-group dua-reciter-field @if ($errors->has('reciter_id')) has-error @endif">
                             {!! Form::select('reciter_id', $reciters, null, [
-                                'class' => 'form-control select2',
+                                'class' => 'form-control dua-reciter-selector',
                                 'placeholder' => trans('admin_lang.select_reciter'),
                             ]) !!}
+                            <div class="dua-reciter-dropdown"></div>
                             @if ($errors->has('reciter_id'))
                                 <span class="error">{{ $errors->first('reciter_id') }}</span>
                             @endif
@@ -107,6 +108,28 @@
     <script src="{{ asset('assets/js/fileinput.js') }}" type="text/javascript"></script>
     <script type="text/javascript">
         $(document).ready(function() {
+            $('.dua-reciter-selector').each(function() {
+                var clearingReciter = false;
+
+                $(this).on('select2:clearing', function() {
+                    clearingReciter = true;
+                    // Select2 toggles the menu after clearing and unselecting.
+                    setTimeout(function() {
+                        clearingReciter = false;
+                    }, 0);
+                }).on('select2:opening', function(event) {
+                    if (clearingReciter) {
+                        event.preventDefault();
+                    }
+                }).select2({
+                    width: '100%',
+                    closeOnSelect: true,
+                    allowClear: true,
+                    placeholder: @json(trans('admin_lang.select_reciter')),
+                    dropdownParent: $(this).closest('.dua-reciter-field').find('.dua-reciter-dropdown')
+                });
+            });
+
             $('.form_submit').click(function() {
                 validateion({
                     'en[title]': 'required',
@@ -179,6 +202,23 @@
 
         .dua-subcategory-actions {
             margin-top: 48px;
+        }
+
+        .dua-reciter-field .select2-selection--single .select2-selection__rendered {
+            padding-right: 40px;
+        }
+
+        /* Keep the open reciter menu in flow instead of overlaying fields or actions. */
+        .dua-reciter-dropdown > .select2-container {
+            position: static !important;
+            display: block;
+        }
+
+        .dua-reciter-dropdown .select2-dropdown {
+            position: static;
+            margin-top: 8px;
+            border: 1px solid #aaa;
+            border-radius: 4px;
         }
     </style>
     <link href="{{ asset('assets/css/fileinput.css') }}" media="all" rel="stylesheet" type="text/css" />
