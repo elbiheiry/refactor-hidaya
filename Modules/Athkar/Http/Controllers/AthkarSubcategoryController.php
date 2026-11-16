@@ -119,11 +119,11 @@ class AthkarSubcategoryController extends Controller
         $data['status'] = true;
 
         if ($request->hasFile('audio')) {
-            $extension = $request->file('audio')->getClientOriginalExtension();
+            $extension = strtolower($request->file('audio')->getClientOriginalExtension());
             if (in_array($extension, ['mp3', 'wav'])) {
                 $data['audio'] = Storage::put('athkar_subcategory', $request->file('audio'));
                 $data['type'] = 'audio';
-            } else if (in_array($extension, ['mp4', 'MP4', 'mov', 'MOV', 'wmv', 'WMV', 'avi', 'AVI', 'mkv', 'MKV', 'flv', 'FLV', 'MPEG-2', 'mpeg-2'])) {
+            } else if (in_array($extension, ['mp4', 'mov', 'wmv', 'avi', 'mkv', 'flv', 'mpeg-2'])) {
                 $data['audio'] = Storage::put('athkar_subcategory', $request->file('audio'));
                 $data['type'] = 'video';
             }
@@ -191,13 +191,15 @@ class AthkarSubcategoryController extends Controller
         $inputs['reciter_id'] = $request->reciter_id ?? 0;
 
         if ($request->hasFile('audio')) {
-            $extension = $request->file('audio')->getClientOriginalExtension();
+            $extension = strtolower($request->file('audio')->getClientOriginalExtension());
             if (in_array($extension, ['mp3', 'wav'])) {
                 $inputs['audio'] = Storage::put('athkar_subcategory', $request->file('audio'));
                 $inputs['type'] = 'audio';
-            } else if (in_array($extension, ['mp4', 'MP4', 'mov', 'MOV', 'wmv', 'WMV', 'avi', 'AVI', 'mkv', 'MKV', 'flv', 'FLV', 'MPEG-2', 'mpeg-2'])) {
+            } else if (in_array($extension, ['mp4', 'mov', 'wmv', 'avi', 'mkv', 'flv', 'mpeg-2'])) {
                 $inputs['audio'] = Storage::put('athkar_subcategory', $request->file('audio'));
                 $inputs['type'] = 'video';
+            } else {
+                unset($inputs['audio']);
             }
 
             $audio = new VIDEOSTREAM;

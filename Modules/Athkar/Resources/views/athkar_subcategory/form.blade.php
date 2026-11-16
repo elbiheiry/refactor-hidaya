@@ -1,8 +1,19 @@
 <link rel="stylesheet" href="{{ asset('assets/css/intlTelInput.css') }}">
 <div class="row">
     <div class="col-md-12 col-lg-12">
+        @if ($errors->any())
+            <div class="alert alert-danger">
+                @foreach ($errors->all() as $key => $error)
+                    {{ $key + 1 }} - {{ $error }}
+                    <br>
+                @endforeach
+            </div>
+        @endif
         <div class="card">
             <div class="card-body">
+                @isset($sdata)
+                    {!! Form::hidden('tenant_id', $selectedTenantId ?? $sdata->tenant_id) !!}
+                @endisset
                 <div class="row">
                     <div class="col-md-6">
                         <label for="athkar_category"

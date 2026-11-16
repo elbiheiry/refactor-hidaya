@@ -49,7 +49,7 @@ class AthkarSubCategoryRequest extends FormRequest
 
     protected function OnUpdate()
     {
-        $for_kids = AthkarCategory::find($this->athkar_category_id)?->for_kids;
+        $for_kids = AthkarCategory::withoutGlobalScopes()->find($this->athkar_category_id)?->for_kids;
         $data = [
             'tenant_id' => 'required|exists:tenants,id',
             'athkar_category_id' => 'required',
