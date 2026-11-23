@@ -280,6 +280,68 @@ class CommonTest extends TestCase
     }
 
     /**
+     * Test Quran verse search matches words containing hamza on yeh.
+     */
+    public function test_quran_verse_search_matches_hamza_on_yeh_queries()
+    {
+        Cache::flush();
+        $this->authenticateUser();
+
+        $chapter = Chapter::create([
+            'image' => 'chapter/hamza-search.jpg',
+            'for_kids' => 0,
+            'status' => 1,
+            'search_title' => 'اختبار الهمزة',
+        ]);
+        $chapter->translateOrNew('ar')->title = 'اختبار الهمزة';
+        $chapter->save();
+
+        $cases = [
+            ['query' => 'المطمئنة', 'title' => 'الْمُطْمَئِنَّةُ'],
+            ['query' => 'أفرأيت', 'title' => 'أَفَرَأَيْتَ'],
+            ['query' => 'مؤصدة', 'title' => 'مُؤْصَدَةٌ'],
+            ['query' => 'سنقرئك', 'title' => 'سَنُقْرِئُكَ'],
+            ['query' => 'أإله', 'title' => 'أَإِلَهٌ'],
+            ['query' => 'االه', 'title' => 'االه'],
+        ];
+        $verseIds = [];
+
+        foreach ($cases as $index => $case) {
+            $verse = Verse::create([
+                'chapter_id' => $chapter->id,
+                'verse_number' => $index + 1,
+                'status' => 1,
+                'search_title' => normalizedArabic($case['title']),
+                'keyword' => '',
+                'description' => '',
+            ]);
+            $verse->translateOrNew('ar')->title = $case['title'];
+            $verse->save();
+            $verseIds[$case['query']] = $verse->id;
+        }
+
+        foreach ($verseIds as $query => $expectedVerseId) {
+            $response = $this->postJson('/api/search', [
+                'keyword' => $query,
+                'sub_type' => 'VERSE',
+                'page' => 1,
+                'type' => 'QURAN',
+            ], $this->getAuthHeaders());
+
+            $response->assertStatus(200);
+            $returnedVerseIds = [];
+            foreach ($response->json('data.data') ?? [] as $chapterItem) {
+                $versesPayload = $chapterItem['verses'] ?? [];
+                foreach ($versesPayload['data'] ?? $versesPayload as $verse) {
+                    $returnedVerseIds[] = $verse['id'];
+                }
+            }
+
+            $this->assertContains($expectedVerseId, $returnedVerseIds, "Search did not return the expected verse for [{$query}].");
+        }
+    }
+
+    /**
      * Test Quran chapter search returns a chapter matched by a partial title.
      */
     public function test_quran_chapter_search_returns_partial_title_match()

@@ -60,6 +60,22 @@ php artisan test --filter UserAuthenticationTest
 php artisan test --filter test_user_can_login_with_valid_credentials
 ```
 
+### Quran Ayah Search Regression Tests
+
+```powershell
+php vendor\bin\phpunit --do-not-cache-result tests\Feature\QuranVerseSearchTest.php tests\Unit\QuranArabicSearchNormalizationTest.php
+```
+
+These tests use an isolated in-memory SQLite schema, not the shared MySQL database
+or the full-text migrations. They cover complete normalized ayah matches for queries
+of up to three characters (excluding spaces and Quranic marks), exact-first ordering
+for longer queries, complete phrases ahead of substring or separated-token matches
+(including `مع الله` and `من قبل`), pagination, and Arabic hamza normalization. The three-character
+limit applies to `VERSE` search only; chapter and topic search retain their existing behavior.
+The suite also verifies that a dashboard keyword such as `طغى` returns its associated
+ayah through `TOPIC` / `KEYWORD`, including after an initially empty cached search.
+Dashboard keywords are not included in `VERSE` / `AYAH` text searches.
+
 ### Run Tests with Coverage
 ```bash
 php artisan test --coverage

@@ -33,7 +33,7 @@ class CommonSearchService
                     $subType = $this->normalizeQuranSubType($input['sub_type'] ?? null);
                     $request->merge(['sub_type' => $subType]);
 
-                    $cacheKey = 'chapters_search_empty_v3_' . $locale . '_qsv' . $this->quranSearchCacheVersion() . '_' . md5(trim(normalizedArabic((string) $request->keyword)) . $subType . ($request->page ?? 1));
+                    $cacheKey = 'chapters_search_empty_v4_' . $locale . '_qsv' . $this->quranSearchCacheVersion() . '_' . md5(trim(normalizedArabic((string) $request->keyword)) . $subType . ($request->page ?? 1));
                     if (Cache::has($cacheKey)) {
                         $data = Cache::get($cacheKey);
                     } else {
@@ -213,11 +213,12 @@ class CommonSearchService
      */
     protected function searchVerses($request, $locale)
     {
-        // Exact phrase behavior only for Quran search (no fuzzy/token expansion)
+        // Short ayah queries match the complete normalized text, not substrings.
         $search       = $this->normalizeArabicForSearch((string) $request->keyword);
         $searchTokens = $this->extractArabicSearchTokens($search);
+        $subType      = $this->normalizeQuranSubType($request->sub_type ?? null);
         $normalizedKeywordLength = mb_strlen(preg_replace('/\s+/u', '', $search) ?? '', 'UTF-8');
-        $allowContainedWordMatches = $normalizedKeywordLength >= 3;
+        $allowContainedWordMatches = $normalizedKeywordLength >= ($subType === 'VERSE' ? 4 : 3);
         $tokenVariantGroups = [];
         if ($allowContainedWordMatches && !empty($searchTokens)) {
             foreach (array_slice($searchTokens, 0, 12) as $token) {
@@ -228,7 +229,6 @@ class CommonSearchService
             }
         }
         $preferredLocales = array_values(array_unique([$locale, 'ar']));
-        $subType      = $this->normalizeQuranSubType($request->sub_type ?? null);
         $isChapter    = ($subType === 'CHAPTER');
         $isTopic      = ($subType === 'TOPIC');
         // Detect Arabic by the keyword itself — not the UI locale.
@@ -246,14 +246,12 @@ class CommonSearchService
         // For Arabic VERSE exact search, rely on one deterministic normalized pipeline.
         // This avoids DB collation/orthography variance in mixed SQL conditions.
         if ($isArabic && !$isChapter && !$isTopic && empty($explicitTarget) && !$allowContainedWordMatches) {
-            $pipelineCacheKey = 'quran_pipeline_exact_v5_' . $locale . '_qsv' . $this->quranSearchCacheVersion() . '_' . md5($search . ($request->page ?? 1));
+            $pipelineCacheKey = 'quran_pipeline_exact_v6_' . $locale . '_qsv' . $this->quranSearchCacheVersion() . '_' . md5($search . ($request->page ?? 1));
             if (Cache::has($pipelineCacheKey)) {
                 return Cache::get($pipelineCacheKey);
             }
 
-            // Deterministic exact-phrase pipeline for Arabic VERSE search.
-            // Do not short-circuit on ES-only hits because analyzers can miss valid
-            // substring phrases like "فذلك الذي" for query "ذلك الذي".
+            // Normalize stored text as well to handle Quranic marks in older indexes.
             $fallbackResult = $this->phpNormalizedArabicExactVerseFallback($request, $locale, $search, $searchTokens, false);
             if ($this->hasSearchResults($fallbackResult)) {
                 return $fallbackResult;
@@ -281,7 +279,7 @@ class CommonSearchService
         // TOPIC   → search verses.keyword / verses.description only
         // Arabic  → fulltext MATCH on verses.search_title
         // Other   → EXISTS on verse_translations (locale+title LIKE)
-        $verseCondition = function ($q) use ($locale, $isTopic, $rawPattern, $likePattern, $topicKeywordCandidates, $isArabic, $explicitTarget, $search, $searchTokens, $allowContainedWordMatches, $subType, $tokenVariantGroups) {
+        $verseCondition = function ($q) use ($locale, $isTopic, $rawKeyword, $rawPattern, $likePattern, $topicKeywordCandidates, $isArabic, $explicitTarget, $search, $searchTokens, $allowContainedWordMatches, $subType, $tokenVariantGroups) {
             if (!empty($explicitTarget)) {
                 $q->where('verses.verse_number', (int) $explicitTarget['verse_number']);
                 return;
@@ -341,11 +339,15 @@ class CommonSearchService
                     }
                 });
             } else {
-                $q->where(function ($inner) use ($locale, $rawPattern) {
+                $q->where(function ($inner) use ($locale, $rawKeyword, $rawPattern, $allowContainedWordMatches) {
                     $inner->whereHas(
                         'translations',
                         fn($t) =>
-                        $t->where('locale', $locale)->where('title', 'LIKE', $rawPattern)
+                        $t->where('locale', $locale)->where(
+                            'title',
+                            $allowContainedWordMatches ? 'LIKE' : '=',
+                            $allowContainedWordMatches ? $rawPattern : $rawKeyword
+                        )
                     );
                 });
             }
@@ -456,9 +458,18 @@ class CommonSearchService
                     WHEN EXISTS(
                         SELECT 1 FROM verses
                         WHERE verses.chapter_id = chapters.id
+                          AND (
+                              verses.search_title LIKE ?
+                              OR verses.search_title LIKE ?
+                              OR verses.search_title LIKE ?
+                          )
+                    ) THEN 1
+                    WHEN EXISTS(
+                        SELECT 1 FROM verses
+                        WHERE verses.chapter_id = chapters.id
                           AND verses.search_title LIKE ?
-                    ) THEN 1 ELSE 2 END",
-                    [$search, '%' . $search . '%']
+                    ) THEN 2 ELSE 3 END",
+                    [$search, $search . ' %', '% ' . $search, '% ' . $search . ' %', '%' . $search . '%']
                 );
             } elseif (!$isTopic) {
                 $mainQuery->orderByRaw(
@@ -612,6 +623,26 @@ class CommonSearchService
             $empty = Chapter::whereRaw('1=0')->paginate(5);
             Cache::put($cacheKey, $empty, now()->addMinute());
             return $empty;
+        }
+
+        if (mb_strlen($compactNormalizedSearch, 'UTF-8') <= 3) {
+            DB::table('verses')
+                ->where('status', 1)
+                ->select(['id', 'search_title'])
+                ->chunkById(1000, function ($rows) use ($normalizedSearch, &$matchingVerseIds) {
+                    foreach ($rows as $row) {
+                        if ($this->normalizeArabicForSearch((string) $row->search_title) === $normalizedSearch) {
+                            $matchingVerseIds[] = (int) $row->id;
+                        }
+                    }
+                });
+
+            return $this->buildLeanQuranResultFromVerseIds(
+                $matchingVerseIds,
+                $locale,
+                (int) ($request->page ?? 1),
+                $normalizedSearch
+            );
         }
 
         // Match only the literal normalized phrase or its whitespace-free form.
@@ -875,9 +906,9 @@ class CommonSearchService
 
         if ($normalizedSearch !== null && $normalizedSearch !== '') {
             $chapterRowsAll = $chapterRowsAll->sortByDesc(function ($chapter) use ($verseRows, $normalizedSearch) {
-                return collect($verseRows->get($chapter->id, collect()))->contains(function ($verse) use ($normalizedSearch) {
-                    return $this->normalizeArabicForSearch((string) ($verse->ar_title ?? '')) === $normalizedSearch;
-                }) ? 1 : 0;
+                return collect($verseRows->get($chapter->id, collect()))->max(function ($verse) use ($normalizedSearch) {
+                    return $this->arabicVerseMatchRank((string) ($verse->ar_title ?? ''), $normalizedSearch);
+                }) ?? 0;
             })->values();
 
             $chapterRows = $chapterRowsAll->forPage($page, 5)->values();
@@ -904,7 +935,7 @@ class CommonSearchService
 
             if ($normalizedSearch !== null && $normalizedSearch !== '') {
                 $chapterVerses = collect($chapterVerses)->sortByDesc(function ($verse) use ($normalizedSearch) {
-                    return $this->normalizeArabicForSearch($verse['ar_title']) === $normalizedSearch ? 1 : 0;
+                    return $this->arabicVerseMatchRank($verse['ar_title'], $normalizedSearch);
                 })->values()->take(20)->all();
             } else {
                 $chapterVerses = array_slice($chapterVerses, 0, 20);
@@ -928,6 +959,16 @@ class CommonSearchService
             $page,
             ['path' => request()->url(), 'pageName' => 'page']
         );
+    }
+
+    protected function arabicVerseMatchRank(string $title, string $normalizedSearch): int
+    {
+        $normalizedTitle = $this->normalizeArabicForSearch($title);
+        if ($normalizedSearch !== '' && $normalizedTitle === $normalizedSearch) {
+            return 2;
+        }
+
+        return $this->arabicPhraseContains($normalizedTitle, $normalizedSearch) ? 1 : 0;
     }
 
     protected function hasAnyArabicExactVerseMatch(array $chapters, string $normalizedSearch, string $locale): bool
@@ -1190,8 +1231,8 @@ class CommonSearchService
     protected function rankVersesForSearch($verses, string $locale, string $query, array $tokens, bool $isArabic, string $subType = 'VERSE')
     {
         $queryPrepared = $isArabic ? $this->normalizeArabicForSearch($query) : mb_strtolower(trim($query), 'UTF-8');
-        $queryLength = mb_strlen($queryPrepared, 'UTF-8');
-        $allowContainedWordMatches = $queryLength >= 3 || $subType === 'TOPIC';
+        $queryLength = mb_strlen(preg_replace('/\s+/u', '', $queryPrepared) ?? '', 'UTF-8');
+        $allowContainedWordMatches = $queryLength >= ($subType === 'VERSE' ? 4 : 3) || $subType === 'TOPIC';
         $tokenLimit = array_slice($tokens, 0, 12);
         $tokenVariantGroups = [];
         if ($isArabic && $allowContainedWordMatches && !empty($tokenLimit)) {
@@ -1292,7 +1333,7 @@ class CommonSearchService
                         return $item['is_exact_title'];
                     }
 
-                    // Length >= 3: SQL already constrains verse relevance.
+                    // Length > 3: SQL already constrains verse relevance.
                     // Keep all SQL-matched verses here and use ranking only for ordering.
                     return true;
                 }
@@ -1405,11 +1446,13 @@ class CommonSearchService
             }
         }
 
-        // Normalize Alef variants but preserve hamza-bearing letters like ئ / ؤ.
+        // Normalize alef variants while retaining the yeh base of ئ.
         $normalized = str_replace(["\u{0622}", "\u{0623}", "\u{0625}", "\u{0671}"], "\u{0627}", $normalized);
-        // Fold hamza-bearing forms to tolerant search forms to match legacy indexed rows.
-        $normalized = str_replace(["\u{0626}", "\u{0621}"], "\u{0627}", $normalized);
+        // Match legacy Quran indexes: ئ becomes ي and ة becomes ه.
+        $normalized = str_replace("\u{0626}", "\u{064A}", $normalized);
+        $normalized = str_replace("\u{0621}", "\u{0627}", $normalized);
         $normalized = str_replace("\u{0624}", "\u{0648}", $normalized);
+        $normalized = str_replace("\u{0629}", "\u{0647}", $normalized);
         // Normalize alef maqsura to yeh for consistent comparisons.
         $normalized = str_replace("\u{0649}", "\u{064A}", $normalized);
         // Expand Allah ligature.

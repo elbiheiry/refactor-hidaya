@@ -16,8 +16,10 @@ class ArabicSearchNormalizer
         }
 
         $normalized = str_replace(["\u{0622}", "\u{0623}", "\u{0625}", "\u{0671}"], "\u{0627}", $normalized);
-        $normalized = str_replace(["\u{0626}", "\u{0621}"], "\u{0627}", $normalized);
+        $normalized = str_replace("\u{0626}", "\u{064A}", $normalized);
+        $normalized = str_replace("\u{0621}", "\u{0627}", $normalized);
         $normalized = str_replace("\u{0624}", "\u{0648}", $normalized);
+        $normalized = str_replace("\u{0629}", "\u{0647}", $normalized);
         $normalized = str_replace("\u{0649}", "\u{064A}", $normalized);
         $normalized = str_replace("\u{FDF2}", "\u{0627}\u{0644}\u{0644}\u{0647}", $normalized);
 
