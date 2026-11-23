@@ -24,6 +24,7 @@ class Tenant extends Model
         'status',
         'channel_id_flag',
         'type_flag',
+        'default_language',
     ];
 
     protected $casts = [
