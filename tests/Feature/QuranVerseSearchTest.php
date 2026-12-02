@@ -57,22 +57,27 @@ class QuranVerseSearchTest extends TestCase
         }
     }
 
-    public function test_short_queries_return_only_complete_normalized_ayah_matches(): void
+    /** @dataProvider shortArabicWordCases */
+    public function test_short_queries_match_whole_words_in_ayahs_only(string $query): void
     {
-        foreach (['ن', 'طه', 'الم', 'الر'] as $query) {
-            $this->addChapter([$query . 'ص', 'قبل ' . $query . ' بعد']);
-            $exactChapter = $this->addChapter([$query, $query . 'ص']);
-            $result = $this->search($query);
+        $this->addChapter([$query . 'ص', 'س' . $query]);
+        $wordChapter = $this->addChapter([$query . ' تلك آيات', 'قبل ' . $query . ' بعد', 'قبل ' . $query]);
+        $exactChapter = $this->addChapter([$query]);
+        $result = $this->search($query);
 
-            $this->assertSame(1, $result->total(), $query);
-            $this->assertSame($exactChapter, $result->items()[0]['id'], $query);
-            $this->assertSame([$query], $this->verseTitles($result), $query);
-        }
+        $this->assertSame(2, $result->total(), $query);
+        $this->assertSame([$exactChapter, $wordChapter], array_column($result->items(), 'id'), $query);
+        $this->assertSame([$query, $query . ' تلك آيات', 'قبل ' . $query . ' بعد', 'قبل ' . $query], $this->verseTitles($result), $query);
+    }
+
+    public static function shortArabicWordCases(): array
+    {
+        return [['ن'], ['طه'], ['الم'], ['الر'], ['إله']];
     }
 
     public function test_short_queries_keep_exact_matches_across_pages_and_normalize_marks(): void
     {
-        $this->addChapter(['المص', 'الم في نص']);
+        $wordChapter = $this->addChapter(['المص', 'الم في نص']);
         $expectedChapterIds = [];
         for ($index = 0; $index < 6; $index++) {
             $expectedChapterIds[] = $this->addChapter(['الٓمٓ']);
@@ -81,23 +86,70 @@ class QuranVerseSearchTest extends TestCase
         $firstPage = $this->search('الٓمٓ');
         $secondPage = $this->search('الم', 2);
 
-        $this->assertSame(6, $firstPage->total());
+        $this->assertSame(7, $firstPage->total());
         $this->assertSame(array_slice($expectedChapterIds, 0, 5), array_column($firstPage->items(), 'id'));
-        $this->assertSame(array_slice($expectedChapterIds, 5), array_column($secondPage->items(), 'id'));
+        $this->assertSame(array_merge(array_slice($expectedChapterIds, 5), [$wordChapter]), array_column($secondPage->items(), 'id'));
         $this->assertSame(array_fill(0, 5, 'الٓمٓ'), $this->verseTitles($firstPage));
-        $this->assertSame(['الٓمٓ'], $this->verseTitles($secondPage));
+        $this->assertSame(['الٓمٓ', 'الم في نص'], $this->verseTitles($secondPage));
     }
 
-    public function test_short_query_without_an_exact_ayah_returns_no_results(): void
+    public function test_short_query_without_a_whole_word_match_returns_no_results(): void
     {
-        $this->addChapter(['المص', 'الم في نص', 'الر تلك ايات الكتاب']);
+        $this->addChapter(['المص', 'بالر', 'الاله']);
 
-        foreach (['الم', 'الر'] as $query) {
+        foreach (['الم', 'الر', 'إله'] as $query) {
             $result = $this->searchResult($query);
 
             $this->assertSame('true', $result['status']);
             $this->assertSame([], $result['data'], $query);
         }
+    }
+
+    /** @dataProvider singleLetterSurahCases */
+    public function test_surah_search_ranks_exact_single_letter_names_before_partial_matches(string $query): void
+    {
+        $partialIds = [];
+        for ($index = 0; $index < 6; $index++) {
+            $chapterId = $this->addChapter(['نص']);
+            DB::table('chapters')->where('id', $chapterId)->update(['search_title' => 'اسم ' . $query . ' آخر']);
+            $partialIds[] = $chapterId;
+        }
+        $paddedId = $this->addChapter(['نص']);
+        DB::table('chapters')->where('id', $paddedId)->update(['search_title' => ' ' . $query]);
+        $translatedId = $this->addChapter(['نص']);
+        DB::table('chapters')->where('id', $translatedId)->update(['search_title' => 'سورة ' . $query]);
+        DB::table('chapter_translations')->where('chapter_id', $translatedId)->update(['title' => $query]);
+
+        $firstPage = $this->searchResult($query, 1, 'CHAPTER')['data'];
+        $secondPage = $this->searchResult($query, 2, 'CHAPTER')['data'];
+
+        $this->assertInstanceOf(LengthAwarePaginator::class, $firstPage);
+        $this->assertInstanceOf(LengthAwarePaginator::class, $secondPage);
+        $this->assertSame(8, $firstPage->total());
+        $this->assertSame(array_merge([$paddedId, $translatedId], array_slice($partialIds, 0, 3)), array_column($firstPage->items(), 'id'));
+        $this->assertSame(array_slice($partialIds, 3), array_column($secondPage->items(), 'id'));
+    }
+
+    public static function singleLetterSurahCases(): array
+    {
+        return [['ق'], ['ص']];
+    }
+
+    public function test_alif_lam_mim_sad_ranks_exact_ayah_before_partial_matches(): void
+    {
+        $query = 'المص';
+        $partialIds = [];
+        for ($index = 0; $index < 6; $index++) {
+            $partialIds[] = $this->addChapter([$query . 'ص']);
+        }
+        $exactId = $this->addChapter([$query . 'ص', $query]);
+
+        $firstPage = $this->search($query);
+        $secondPage = $this->search($query, 2);
+
+        $this->assertSame($exactId, $firstPage->items()[0]['id'], $query);
+        $this->assertSame($query, $this->verseTitles($firstPage)[0], $query);
+        $this->assertContains($partialIds[5], array_column($secondPage->items(), 'id'), $query);
     }
 
     public function test_short_translated_query_filters_before_paginating(): void
@@ -217,6 +269,55 @@ class QuranVerseSearchTest extends TestCase
         ];
     }
 
+    public function test_hamza_on_yeh_search_matches_vocalized_ayah_text(): void
+    {
+        $cases = [
+            'المطمئنة' => ['يَا أَيَّتُهَا النَّفْسُ الْمُطْمَئِنَّةُ'],
+            'سنقرئك' => ['سَنُقْرِئُكَ فَلَا تَنْسَىٰ'],
+            'شاطئ' => ['مِنْ شَاطِئِ الْوَادِ الْأَيْمَنِ'],
+            'وأفئدتهم' => ['وَأَفْئِدَتُهُمْ هَوَاءٌ'],
+        ];
+
+        foreach ($cases as $query => $titles) {
+            $chapterId = $this->addChapter($titles);
+            $result = $this->search($query);
+
+            $this->assertSame([$chapterId], array_column($result->items(), 'id'), $query);
+        }
+    }
+
+    /** @dataProvider legacyHamzaCases */
+    public function test_search_matches_legacy_hamza_and_uthmani_hamza_on_line(string $query, string $title, string $searchTitle): void
+    {
+        $chapterId = $this->addChapter([$title]);
+        DB::table('verses')->where('chapter_id', $chapterId)->update(['search_title' => $searchTitle]);
+        $this->addChapter(['وَأَفۡـِٔدَتُنَا نَصٌّ غَيْرُ مُطَابِقٍ']);
+
+        $result = $this->search($query);
+        $this->assertSame([$chapterId], array_column($result->items(), 'id'));
+        $this->assertSame([$title], $this->verseTitles($result));
+    }
+
+    public static function legacyHamzaCases(): array
+    {
+        return [
+            'legacy standalone hamza' => ['أفرأيت', 'أَفَرَءَيۡتَ ٱلَّذِي كَفَرَ بِـَٔايَٰتِنَا', 'افرءيت الذي كفر بايتنا'],
+            'uthmani hamza on line' => ['وأفئدتهم', 'مُهۡطِعِينَ مُقۡنِعِي رُءُوسِهِمۡ لَا يَرۡتَدُّ إِلَيۡهِمۡ طَرۡفُهُمۡۖ وَأَفۡـِٔدَتُهُمۡ هَوَآءٞ', 'مهطعين مقنعي رءوسهم لا يرتد اليهم طرفهم وافدتهم هواء'],
+        ];
+    }
+
+    public function test_legacy_hamza_search_keeps_partial_matches_after_complete_word_matches(): void
+    {
+        $partialId = $this->addChapter(['أَفَرَءَيۡتُم مَّا كُنتُمۡ تَعۡبُدُونَ']);
+        DB::table('verses')->where('chapter_id', $partialId)->update(['search_title' => 'افرءيتم ما كنتم تعبدون']);
+        $exactId = $this->addChapter(['أَفَرَءَيۡتَ ٱلَّذِي كَفَرَ']);
+        DB::table('verses')->where('chapter_id', $exactId)->update(['search_title' => 'افرءيت الذي كفر']);
+
+        $result = $this->search('أفرأيت');
+
+        $this->assertSame([$exactId, $partialId], array_column($result->items(), 'id'));
+    }
+
     public function test_dashboard_keyword_returns_associated_ayah_in_topic_search_after_update(): void
     {
         $this->app->setLocale('en');
@@ -247,6 +348,117 @@ class QuranVerseSearchTest extends TestCase
         $this->assertSame(['طغى'], $this->verseTitles($verseSearch));
     }
 
+    public function test_topic_search_normalizes_stored_arabic_keywords_and_descriptions(): void
+    {
+        $chapterId = $this->addChapter(['نص آخر']);
+        DB::table('verses')->where('chapter_id', $chapterId)->update(['keyword' => 'رَحْمَة']);
+        $descriptionChapterId = $this->addChapter(['نص مختلف']);
+        DB::table('verses')->where('chapter_id', $descriptionChapterId)->update(['description' => 'رَحْمَة']);
+        $this->addChapter(['نص غير مطابق']);
+
+        $result = $this->searchResult('رحمة', 1, 'TOPIC');
+
+        $this->assertSame('true', $result['status']);
+        $this->assertInstanceOf(LengthAwarePaginator::class, $result['data']);
+        $this->assertSame([$chapterId, $descriptionChapterId], array_column($result['data']->items(), 'id'));
+        $this->assertSame([], $this->searchResult('رحمة')['data']);
+    }
+
+    public function test_topic_search_ranks_exact_keywords_before_partial_matches_across_pages(): void
+    {
+        $partialIds = [];
+        for ($index = 0; $index < 6; $index++) {
+            $chapterId = $this->addChapter(['نص جزئي']);
+            DB::table('verses')->where('chapter_id', $chapterId)->update(['keyword' => 'طغيان']);
+            $partialIds[] = $chapterId;
+        }
+        $exactId = $this->addChapter(['نص جزئي', 'كَلَّا لَا تُطِعۡهُ وَٱسۡجُدۡۤ وَٱقۡتَرِب۩']);
+        DB::table('verses')->where('chapter_id', $exactId)->where('verse_number', 1)->update(['keyword' => 'طغيان']);
+        DB::table('verses')->where('chapter_id', $exactId)->where('verse_number', 2)->update(['keyword' => "اسجد\nطغى"]);
+
+        $firstPage = $this->searchResult('طغى', 1, 'TOPIC')['data'];
+        $secondPage = $this->searchResult('طغى', 2, 'TOPIC')['data'];
+
+        $this->assertInstanceOf(LengthAwarePaginator::class, $firstPage);
+        $this->assertInstanceOf(LengthAwarePaginator::class, $secondPage);
+        $this->assertSame(8, $firstPage->total());
+        $this->assertSame(array_merge([$exactId], array_slice($partialIds, 0, 4)), array_column($firstPage->items(), 'id'));
+        $this->assertSame(['كَلَّا لَا تُطِعۡهُ وَٱسۡجُدۡۤ وَٱقۡتَرِب۩', 'نص جزئي'], array_slice($this->verseTitles($firstPage), 0, 2));
+        $this->assertCount(1, $firstPage->items()[0]['verses']);
+        $this->assertSame(array_merge(array_slice($partialIds, 4), [$exactId]), array_column($secondPage->items(), 'id'));
+    }
+
+    public function test_topic_search_ranks_exact_english_descriptions_before_partial_matches(): void
+    {
+        $partialId = $this->addChapter(['partial verse']);
+        DB::table('verses')->where('chapter_id', $partialId)->update(['keyword' => 'enlightenment']);
+        $exactId = $this->addChapter(['exact verse']);
+        DB::table('verses')->where('chapter_id', $exactId)->update(['description' => 'The light']);
+
+        $result = $this->searchResult('light', 1, 'TOPIC')['data'];
+
+        $this->assertInstanceOf(LengthAwarePaginator::class, $result);
+        $this->assertSame([$exactId, $partialId], array_column($result->items(), 'id'));
+    }
+
+    public function test_typo_suggestions_are_opt_in_and_do_not_change_results(): void
+    {
+        $this->addChapter(['بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ']);
+
+        $withoutSuggestions = $this->searchResult('الرحمنن');
+        $withSuggestions = $this->searchResult('الرحمنن', 1, 'VERSE', ['include_suggestions' => true]);
+        $shortQuery = $this->searchResult('الر', 1, 'VERSE', ['include_suggestions' => true]);
+        $this->searchResult('الرحمن');
+        $matchingQuery = $this->searchResult('الرَّحْمَٰنِ', 1, 'VERSE', ['include_suggestions' => true]);
+
+        $this->assertArrayNotHasKey('suggestions', $withoutSuggestions);
+        $this->assertSame($withoutSuggestions['data'], $withSuggestions['data']);
+        $this->assertContains('الرَّحْمَٰنِ', $withSuggestions['suggestions']);
+        $this->assertSame([], $shortQuery['suggestions']);
+        $this->assertSame([], $matchingQuery['suggestions']);
+        $this->assertInstanceOf(LengthAwarePaginator::class, $matchingQuery['data']);
+    }
+
+    public function test_exact_search_cache_tracks_direct_verse_changes(): void
+    {
+        $firstId = $this->addChapter(['الم']);
+        $secondId = $this->addChapter(['المص']);
+        $this->assertSame([$firstId], array_column($this->search('الم')->items(), 'id'));
+
+        DB::table('verses')->where('chapter_id', $secondId)->update(['search_title' => 'الٓمٓ']);
+        $this->assertSame([$firstId, $secondId], array_column($this->search('الم')->items(), 'id'));
+
+        DB::table('verses')->where('chapter_id', $firstId)->delete();
+        $this->assertSame([$secondId], array_column($this->search('الم')->items(), 'id'));
+    }
+
+    public function test_topic_cache_tracks_direct_verse_changes(): void
+    {
+        $firstId = $this->addChapter(['نص أول']);
+        $secondId = $this->addChapter(['نص ثان']);
+        DB::table('verses')->where('chapter_id', $firstId)->update(['keyword' => 'رَحْمَة']);
+        $this->assertSame([$firstId], array_column($this->searchResult('رحمة', 1, 'TOPIC')['data']->items(), 'id'));
+
+        DB::table('verses')->where('chapter_id', $secondId)->update(['description' => 'رَحْمَة']);
+        $this->assertSame([$firstId, $secondId], array_column($this->searchResult('رحمة', 1, 'TOPIC')['data']->items(), 'id'));
+
+        DB::table('verses')->where('chapter_id', $firstId)->update(['status' => 0]);
+        $this->assertSame([$secondId], array_column($this->searchResult('رحمة', 1, 'TOPIC')['data']->items(), 'id'));
+    }
+
+    public function test_suggestion_cache_tracks_direct_translation_and_chapter_changes(): void
+    {
+        $chapterId = $this->addChapter(['الرَّحْمَٰنِ']);
+        $options = ['include_suggestions' => true];
+        $this->assertSame(['الرَّحْمَٰنِ'], $this->searchResult('الرحمنن', 1, 'VERSE', $options)['suggestions']);
+
+        DB::table('verse_translations')->update(['title' => 'الرحمن']);
+        $this->assertSame(['الرحمن'], $this->searchResult('الرحمنن', 1, 'VERSE', $options)['suggestions']);
+
+        DB::table('chapters')->where('id', $chapterId)->update(['status' => 0]);
+        $this->assertSame([], $this->searchResult('الرحمنن', 1, 'VERSE', $options)['suggestions']);
+    }
+
     private function addChapter(array $titles): int
     {
         $chapterId = DB::table('chapters')->insertGetId(['search_title' => 'سورة اختبار']);
@@ -271,14 +483,14 @@ class QuranVerseSearchTest extends TestCase
         return $chapterId;
     }
 
-    private function searchResult(string $query, int $page = 1, string $subType = 'VERSE'): array
+    private function searchResult(string $query, int $page = 1, string $subType = 'VERSE', array $options = []): array
     {
-        $request = Request::create('/api/search', 'POST', [
+        $request = Request::create('/api/search', 'POST', array_merge([
             'type' => 'QURAN',
             'sub_type' => $subType,
             'keyword' => $query,
             'page' => $page,
-        ]);
+        ], $options));
         $this->app->instance('request', $request);
 
         return $this->app->make(CommonSearchService::class)->search($request);

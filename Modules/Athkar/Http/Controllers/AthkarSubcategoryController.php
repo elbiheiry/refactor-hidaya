@@ -186,24 +186,24 @@ class AthkarSubcategoryController extends Controller
             session()->flash('alert-danger', []);
             return redirect()->back();
         }
-        $inputs = $request->all();
+        $inputs = $request->except('audio');
 
         $inputs['reciter_id'] = $request->reciter_id ?? 0;
 
         if ($request->hasFile('audio')) {
-            $extension = strtolower($request->file('audio')->getClientOriginalExtension());
-            if (in_array($extension, ['mp3', 'wav'])) {
-                $inputs['audio'] = Storage::put('athkar_subcategory', $request->file('audio'));
-                $inputs['type'] = 'audio';
-            } else if (in_array($extension, ['mp4', 'mov', 'wmv', 'avi', 'mkv', 'flv', 'mpeg-2'])) {
-                $inputs['audio'] = Storage::put('athkar_subcategory', $request->file('audio'));
-                $inputs['type'] = 'video';
-            } else {
-                unset($inputs['audio']);
+            $file = $request->file('audio');
+            $path = Storage::put('athkar_subcategory', $file);
+            if ($path === false) {
+                return redirect()->back()->withInput()->withErrors([
+                    'audio' => trans('validation.uploaded', ['attribute' => trans('admin_lang.file')]),
+                ]);
             }
 
+            $inputs['audio'] = $path;
+            $inputs['type'] = in_array($file->guessExtension(), ['mp3', 'wav'], true) ? 'audio' : 'video';
+
             $audio = new VIDEOSTREAM;
-            $audio->load($request->file('audio'));
+            $audio->load($file);
             $inputs['duration'] = $audio->getDuration();
         }
 

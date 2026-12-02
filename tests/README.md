@@ -67,14 +67,29 @@ php vendor\bin\phpunit --do-not-cache-result tests\Feature\QuranVerseSearchTest.
 ```
 
 These tests use an isolated in-memory SQLite schema, not the shared MySQL database
-or the full-text migrations. They cover complete normalized ayah matches for queries
-of up to three characters (excluding spaces and Quranic marks), exact-first ordering
-for longer queries, complete phrases ahead of substring or separated-token matches
-(including `مع الله` and `من قبل`), pagination, and Arabic hamza normalization. The three-character
-limit applies to `VERSE` search only; chapter and topic search retain their existing behavior.
+or the full-text migrations. They cover complete normalized Arabic word matches inside ayahs
+for queries of up to three characters (excluding spaces and Quranic marks), including `الم`,
+`الر`, and `إله`, and exact-first ordering for longer queries such as `المص`. They also cover complete
+phrases ahead of substring or separated-token matches (including `مع الله` and `من قبل`),
+pagination, and hamza-on-yeh searches against vocalized ayah text. The three-character
+exact-match rule applies to `VERSE` search, not chapter or topic searches.
+Surah search ranks exact names such as `ق` and `ص` before partial matches.
+The suite also covers legacy standalone-hamza indexes and Uthmani hamza-on-line
+spellings for `أفرأيت` and `وأفئدتهم`.
 The suite also verifies that a dashboard keyword such as `طغى` returns its associated
 ayah through `TOPIC` / `KEYWORD`, including after an initially empty cached search.
 Dashboard keywords are not included in `VERSE` / `AYAH` text searches.
+Arabic topic keywords and descriptions are matched after removing Quranic marks.
+Topic search returns complete keyword matches before partial matches. Results remain
+chapter-grouped, so a chapter with both kinds of match appears in both groups.
+For Arabic `VERSE` searches, clients may send `"include_suggestions": true` to
+receive a separate `suggestions` array when there are no results. Suggestions
+are single-word, one-edit alternatives for queries of 4–40 normalized characters;
+Arabic queries of three or fewer characters still return whole-word matches only.
+Normalized short-ayah, topic, and suggestion data is cached after checking a
+fingerprint of the current source rows, including direct database changes.
+The Quran query, result-ranking, and Arabic matching methods are organized under
+`app/Services/Concerns`; the public search entry point remains `CommonSearchService`.
 
 ### Run Tests with Coverage
 ```bash

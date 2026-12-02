@@ -155,7 +155,7 @@ class ApiController extends BaseController
         ] + $additional_data);
     }
 
-    public function response()
+    public function response(array $additionalData = [])
     {
         //         ini_set( 'serialize_precision', -1 );
         header('Content-Type: application/json');
@@ -174,7 +174,7 @@ class ApiController extends BaseController
             'token' => $this->token,
             'user_status' => $this->user_status,
             'request_data' => $_REQUEST,
-        ];
+        ] + $additionalData;
 
         echo json_encode($resp);
         exit();

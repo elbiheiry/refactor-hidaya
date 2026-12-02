@@ -1171,7 +1171,8 @@ class CommonController extends ApiController
      *             required={"type", "keyword"},
      *             @OA\Property(property="type", type="string", enum={"QURAN", "DUA", "ATHKAR", "RECITER", "ANASHEED"}, example="QURAN", description="Content type to search"),
      *             @OA\Property(property="keyword", type="string", example="Ø§Ù„Ù„Ù‡", description="Search keyword"),
-     *             @OA\Property(property="sub_type", type="string", enum={"CHAPTER", "TOPIC"}, example="CHAPTER", description="Sub-type for QURAN search"),
+     *             @OA\Property(property="sub_type", type="string", enum={"VERSE", "CHAPTER", "TOPIC"}, example="CHAPTER", description="Sub-type for QURAN search"),
+     *             @OA\Property(property="include_suggestions", type="boolean", example=false, description="Include Arabic typo suggestions when an Ayah search has no results"),
      *             @OA\Property(property="page", type="integer", example=1, description="Page number")
      *         )
      *     ),
@@ -1181,6 +1182,7 @@ class CommonController extends ApiController
      *         @OA\JsonContent(
      *             @OA\Property(property="status", type="string", example="true"),
      *             @OA\Property(property="message", type="string", example="Search results retrieved successfully"),
+     *             @OA\Property(property="suggestions", type="array", @OA\Items(type="string"), description="Present only for Ayah searches with include_suggestions enabled"),
      *             @OA\Property(property="data", type="object",
      *                 @OA\Property(property="current_page", type="integer", example=1),
      *                 @OA\Property(property="data", type="array",
@@ -1241,10 +1243,12 @@ class CommonController extends ApiController
     public function search(Request $request, CommonSearchService $searchService)
     {
         $this->forceEmptyDataAsObject();
+        $additionalData = [];
 
         $validator = Validator::make($request->all(), [
             'type' => 'required|string',
             'keyword' => 'required',
+            'include_suggestions' => 'sometimes|boolean',
         ]);
 
         if ($this->validate($validator)) {
@@ -1252,8 +1256,11 @@ class CommonController extends ApiController
             $this->status = $result['status'];
             $this->message = $result['message'];
             $this->data = $result['data'];
+            if (array_key_exists('suggestions', $result)) {
+                $additionalData['suggestions'] = $result['suggestions'];
+            }
         }
 
-        $this->response();
+        $this->response($additionalData);
     }
 }
