@@ -586,7 +586,17 @@ class VIDEOSTREAM
         @exec($cmd, $ffmpeg_output, $retval);
         if ($retval == 0) {
             if (config('filesystems.default') == 's3') {
-                Storage::put($destination_path . ".wav", file_get_contents($storage_path));
+                $stream = fopen($storage_path, 'rb');
+                if ($stream === false) {
+                    throw new \RuntimeException('Unable to open converted audio file.');
+                }
+                try {
+                    if (!Storage::put($destination_path . ".wav", $stream)) {
+                        throw new \RuntimeException('Unable to upload converted audio file.');
+                    }
+                } finally {
+                    fclose($stream);
+                }
                 file_checker_and_delete($storage_path);
             }
             return true;

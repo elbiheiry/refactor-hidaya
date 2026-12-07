@@ -52,6 +52,17 @@ elements so it does not reinitialize generated containers.
 After deploying Blade template changes, run `php artisan view:clear` (or rebuild
 the view cache with `php artisan view:cache`).
 
+## Large reciter chapter uploads
+
+The create and edit forms do not impose a 200 MB file limit. Configure the web
+server and PHP for the largest upload you intend to support: set
+`upload_max_filesize` above that file size and `post_max_size` higher still to
+allow for lyrics and multipart overhead. Also check any reverse proxy or web
+server request-body limits (for example, Nginx `client_max_body_size`), upload
+and request timeouts, and available temporary disk space. Restart or reload the
+relevant services after changing their configuration. These limits apply before
+Laravel receives the upload and cannot be raised by the controller.
+
 ## Learning Laravel
 
 Laravel has the most extensive and thorough documentation and video tutorial library of any modern web application framework. The [Laravel documentation](https://laravel.com/docs) is thorough, complete, and makes it a breeze to get started learning the framework.

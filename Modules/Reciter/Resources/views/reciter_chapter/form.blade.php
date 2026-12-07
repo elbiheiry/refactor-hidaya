@@ -161,7 +161,6 @@
             }, ],
             allowedFileExtensions: ['wav', 'mp3', 'mov', 'mp4'],
             overwriteInitial: true,
-            maxFileSize: 200000,
             maxFilesNum: 1,
             showRemove: false,
             showUpload: false,

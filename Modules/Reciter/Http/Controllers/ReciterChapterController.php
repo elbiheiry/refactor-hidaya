@@ -15,6 +15,7 @@ use Modules\User\Entities\User;
 use Illuminate\Http\Request;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\{Auth, File, Storage};
+use Illuminate\Validation\ValidationException;
 
 class ReciterChapterController extends Controller
 {
@@ -144,12 +145,14 @@ class ReciterChapterController extends Controller
 
             if (!empty($request->file('file'))) {
                 $file_extension = $request->file('file')->getClientOriginalExtension();
-                $file_size = getimagesize($request->file('file'));
                 if (in_array($file_extension, ['M4A', 'm4a', 'FLAC', 'flac', 'MP3', 'mp3', 'WAV', 'wav', 'WMA', 'wma', 'AAC', 'aac', 'MPEG', 'mpeg'])) {
                     $fileNameExtFile = time();
                     $fileName = $fileNameExtFile . '.' . $file_extension;
                     $imagePath = 'verses';
                     $s = Storage::put($imagePath, $request->file('file'));
+                    if ($s === false) {
+                        throw ValidationException::withMessages(['file' => 'The file could not be uploaded. Please try again.']);
+                    }
                     $imagePath = $s;
                     $input['file'] = $imagePath;
                     $input['type'] = 'audio';
@@ -167,6 +170,9 @@ class ReciterChapterController extends Controller
                     $fileName = $fileNameExtFile . '.' . $file_extension;
                     $imagePath = 'verses';
                     $s = Storage::put($imagePath, $request->file('file'));
+                    if ($s === false) {
+                        throw ValidationException::withMessages(['file' => 'The file could not be uploaded. Please try again.']);
+                    }
                     $imagePath = $s;
                     $input['file'] = $imagePath;
                     $input['type'] = 'video';
@@ -243,12 +249,14 @@ class ReciterChapterController extends Controller
 
             if (!empty($request->file('file'))) {
                 $file_extension = $request->file('file')->getClientOriginalExtension();
-                $size = getimagesize($request->file('file'));
                 if (in_array($file_extension, ['M4A', 'm4a', 'FLAC', 'flac', 'MP3', 'mp3', 'WAV', 'wav', 'WMA', 'wma', 'AAC', 'aac', 'MPEG', 'mpeg'])) {
                     $fileNameExtFile = time();
                     $fileName = $fileNameExtFile . '.' . $file_extension;
                     $imagePath = 'verses';
                     $s = Storage::put($imagePath, ($request->file('file')));
+                    if ($s === false) {
+                        throw ValidationException::withMessages(['file' => 'The file could not be uploaded. Please try again.']);
+                    }
                     $imagePath = $s;
                     $input['file'] = $imagePath;
                     $input['type'] = 'audio';
@@ -266,12 +274,17 @@ class ReciterChapterController extends Controller
                     $fileName = $fileNameExtFile . '.' . $file_extension;
                     $imagePath = 'verses';
                     $s = Storage::put($imagePath, $request->file('file'));
+                    if ($s === false) {
+                        throw ValidationException::withMessages(['file' => 'The file could not be uploaded. Please try again.']);
+                    }
                     $imagePath = $s;
                     $input['file'] = $imagePath;
                     $input['type'] = 'video';
                     $audio = new VIDEOSTREAM;
                     $audio->load($request->file('file'));
                     $input['file_duration'] = ($audio->getDuration());
+                } else {
+                    throw ValidationException::withMessages(['file' => 'Invalid File']);
                 }
             }
             foreach ($this->locales as $locale) {
