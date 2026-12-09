@@ -116,19 +116,13 @@ trait QuranSearch
         // Raw keyword pattern for LIKE against translation tables — do NOT normalize non-Arabic input
         $rawKeyword = trim((string) $request->keyword);
         $rawPattern = '%' . $rawKeyword . '%';
-        $unquotedKeyword = trim($rawKeyword, "\"' \t\n\r\0\x0B");
-        $topicKeywordCandidates = array_values(array_unique(array_filter([
-            $unquotedKeyword,
-            $search,
-        ], fn($candidate) => $candidate !== '')));
-        $normalizedTopicVerseIds = [];
         $exactTopicVerseIds = [];
         if ($isTopic && $rawKeyword !== '') {
             $rows = DB::table('verses')
                 ->orderBy('id')
-                ->get(['id', 'status', 'keyword', 'description'])
+                ->get(['id', 'status', 'keyword'])
                 ->all();
-            $topicCacheKey = $isArabic ? 'quran_search_topics_v1' : 'quran_search_topics_lowercase_v1';
+            $topicCacheKey = $isArabic ? 'quran_search_topics_v4' : 'quran_search_topics_lowercase_v4';
             $topics = $this->cachedNormalizedSearchData($topicCacheKey, $rows, function ($rows) use ($isArabic) {
                 $prepare = fn($value) => $isArabic
                     ? $this->normalizeArabicForSearch((string) $value)
@@ -137,17 +131,11 @@ trait QuranSearch
                     (int) $row->id,
                     (bool) $row->status,
                     $prepare($row->keyword),
-                    $prepare($row->description),
                 ], $rows);
             });
             $topicSearch = $isArabic ? $search : mb_strtolower($rawKeyword, 'UTF-8');
-            foreach ($topics as [$id, $active, $keyword, $description]) {
-                if ($isArabic && $active && (mb_strpos($keyword, $topicSearch, 0, 'UTF-8') !== false
-                    || mb_strpos($description, $topicSearch, 0, 'UTF-8') !== false)) {
-                    $normalizedTopicVerseIds[] = $id;
-                }
-                if ($this->containsWholeSearchPhrase($keyword, $topicSearch)
-                    || $this->containsWholeSearchPhrase($description, $topicSearch)) {
+            foreach ($topics as [$id, $active, $keyword]) {
+                if ($active && $this->containsWholeSearchPhrase($keyword, $topicSearch)) {
                     $exactTopicVerseIds[] = $id;
                 }
             }
@@ -158,37 +146,22 @@ trait QuranSearch
 
         // ── Verse match closure ────────────────────────────────────────────────────────
         // Used in both whereHas('verses') [filter] and with(['verses']) [eager load].
-        // TOPIC   → search verses.keyword / verses.description only
+        // TOPIC   → exact whole-phrase matches in verses.keyword only
         // Arabic  → fulltext MATCH on verses.search_title
         // Other   → EXISTS on verse_translations (locale+title LIKE)
-        $verseCondition = function ($q) use ($locale, $isTopic, $rawKeyword, $rawPattern, $likePattern, $topicKeywordCandidates, $normalizedTopicVerseIds, $isArabic, $explicitTarget, $search, $searchTokens, $allowContainedWordMatches, $subType, $tokenVariantGroups) {
+        $verseCondition = function ($q) use ($locale, $isTopic, $rawKeyword, $rawPattern, $likePattern, $exactTopicVerseIds, $isArabic, $explicitTarget, $search, $searchTokens, $allowContainedWordMatches, $subType, $tokenVariantGroups) {
             if (!empty($explicitTarget)) {
                 $q->where('verses.verse_number', (int) $explicitTarget['verse_number']);
                 return;
             }
 
             if ($isTopic) {
-                if (empty($topicKeywordCandidates)) {
+                if (empty($exactTopicVerseIds)) {
                     $q->whereRaw('1 = 0');
                     return;
                 }
 
-                $q->where(function ($topicQuery) use ($topicKeywordCandidates, $normalizedTopicVerseIds) {
-                    foreach (['keyword', 'description'] as $column) {
-                        $topicQuery->orWhere(function ($fieldQuery) use ($column, $topicKeywordCandidates) {
-                            foreach ($topicKeywordCandidates as $index => $candidate) {
-                                if ($index === 0) {
-                                    $fieldQuery->where('verses.' . $column, 'LIKE', '%' . $candidate . '%');
-                                } else {
-                                    $fieldQuery->orWhere('verses.' . $column, 'LIKE', '%' . $candidate . '%');
-                                }
-                            }
-                        });
-                    }
-                    if (!empty($normalizedTopicVerseIds)) {
-                        $topicQuery->orWhereIn('verses.id', $normalizedTopicVerseIds);
-                    }
-                });
+                $q->whereIn('verses.id', $exactTopicVerseIds);
 
                 return;
             }
@@ -396,7 +369,6 @@ trait QuranSearch
         if ($isTopic) {
             $exactIds = array_fill_keys($exactTopicVerseIds, true);
             $exactChapters = [];
-            $partialChapters = [];
             foreach ($mainQuery->get() as $chapter) {
                 $chapterTitle = $chapter->translations->firstWhere('locale', $locale)?->title
                     ?? $chapter->translations->firstWhere('locale', 'ar')?->title
@@ -409,26 +381,22 @@ trait QuranSearch
                     $isArabic,
                     $subType
                 );
-                [$exactVerses, $partialVerses] = $verses->partition(
+                $exactVerses = $verses->filter(
                     fn($verse) => isset($exactIds[(int) $verse->id])
                 );
                 $exactVerses = $exactVerses->take(20);
-                $partialVerses = $partialVerses->take(20 - $exactVerses->count());
-                $makeChapter = fn($items) => [
+                if ($exactVerses->isEmpty()) {
+                    continue;
+                }
+                $exactChapters[] = [
                     'id' => (int) $chapter->id,
                     'title' => (string) $chapterTitle,
                     'image' => (string) $chapter->image,
                     'verses_count' => (int) $chapter->verses_count,
-                    'verses' => VerseResource::collection($items->values())->resolve(),
+                    'verses' => VerseResource::collection($exactVerses->values())->resolve(),
                 ];
-                if ($exactVerses->isNotEmpty()) {
-                    $exactChapters[] = $makeChapter($exactVerses);
-                }
-                if ($partialVerses->isNotEmpty()) {
-                    $partialChapters[] = $makeChapter($partialVerses);
-                }
             }
-            $groups = collect(array_merge($exactChapters, $partialChapters));
+            $groups = collect($exactChapters);
             $page = max(1, (int) ($request->page ?? 1));
             return new LengthAwarePaginator(
                 $groups->forPage($page, 5)->values(),
