@@ -398,6 +398,21 @@ class QuranVerseSearchTest extends TestCase
         $this->assertSame([$keywordId], array_column($result->items(), 'id'));
     }
 
+    public function test_topic_search_matches_complete_keyword_entries_only(): void
+    {
+        $phraseId = $this->addChapter(['phrase']);
+        DB::table('verses')->where('chapter_id', $phraseId)->update(['keyword' => 'رب العالمين']);
+        $partialId = $this->addChapter(['partial']);
+        DB::table('verses')->where('chapter_id', $partialId)->update(['keyword' => 'ربا']);
+        $exactId = $this->addChapter(['exact']);
+        DB::table('verses')->where('chapter_id', $exactId)->update(['keyword' => "إيمان\r\nرَبّ"]);
+
+        foreach (['TOPIC', 'KEYWORD'] as $subType) {
+            $result = $this->searchResult('رب', 1, $subType)['data'];
+            $this->assertSame([$exactId], array_column($result->items(), 'id'));
+        }
+    }
+
     public function test_typo_suggestions_are_opt_in_and_do_not_change_results(): void
     {
         $this->addChapter(['بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ']);

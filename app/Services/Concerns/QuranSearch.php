@@ -122,7 +122,7 @@ trait QuranSearch
                 ->orderBy('id')
                 ->get(['id', 'status', 'keyword'])
                 ->all();
-            $topicCacheKey = $isArabic ? 'quran_search_topics_v4' : 'quran_search_topics_lowercase_v4';
+            $topicCacheKey = $isArabic ? 'quran_search_topics_v5' : 'quran_search_topics_lowercase_v5';
             $topics = $this->cachedNormalizedSearchData($topicCacheKey, $rows, function ($rows) use ($isArabic) {
                 $prepare = fn($value) => $isArabic
                     ? $this->normalizeArabicForSearch((string) $value)
@@ -130,12 +130,12 @@ trait QuranSearch
                 return array_map(fn($row) => [
                     (int) $row->id,
                     (bool) $row->status,
-                    $prepare($row->keyword),
+                    array_map($prepare, preg_split('/\R/u', (string) $row->keyword)),
                 ], $rows);
             });
             $topicSearch = $isArabic ? $search : mb_strtolower($rawKeyword, 'UTF-8');
-            foreach ($topics as [$id, $active, $keyword]) {
-                if ($active && $this->containsWholeSearchPhrase($keyword, $topicSearch)) {
+            foreach ($topics as [$id, $active, $keywords]) {
+                if ($active && $topicSearch !== '' && in_array($topicSearch, $keywords, true)) {
                     $exactTopicVerseIds[] = $id;
                 }
             }
@@ -146,7 +146,7 @@ trait QuranSearch
 
         // ── Verse match closure ────────────────────────────────────────────────────────
         // Used in both whereHas('verses') [filter] and with(['verses']) [eager load].
-        // TOPIC   → exact whole-phrase matches in verses.keyword only
+        // TOPIC   → exact keyword matches in verses.keyword only
         // Arabic  → fulltext MATCH on verses.search_title
         // Other   → EXISTS on verse_translations (locale+title LIKE)
         $verseCondition = function ($q) use ($locale, $isTopic, $rawKeyword, $rawPattern, $likePattern, $exactTopicVerseIds, $isArabic, $explicitTarget, $search, $searchTokens, $allowContainedWordMatches, $subType, $tokenVariantGroups) {
