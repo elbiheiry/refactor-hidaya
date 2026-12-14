@@ -534,7 +534,7 @@ trait QuranSearchResults
         $tokenVariantGroups = [];
         if ($isArabic && $allowContainedWordMatches && !empty($tokenLimit)) {
             foreach ($tokenLimit as $token) {
-                $variants = $this->buildArabicTokenVariants((string) $token);
+                $variants = $this->buildArabicTokenVariants((string) $token, $subType === 'VERSE');
                 if (!empty($variants)) {
                     $tokenVariantGroups[] = $variants;
                 }

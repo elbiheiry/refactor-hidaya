@@ -71,8 +71,22 @@ trait QuranSearch
         $allowContainedWordMatches = $normalizedKeywordLength >= ($subType === 'VERSE' ? 4 : 3);
         $tokenVariantGroups = [];
         if ($allowContainedWordMatches && !empty($searchTokens)) {
-            foreach (array_slice($searchTokens, 0, 12) as $token) {
-                $variants = $this->buildArabicTokenVariants((string) $token);
+            foreach (array_slice($searchTokens, 0, 12) as $index => $token) {
+                $variants = $this->buildArabicTokenVariants((string) $token, $subType === 'VERSE');
+                if ($subType === 'VERSE' && $token === 'يا' && isset($searchTokens[$index + 1])) {
+                    $variants = array_values(array_unique(array_merge(
+                        $variants,
+                        $this->buildArabicTokenVariants($token . $searchTokens[$index + 1], true)
+                    )));
+                }
+                if ($subType === 'VERSE' && $index > 0 && $searchTokens[$index - 1] === 'يا') {
+                    foreach ($this->buildArabicTokenVariants('يا' . $token, true) as $joined) {
+                        if (mb_substr($joined, 0, 1, 'UTF-8') === 'ي') {
+                            $variants[] = mb_substr($joined, 1, null, 'UTF-8');
+                        }
+                    }
+                    $variants = array_values(array_unique($variants));
+                }
                 if (!empty($variants)) {
                     $tokenVariantGroups[] = $variants;
                 }
@@ -577,8 +591,21 @@ trait QuranSearch
                 }
                 return $titles;
             });
+            $length = mb_strlen($compactNormalizedSearch, 'UTF-8');
+            // Preserve whole-word matching for the previously supported short queries.
+            $partial = $length === 3 && !in_array($normalizedSearch, ['الم', 'الر', 'اله'], true);
             foreach ($titles as $title => $ids) {
-                if ($this->containsWholeSearchPhrase((string) $title, $normalizedSearch)) {
+                $match = $this->containsWholeSearchPhrase((string) $title, $normalizedSearch)
+                    || ($partial && mb_strpos((string) $title, $normalizedSearch, 0, 'UTF-8') !== false);
+                if (!$match && $length === 2) {
+                    foreach (['و', 'ف'] as $prefix) {
+                        if ($this->containsWholeSearchPhrase((string) $title, $prefix . $normalizedSearch)) {
+                            $match = true;
+                            break;
+                        }
+                    }
+                }
+                if ($match) {
                     array_push($matchingVerseIds, ...$ids);
                 }
             }

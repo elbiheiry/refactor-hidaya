@@ -386,7 +386,7 @@ trait ArabicSearch
         return false;
     }
 
-    protected function buildArabicTokenVariants(string $token): array
+    protected function buildArabicTokenVariants(string $token, bool $includeIndefinite = false): array
     {
         $token = $this->normalizeArabicForSearch($token);
         if ($token === '') {
@@ -394,6 +394,10 @@ trait ArabicSearch
         }
 
         $variants = [$token];
+
+        if ($includeIndefinite && mb_substr($token, 0, 2, 'UTF-8') === 'ال' && mb_strlen($token, 'UTF-8') >= 5) {
+            $variants[] = mb_substr($token, 2, null, 'UTF-8');
+        }
 
         // Generic Arabic form tolerance: lam+definite-article forms (للـ...) can
         // correspond to the base definite-article form (الـ...).
@@ -453,7 +457,7 @@ trait ArabicSearch
             return $this->quranDaggerAlefLexicon;
         }
 
-        $cacheKey = 'quran_dagger_alef_lexicon_v1_qsv' . $this->quranSearchCacheVersion();
+        $cacheKey = 'quran_dagger_alef_lexicon_v2_qsv' . $this->quranSearchCacheVersion();
 
         try {
             $this->quranDaggerAlefLexicon = Cache::rememberForever($cacheKey, fn() => $this->buildQuranDaggerAlefLexicon());
@@ -493,16 +497,19 @@ trait ArabicSearch
                         $chars = mb_str_split($word, 1, 'UTF-8');
                         $positions = [];
                         $previousBase = '';
+                        $previousBaseIndex = null;
                         foreach ($chars as $index => $char) {
                             if ($char === $dagger) {
-                                // Dagger alef over alef maqsura/yeh (عَلَىٰ، مُوسَىٰ) is not typed as "ا".
-                                if (!in_array($previousBase, ["\u{0649}", "\u{064A}"], true)) {
-                                    $positions[] = $index;
+                                $following = implode('', array_slice($chars, $index + 1));
+                                if ($previousBase !== "\u{0649}"
+                                    && ($previousBase !== "\u{064A}" || preg_match('/\p{L}/u', $following))) {
+                                    $positions[] = [$index, $previousBase === "\u{0648}" ? $previousBaseIndex : null];
                                 }
                                 continue;
                             }
                             if (preg_match('/\p{Mn}/u', $char) !== 1) {
                                 $previousBase = $char;
+                                $previousBaseIndex = $index;
                             }
                         }
 
@@ -520,9 +527,13 @@ trait ArabicSearch
                         $combinations = (1 << count($positions)) - 1;
                         for ($mask = 1; $mask <= $combinations; $mask++) {
                             $typedChars = $chars;
-                            foreach ($positions as $bit => $position) {
+                            $wawPositions = [];
+                            foreach ($positions as $bit => [$position, $wawPosition]) {
                                 if ($mask & (1 << $bit)) {
                                     $typedChars[$position] = 'ا';
+                                    if ($wawPosition !== null) {
+                                        $wawPositions[] = $wawPosition;
+                                    }
                                 }
                             }
 
@@ -531,20 +542,28 @@ trait ArabicSearch
                                 continue;
                             }
 
-                            $addPair($typed, $stored);
+                            $typedForms = [$typed];
+                            if (!empty($wawPositions)) {
+                                foreach ($wawPositions as $wawPosition) {
+                                    $typedChars[$wawPosition] = '';
+                                }
+                                $typedForms[] = $this->normalizeArabicForSearch(implode('', $typedChars));
+                            }
 
-                            // Allow searching the bare word without attached prefixes (الرحمان -> رحمن).
-                            foreach ($prefixes as $prefix) {
-                                $prefixLength = mb_strlen($prefix, 'UTF-8');
-                                if (
-                                    mb_substr($typed, 0, $prefixLength, 'UTF-8') === $prefix
-                                    && mb_substr($stored, 0, $prefixLength, 'UTF-8') === $prefix
-                                ) {
-                                    $addPair(
-                                        mb_substr($typed, $prefixLength, null, 'UTF-8'),
-                                        mb_substr($stored, $prefixLength, null, 'UTF-8')
-                                    );
-                                    break;
+                            foreach ($typedForms as $typedForm) {
+                                $addPair($typedForm, $stored);
+                                foreach ($prefixes as $prefix) {
+                                    $prefixLength = mb_strlen($prefix, 'UTF-8');
+                                    if (
+                                        mb_substr($typedForm, 0, $prefixLength, 'UTF-8') === $prefix
+                                        && mb_substr($stored, 0, $prefixLength, 'UTF-8') === $prefix
+                                    ) {
+                                        $addPair(
+                                            mb_substr($typedForm, $prefixLength, null, 'UTF-8'),
+                                            mb_substr($stored, $prefixLength, null, 'UTF-8')
+                                        );
+                                        break;
+                                    }
                                 }
                             }
                         }

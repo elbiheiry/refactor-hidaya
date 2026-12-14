@@ -75,6 +75,79 @@ class QuranVerseSearchTest extends TestCase
         return [['ن'], ['طه'], ['الم'], ['الر'], ['إله']];
     }
 
+    /** @dataProvider ticketVerseSearchCases */
+    public function test_ticket_verse_search_finds_expected_ayah(string $query, string $title): void
+    {
+        $chapterId = $this->addChapter([$title]);
+        $result = $this->search($query);
+
+        $this->assertContains($chapterId, array_column($result->items(), 'id'), $query);
+        $this->assertContains($title, $this->verseTitles($result), $query);
+    }
+
+    public static function ticketVerseSearchCases(): array
+    {
+        return [
+            ['ونادوا يا مالك', 'وَنَادَوْا يَا مَالِكُ لِيَقْضِ عَلَيْنَا رَبُّكَ'],
+            ['الصلاة', 'وَأَقِيمُوا الصَّلَاةَ'],
+            ['الصلاة', 'وَأَقَامَ صَلَاةً'],
+            ['غاف', 'غَافِرِ الذَّنْبِ'],
+            ['فلق', 'قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ'],
+            ['أعجمي', 'أَأَعْجَمِيٌّ وَعَرَبِيٌّ'],
+            ['آل', 'وَآلَ عِمْرَانَ عَلَى الْعَالَمِينَ'],
+            ['فالتاليات ذكرا', 'فَالتَّالِيَاتِ ذِكْرًا'],
+            ['وقالوا يا ويلنا هذا يوم الدين', 'وَقَالُوا يَا وَيْلَنَا هَذَا يَوْمُ الدِّينِ'],
+        ];
+    }
+
+    public function test_ticket_search_returns_definite_and_indefinite_prayer_forms(): void
+    {
+        $definite = $this->addChapter(['وَأَقِيمُوا الصَّلَاةَ']);
+        $indefinite = $this->addChapter(['وَأَقَامَ صَلَاةً']);
+        DB::table('verses')->where('chapter_id', $definite)->update(['search_title' => 'واقيموا الصلاه']);
+        DB::table('verses')->where('chapter_id', $indefinite)->update(['search_title' => 'واقام صلاه']);
+
+        $result = $this->search('الصلاة');
+        $this->assertSame([$definite, $indefinite], array_column($result->items(), 'id'));
+    }
+
+    /** @dataProvider uthmaniTicketSearchCases */
+    public function test_ticket_search_matches_uthmani_index_spellings(string $query, string $title, string $index): void
+    {
+        $chapterId = $this->addChapter([$title]);
+        DB::table('verses')->where('chapter_id', $chapterId)->update(['search_title' => $index]);
+
+        $this->assertSame([$chapterId], array_column($this->search($query)->items(), 'id'));
+    }
+
+    public static function uthmaniTicketSearchCases(): array
+    {
+        return [
+            ['ونادوا يا مالك', 'وَنَادَوۡاْ يَٰمَٰلِكُ لِيَقۡضِ عَلَيۡنَا رَبُّكَ', 'ونادوا يملك ليقض علينا ربك'],
+            ['الصلاة', 'وَيُقِيمُونَ ٱلصَّلَوٰةَ', 'ويقيمون الصلوه'],
+            ['فالتاليات ذكرا', 'فَٱلتَّٰلِيَٰتِ ذِكۡرًا', 'فالتليت ذكرا'],
+            ['وقالوا يا ويلنا هذا يوم الدين', 'وَقَالُواْ يَٰوَيۡلَنَا هَٰذَا يَوۡمُ ٱلدِّينِ', 'وقالوا يويلنا هذا يوم الدين'],
+        ];
+    }
+
+    public function test_joined_vocative_does_not_match_when_vocative_is_absent(): void
+    {
+        $this->addChapter(['وَنَادَوْا مَلِكًا']);
+
+        $this->assertSame([], $this->searchResult('ونادوا يا مالك')['data']);
+    }
+
+    public function test_ticket_phrase_search_ranks_exact_before_similar(): void
+    {
+        $similar = $this->addChapter(['أَءِنَّا حَقًّا لَمَبْعُوثُونَ']);
+        DB::table('verses')->where('chapter_id', $similar)->update(['search_title' => 'انا حقا لمبعوثون']);
+        $exact = $this->addChapter(['أَءِنَّا لَمَبْعُوثُونَ']);
+        DB::table('verses')->where('chapter_id', $exact)->update(['search_title' => 'انا لمبعوثون']);
+
+        $result = $this->search('أءنا لمبعوثون');
+        $this->assertSame([$exact, $similar], array_column($result->items(), 'id'));
+    }
+
     public function test_short_queries_keep_exact_matches_across_pages_and_normalize_marks(): void
     {
         $wordChapter = $this->addChapter(['المص', 'الم في نص']);

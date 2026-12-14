@@ -33,7 +33,8 @@ class CommonSearchService
                     $subType = $this->normalizeQuranSubType($input['sub_type'] ?? null);
                     $request->merge(['sub_type' => $subType]);
 
-                    $cacheKey = 'chapters_search_empty_' . ($subType === 'CHAPTER' ? 'v8' : 'v9') . '_' . $locale . '_qsv' . $this->quranSearchCacheVersion() . '_' . md5(trim(normalizedArabic((string) $request->keyword)) . "\0" . trim((string) $request->keyword) . "\0" . $subType . "\0" . ($request->page ?? 1));
+                    $cacheVersion = $subType === 'CHAPTER' ? 'v8' : ($subType === 'VERSE' ? 'v10' : 'v9');
+                    $cacheKey = 'chapters_search_empty_' . $cacheVersion . '_' . $locale . '_qsv' . $this->quranSearchCacheVersion() . '_' . md5(trim(normalizedArabic((string) $request->keyword)) . "\0" . trim((string) $request->keyword) . "\0" . $subType . "\0" . ($request->page ?? 1));
                     if (Cache::has($cacheKey)) {
                         $data = Cache::get($cacheKey);
                     } else {
